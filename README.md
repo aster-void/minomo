@@ -25,8 +25,8 @@ podman があれば、ほかのディストリビューションの上でも rpm
 git clone --recurse-submodules https://github.com/aster-void/mushin
 cd mushin
 packaging/build.sh 44   # Fedora のバージョン
-sudo dnf install ./dist/x86_64/mushin-0*.rpm   # IBus
-sudo dnf install ./dist/x86_64/mushin-*.rpm    # fcitx5
+sudo dnf install ./dist/x86_64/{mushin-core,ibus-mushin}-*.rpm     # IBus
+sudo dnf install ./dist/x86_64/{mushin-core,fcitx5-mushin}-*.rpm   # fcitx5
 ```
 
 インストール後に `ibus restart` か `fcitx5 -rd` を実行し、入力ソースに mushin を追加します。

@@ -33,22 +33,35 @@ BuildRequires: gcc-c++
 BuildRequires: ninja-build
 BuildRequires: pkgconfig(Fcitx5Core)
 BuildRequires: pkgconfig(libsystemd)
-Requires: (ibus or %{name}-fcitx5)
+
+%global common_description %{expand:
+mushin is an input method that converts romaji to Japanese with the zenz
+language model. It has no learning, user dictionary, settings, or candidate
+window.}
+
+%description %{common_description}
+
+%package core
+Summary: Converter shared by ibus-mushin and fcitx5-mushin
 Provides: bundled(llama-cpp) = %{llama}
 
-%description
-An input method that converts romaji to Japanese with the zenz language model.
-It has no learning, user dictionary, settings, or candidate window.
-This package contains the converter and the IBus engine.
+%description core %{common_description}
 
-%package fcitx5
+%package -n ibus-mushin
+Summary: IBus engine for mushin
+License: GPL-3.0-or-later
+Requires: %{name}-core%{?_isa} = %{version}-%{release}
+Requires: ibus
+
+%description -n ibus-mushin %{common_description}
+
+%package -n fcitx5-mushin
 Summary: Fcitx 5 addon for mushin
 License: GPL-3.0-or-later
-Requires: %{name}%{?_isa} = %{version}-%{release}
+Requires: %{name}-core%{?_isa} = %{version}-%{release}
 Requires: fcitx5
 
-%description fcitx5
-Fcitx 5 addon for mushin.
+%description -n fcitx5-mushin %{common_description}
 
 %prep
 sha256sum -c - <<'EOF'
@@ -92,15 +105,20 @@ DESTDIR=%{buildroot} cmake --install fcitx5-build
 cp -a llama/bin/lib*.so* %{buildroot}%{_libexecdir}/mushin/
 cp llama.cpp-%{llama}/LICENSE LICENSE.llama.cpp
 
-%files
+%files core
 %license LICENSE LICENSE.llama.cpp
 %doc README.md
 %{_libexecdir}/mushin
+%exclude %{_libexecdir}/mushin/ibus-engine-mushin
 %{_datadir}/mushin
-%{_datadir}/ibus/component/mushin.xml
 %{_datadir}/dbus-1/services/io.github.aster_void.Mushin1.service
 
-%files fcitx5
+%files -n ibus-mushin
+%license LICENSE
+%{_libexecdir}/mushin/ibus-engine-mushin
+%{_datadir}/ibus/component/mushin.xml
+
+%files -n fcitx5-mushin
 %license LICENSE
 %{_libdir}/fcitx5/libmushin.so
 %{_datadir}/fcitx5/addon/mushin.conf
