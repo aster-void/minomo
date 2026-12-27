@@ -16,6 +16,8 @@
       # MoonBit は nixpkgs に無いので含まない
       devShells.${system}.default = pkgs.mkShell {
         buildInputs = [ pkgs.llama-cpp ];
+        # dev.sh が使う
+        packages = [ pkgs.dbus pkgs.ibus ];
         MUSHIN_MODEL = model;
       };
     };

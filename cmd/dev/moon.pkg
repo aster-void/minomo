@@ -1,0 +1,16 @@
+import {
+  "aster-void/mushin/engine",
+  "aster-void/mushin/engine_zenz",
+  "aster-void/mushin/ibus",
+  "conglinyizhi/moondbus/src" @dbus,
+  "moonbitlang/core/argparse",
+  "moonbitlang/core/env",
+}
+
+supported_targets = "+native"
+
+pkgtype(kind: "executable")
+
+options(
+  link: { "native": { "cc-link-flags": "-lllama -lggml -lggml-base" } },
+)

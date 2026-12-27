@@ -3,10 +3,13 @@ package "aster-void/mushin/ibus"
 
 import {
   "aster-void/mushin/engine",
+  "conglinyizhi/moondbus/src",
   "moonbitlang/core/debug",
 }
 
 // Values
+pub fn read_text(@src.Decoder) -> String raise @src.DecodeError
+
 pub fn run(&@engine.Engine, address~ : String, bus_name~ : String) -> Unit raise IBusError
 
 // Errors

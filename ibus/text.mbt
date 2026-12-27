@@ -31,7 +31,7 @@ fn write_text(e : @dbus.Encoder, text : String, underline? : Int32) -> Unit {
 }
 
 ///|
-fn read_text(d : @dbus.Decoder) -> String raise @dbus.DecodeError {
+pub fn read_text(d : @dbus.Decoder) -> String raise @dbus.DecodeError {
   let signature = d.signature()
   guard signature == "(sa{sv}sv)" else {
     raise DecodeError("IBusText の署名が違う: \{signature}")
