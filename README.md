@@ -17,16 +17,29 @@
 
 ## インストール
 
-x86_64 Linux、Nix、[MoonBit](https://www.moonbitlang.com/download) が必要です。
+### Fedora (x86_64)
+
+podman があれば、ほかのディストリビューションの上でも rpm をビルドできます。
+
+```bash
+git clone --recurse-submodules https://github.com/aster-void/mushin
+cd mushin
+packaging/build.sh 44   # Fedora のバージョン
+sudo dnf install ./dist/x86_64/mushin-*.rpm
+```
+
+インストール後に `ibus restart` を実行し、入力ソースに mushin を追加します。
+
+### 開発環境
+
+Nix と [MoonBit](https://www.moonbitlang.com/download) が必要です。
 
 ```bash
 nix develop -c ./install.sh ~/.local
 ```
 
-`ibus-daemon` の環境変数 `IBUS_COMPONENT_PATH` に `~/.local/share/ibus/component` と、
-ディストリビューションの `/usr/share/ibus/component` を `:` 区切りで設定し、入力ソースに mushin を追加します。
-
-moondbus 0.1.6 に無い API を使うため、現在は moondbus の未リリースのブランチを `moon.work` で参照しないとビルドできません。
+`ibus-daemon` の環境変数 `IBUS_COMPONENT_PATH` に、`~/.local/share/ibus/component` と
+`/usr/share/ibus/component` を `:` 区切りで設定します。
 
 ## 構成
 
@@ -42,4 +55,7 @@ cmd/mushin ─┬─ ibus ──────── core ── engine
 
 ## ライセンス
 
-GPL-3.0-or-later
+mushin は GPL-3.0-or-later です。rpm には次のものを同梱します。
+
+- [zenz-v3.2-small](https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf) (Miwa Keita、CC BY-SA 4.0)
+- [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT)

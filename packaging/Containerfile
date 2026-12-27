@@ -1,0 +1,15 @@
+ARG FEDORA
+FROM registry.fedoraproject.org/fedora:${FEDORA} AS build
+RUN dnf install -y --setopt=install_weak_deps=False rpm-build rpmdevtools 'dnf-command(builddep)'
+WORKDIR /build
+COPY packaging/mushin.spec .
+RUN dnf builddep -y --setopt=install_weak_deps=False mushin.spec
+RUN spectool -g -s 1,2,3,4 mushin.spec
+COPY dist/mushin-*.tar.gz .
+# mock と同じく、宣言していないソースのダウンロードに依存しないことを確かめる
+RUN --network=none rpmbuild -ba mushin.spec \
+      --define "_sourcedir /build" --define "_builddir /build" \
+      --define "_rpmdir /out" --define "_srcrpmdir /out"
+
+FROM scratch
+COPY --from=build /out/ /

@@ -1,0 +1,83 @@
+%global moonbit 1.0.0-rc2%%2Bca74ebe6d
+%global llama 1.2.0
+%global zenz c67e03e07d215c869f591b274c1631170d3e11fe
+
+%global debug_package %{nil}
+%global source_date_epoch_from_changelog 0
+# ggml は CPU ごとのバックエンドで同名の型を別々に定義していて、LTO の前提を満たさない
+%global _lto_cflags %{nil}
+# 同梱のライブラリを、ほかのパッケージとの依存関係に出さない
+%global bundled ^lib(llama|ggml).*$
+%global __provides_exclude %{bundled}
+%global __requires_exclude %{bundled}
+
+Name: mushin
+Version: 0.1.0
+Release: 1%{?dist}
+Summary: Minimal Japanese input method that only calls zenz
+# mushin AND zenz のモデル AND llama.cpp
+License: GPL-3.0-or-later AND CC-BY-SA-4.0 AND MIT
+URL: https://github.com/aster-void/mushin
+ExclusiveArch: x86_64
+
+# submodule を含む。packaging/build.sh が作る
+Source0: mushin-%{version}.tar.gz
+Source1: https://github.com/ggml-org/llama.cpp/archive/refs/tags/v%{llama}.tar.gz#/llama.cpp-%{llama}.tar.gz
+Source2: https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf/resolve/%{zenz}/ggml-model-Q5_K_M.gguf#/zenz.gguf
+Source3: https://cli.moonbitlang.com/binaries/%{moonbit}/moonbit-linux-x86_64.tar.gz
+Source4: https://cli.moonbitlang.com/cores/core-%{moonbit}.tar.gz#/moonbit-core.tar.gz
+
+BuildRequires: cmake
+BuildRequires: gcc
+BuildRequires: gcc-c++
+BuildRequires: ninja-build
+Requires: ibus
+Provides: bundled(llama-cpp) = %{llama}
+
+%description
+An IBus engine that converts romaji to Japanese with the zenz language model.
+It has no learning, user dictionary, settings, or candidate window.
+
+%prep
+sha256sum -c - <<'EOF'
+37b7738ab4410424bc0534720c39b9cfd0157f2ee99f971b2428f512c386f895  %{SOURCE1}
+29c223d4c23327b80fd13ebb5ab2555057a46317997d5da391584ffbef0db673  %{SOURCE2}
+bfc70b6806cc3f4bee8a15ef5ead4b74f152982801168cee663de4cc77d2d4ca  %{SOURCE3}
+34512ac4ba2847b4c372424dd068baf82a862a7c103bedac259f5b977cff8b64  %{SOURCE4}
+EOF
+%setup -q -a 1
+grep -qx 'version = "%{version}"' moon.mod
+mkdir moonbit
+tar xf %{SOURCE3} -C moonbit
+tar xf %{SOURCE4} -C moonbit/lib
+# アーカイブの中のファイルには実行権限が無い
+chmod -R +x moonbit/bin
+
+%build
+# CPU ごとのバックエンドを作る。libggml が、実行ファイルと同じディレクトリから CPU に合うものを読み込む
+cmake -S llama.cpp-%{llama} -B llama -G Ninja \
+  -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON \
+  -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_INSTALL_RPATH='$ORIGIN' \
+  -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_OPENMP=OFF \
+  -DLLAMA_BUILD_COMMON=OFF -DLLAMA_BUILD_TOOLS=OFF -DLLAMA_BUILD_EXAMPLES=OFF \
+  -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_APP=OFF -DLLAMA_BUILD_TESTS=OFF
+cmake --build llama
+
+moonbit/bin/moon -C moonbit/lib/core bundle --target native
+
+%install
+export PATH=$PWD/moonbit/bin:$PATH
+export CPATH=$PWD/llama.cpp-%{llama}/include:$PWD/llama.cpp-%{llama}/ggml/include
+export LIBRARY_PATH=$PWD/llama/bin
+export LD_RUN_PATH=%{_libexecdir}/mushin
+export MUSHIN_MODEL=%{SOURCE2}
+DESTDIR=%{buildroot} ./install.sh %{_prefix}
+cp -a llama/bin/lib*.so* %{buildroot}%{_libexecdir}/mushin/
+cp llama.cpp-%{llama}/LICENSE LICENSE.llama.cpp
+
+%files
+%license LICENSE LICENSE.llama.cpp
+%doc README.md
+%{_libexecdir}/mushin
+%{_datadir}/mushin
+%{_datadir}/ibus/component/mushin.xml

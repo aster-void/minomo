@@ -1,15 +1,16 @@
 #!/usr/bin/env bash
-# ビルドして <prefix> に配置する。`nix develop` の中で実行する。
-# <prefix>/share/ibus/component は IBUS_COMPONENT_PATH に含める。
+# ビルドして $DESTDIR<prefix> に配置する。libllama と環境変数 MUSHIN_MODEL (モデルのパス) が要る。
 set -euo pipefail
-prefix=$(realpath -m "${1:?usage: install.sh <prefix>}")
+prefix=$(realpath -m "${1:?usage: [DESTDIR=<dir>] install.sh <prefix>}")
+root="${DESTDIR:-}$prefix"
 cd "$(dirname "$0")"
+version=$(sed -n 's/^version = "\(.*\)"$/\1/p' moon.mod)
 
-moon install --bin "$prefix/libexec" ./cmd/mushin
-install -Dm644 "$MUSHIN_MODEL" "$prefix/share/mushin/zenz.gguf"
-install -Dm755 /dev/stdin "$prefix/libexec/ibus-engine-mushin" <<EOF
-#!/bin/sh
-IBUS_ADDRESS="\$(ibus address)" MUSHIN_MODEL="$prefix/share/mushin/zenz.gguf" exec "$prefix/libexec/mushin"
-EOF
-mkdir -p "$prefix/share/ibus/component"
-sed "s|@PREFIX@|$prefix|" data/mushin.xml > "$prefix/share/ibus/component/mushin.xml"
+expand() {
+  sed "s|@PREFIX@|$prefix|g; s|@VERSION@|$version|g" "$1"
+}
+
+moon install --bin "$root/libexec/mushin" ./cmd/mushin
+expand data/ibus-engine-mushin | install -Dm755 /dev/stdin "$root/libexec/mushin/ibus-engine-mushin"
+expand data/mushin.xml | install -Dm644 /dev/stdin "$root/share/ibus/component/mushin.xml"
+install -Dm644 "$MUSHIN_MODEL" "$root/share/mushin/zenz.gguf"

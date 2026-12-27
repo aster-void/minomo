@@ -1,3 +1,5 @@
 - `moon` は `nix develop -c moon ...` で実行する (libllama のヘッダーとモデルのパスは devShell が提供する)
 - 推論とキー処理は同じスレッドで動く。未処理のキーがある間は `core.idle` を呼ばないことで、推論の滞留を防いでいる
 - 失敗しても打鍵を失わないこと、確定する文字列が打鍵の全体に対応することを優先する
+- `third_party/moondbus` は、https://github.com/conglinyizhi/moondbus/pull/2 がリリースされるまでの submodule。リリース後は `moon.work` ごと削除して `moon.mod` のバージョンを上げる
+- libllama・モデルのバージョンは `flake.nix` (開発用) と `packaging/mushin.spec` (配布用) の両方にある
