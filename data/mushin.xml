@@ -6,14 +6,14 @@
   <exec>@PREFIX@/libexec/ibus-engine-mushin</exec>
   <version>0.1.0</version>
   <author>aster-void</author>
-  <license>Apache-2.0</license>
+  <license>GPL-3.0-or-later</license>
   <homepage>https://github.com/aster-void/mushin</homepage>
   <textdomain>mushin</textdomain>
   <engines>
     <engine>
       <name>mushin</name>
       <language>ja</language>
-      <license>Apache-2.0</license>
+      <license>GPL-3.0-or-later</license>
       <author>aster-void</author>
       <layout>default</layout>
       <longname>mushin</longname>

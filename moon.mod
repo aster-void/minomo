@@ -6,7 +6,7 @@ readme = "README.md"
 
 repository = "https://github.com/aster-void/mushin"
 
-license = "Apache-2.0"
+license = "GPL-3.0-or-later"
 
 keywords = [ "ime", "ibus", "japanese", "zenz" ]
 

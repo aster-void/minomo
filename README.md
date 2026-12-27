@@ -39,3 +39,7 @@ cmd/mushin ─┬─ ibus ──────── core ── engine
 - `core`: 入力の状態マシン。UI とエンジンの実装を知りません。
 - `ibus`: UI の実装。`engine_zenz`: エンジンの実装。
 - `cmd/mushin`: 使う実装を選ぶ場所。エンジンを差し替えるときは、`Engine` を実装してここを変更します。
+
+## ライセンス
+
+GPL-3.0-or-later
