@@ -1,0 +1,8 @@
+import {
+  "aster-void/mushin/core",
+  "aster-void/mushin/engine",
+  "conglinyizhi/moondbus/src" @dbus,
+  "moonbitlang/core/cmp",
+}
+
+supported_targets = "+native"

@@ -1,0 +1,22 @@
+{
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixos-unstable";
+
+  outputs =
+    { nixpkgs, ... }:
+    let
+      system = "x86_64-linux";
+      pkgs = nixpkgs.legacyPackages.${system};
+      model = pkgs.fetchurl {
+        name = "zenz-v3.2-small-Q5_K_M.gguf";
+        url = "https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf/resolve/c67e03e07d215c869f591b274c1631170d3e11fe/ggml-model-Q5_K_M.gguf";
+        sha256 = "29c223d4c23327b80fd13ebb5ab2555057a46317997d5da391584ffbef0db673";
+      };
+    in
+    {
+      # MoonBit は nixpkgs に無いので含まない
+      devShells.${system}.default = pkgs.mkShell {
+        buildInputs = [ pkgs.llama-cpp ];
+        MUSHIN_MODEL = model;
+      };
+    };
+}

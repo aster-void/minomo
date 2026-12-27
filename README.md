@@ -1,0 +1,41 @@
+# mushin (無心)
+
+[zenz](https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf) を呼び出すだけの、IBus 用の日本語入力です。
+学習・ユーザー辞書・設定・候補一覧はありません。
+
+| 状態 | キー | 動作 |
+|---|---|---|
+| 入力中 | 文字 | ライブ変換 |
+| 入力中 | Space | 変換 (続けて押すと、ひらがな・打鍵のままに切り替わる) |
+| 入力中 | Enter | 表示している変換結果を確定 |
+| 入力中 | Backspace | 打鍵を 1 文字削除 (`kyou` → `kyo`) |
+| 入力中 | Esc | 入力を破棄 |
+| 変換中 | Enter / 次の文字 | 確定 |
+| 変換中 | Backspace / Esc | 入力中に戻る |
+
+直接入力との切り替えは、IBus の入力ソースの切り替えで行います。
+
+## インストール
+
+x86_64 Linux、Nix、[MoonBit](https://www.moonbitlang.com/download) が必要です。
+
+```bash
+nix develop -c ./install.sh ~/.local
+```
+
+`ibus-daemon` の環境変数 `IBUS_COMPONENT_PATH` に `~/.local/share/ibus/component` と、
+ディストリビューションの `/usr/share/ibus/component` を `:` 区切りで設定し、入力ソースに mushin を追加します。
+
+moondbus 0.1.6 に無い API を使うため、現在は moondbus の未リリースのブランチを `moon.work` で参照しないとビルドできません。
+
+## 構成
+
+```
+cmd/mushin ─┬─ ibus ──────── core ── engine
+            └─ engine_zenz ───────────┘
+```
+
+- `engine`: 変換エンジンの trait。エンジンは打鍵をそのまま受け取り、ローマ字の解釈や日英分割も担当します。
+- `core`: 入力の状態マシン。UI とエンジンの実装を知りません。
+- `ibus`: UI の実装。`engine_zenz`: エンジンの実装。
+- `cmd/mushin`: 使う実装を選ぶ場所。エンジンを差し替えるときは、`Engine` を実装してここを変更します。

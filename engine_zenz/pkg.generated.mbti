@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/mushin/engine_zenz"
+
+import {
+  "aster-void/mushin/engine",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+type Zenz
+pub fn Zenz::load(String) -> Self raise @engine.EngineError
+pub impl @engine.Engine for Zenz
+
+// Type aliases
+
+// Traits

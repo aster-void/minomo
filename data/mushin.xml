@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- install.sh が @PREFIX@ を置き換える -->
+<component>
+  <name>org.freedesktop.IBus.Mushin</name>
+  <description>mushin</description>
+  <exec>@PREFIX@/libexec/ibus-engine-mushin</exec>
+  <version>0.1.0</version>
+  <author>aster-void</author>
+  <license>Apache-2.0</license>
+  <homepage>https://github.com/aster-void/mushin</homepage>
+  <textdomain>mushin</textdomain>
+  <engines>
+    <engine>
+      <name>mushin</name>
+      <language>ja</language>
+      <license>Apache-2.0</license>
+      <author>aster-void</author>
+      <layout>default</layout>
+      <longname>mushin</longname>
+      <description>zenz を呼び出すだけの日本語入力</description>
+      <rank>0</rank>
+      <symbol>無</symbol>
+    </engine>
+  </engines>
+</component>

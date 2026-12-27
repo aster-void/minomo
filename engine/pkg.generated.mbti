@@ -1,0 +1,38 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/mushin/engine"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+#derive(Eq, @debug.Debug)
+pub(all) suberror EngineError {
+  EngineError(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) struct Candidates {
+  first : String
+  rest : Array[String]
+}
+pub fn Candidates::at(Self, Int32) -> String
+pub fn Candidates::length(Self) -> Int32
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Input {
+  left : String
+  raw : String
+}
+
+// Type aliases
+
+// Traits
+pub(open) trait Engine {
+  fn live(Self, Input) -> String raise EngineError
+  fn convert(Self, Input) -> Candidates raise EngineError
+  fn accepted(Self, Input, String) -> Unit raise EngineError
+}

@@ -1,0 +1,59 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/mushin/core"
+
+import {
+  "aster-void/mushin/engine",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn handle(State, &@engine.Engine, String, Key) -> Step
+
+pub fn idle(State, &@engine.Engine, String) -> State raise @engine.EngineError
+
+pub fn view(State) -> View
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Key {
+  Char(Char)
+  Space
+  Enter
+  Backspace
+  Escape
+  Other
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Live {
+  source : @engine.Input
+  text : String
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum State {
+  Empty
+  Composing(raw~ : String, live~ : Live?)
+  Converted(@engine.Input, @engine.Candidates, index~ : Int32)
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Step {
+  state : State
+  handled : Bool
+  commit : String?
+  error : @engine.EngineError?
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum View {
+  Hidden
+  Composing(String)
+  Converted(@engine.Candidates, index~ : Int32)
+}
+
+// Type aliases
+
+// Traits

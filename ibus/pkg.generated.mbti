@@ -1,0 +1,22 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/mushin/ibus"
+
+import {
+  "aster-void/mushin/engine",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn run(&@engine.Engine, address~ : String, bus_name~ : String) -> Unit raise IBusError
+
+// Errors
+#derive(@debug.Debug)
+pub(all) suberror IBusError {
+  IBusError(String)
+}
+
+// Types and methods
+
+// Type aliases
+
+// Traits

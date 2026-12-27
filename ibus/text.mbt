@@ -1,0 +1,57 @@
+///|
+/// IBusText のシリアライズ形式。`underline` は IBUS_ATTR_UNDERLINE_*。
+fn write_text(e : @dbus.Encoder, text : String, underline? : Int32) -> Unit {
+  e.variant_with("(sa{sv}sv)", e => {
+    e.struct_with(e => {
+      e.string("IBusText")
+      e.array_with(8, _ => ())
+      e.string(text)
+      e.variant_with("(sa{sv}av)", e => {
+        e.struct_with(e => {
+          e.string("IBusAttrList")
+          e.array_with(8, _ => ())
+          e.array_with(1, e => {
+            if underline is Some(underline) {
+              e.variant_with("(sa{sv}uuuu)", e => {
+                e.struct_with(e => {
+                  e.string("IBusAttribute")
+                  e.array_with(8, _ => ())
+                  e.u32(1) // IBUS_ATTR_TYPE_UNDERLINE
+                  e.u32(underline)
+                  e.u32(0)
+                  e.u32(text.char_length())
+                })
+              })
+            }
+          })
+        })
+      })
+    })
+  })
+}
+
+///|
+fn read_text(d : @dbus.Decoder) -> String raise @dbus.DecodeError {
+  let signature = d.signature()
+  guard signature == "(sa{sv}sv)" else {
+    raise DecodeError("IBusText の署名が違う: \{signature}")
+  }
+  d.align(8)
+  d.skip("sa{sv}")
+  let text = d.string()
+  d.skip("v")
+  text
+}
+
+///|
+/// SetSurroundingText の body から、カーソル (選択範囲があればその先頭) より前の文字列を読む。
+fn read_left(d : @dbus.Decoder) -> String raise @dbus.DecodeError {
+  let chars = read_text(d).to_array()
+  let cursor = d.u32()
+  let anchor = d.u32()
+  let end = @cmp.minimum(cursor, anchor)
+  guard end >= 0 && end <= chars.length() else {
+    raise DecodeError("カーソル位置が範囲外: \{end}")
+  }
+  String::from_array(chars[:end])
+}
