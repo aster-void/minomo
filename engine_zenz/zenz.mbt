@@ -109,7 +109,8 @@ fn Zenz::generate(
     -1 => raise EngineError("読みをトークンに分割できない")
     -2 => raise EngineError("入力が長すぎる")
     -3 => raise EngineError("推論に失敗した")
-    -4 => raise EngineError("変換結果が終わらない")
+    // 感動詞など (「うう」「わわ」) では同じ語を繰り返し続ける。ほとんどは、かなのままが正しい
+    -4 => return kana
     _ => ()
   }
   let text = @utf8.decode(Bytes::from_array(out[:n])) catch {

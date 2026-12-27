@@ -135,6 +135,9 @@ int32_t mushin_zenz_generate(struct zenz *z, const uint8_t *prompt, int32_t prom
     int32_t len =
         llama_token_to_piece(z->vocab, token, (char *)out + written, out_cap - written, 0, true);
     if (len < 0) return ERR_RUNAWAY;
+    // 0xEE で始まるのは zenz の制御文字 (U+EE00〜) だけ。読みを変換し終えると、EOG の代わりに
+    // U+EE08 (変換済みの読みの終わりを示す区切り) を出力し、読みに無い続きを生成し始めることがある
+    if (len > 0 && out[written] == 0xEE) return written;
     written += len;
     z->prompt[0] = token;
     next = z->prompt;
