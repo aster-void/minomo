@@ -81,3 +81,4 @@ cp llama.cpp-%{llama}/LICENSE LICENSE.llama.cpp
 %{_libexecdir}/mushin
 %{_datadir}/mushin
 %{_datadir}/ibus/component/mushin.xml
+%{_datadir}/dbus-1/services/io.github.aster_void.Mushin1.service

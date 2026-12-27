@@ -11,22 +11,54 @@ if [ "${1:-}" != --type-chars ]; then
   exec "$bin/dev/dev.exe" "$@"
 fi
 
-# ビルドした mushin だけを登録した、隔離した ibus-daemon の上で実行する
+# ビルドした mushin だけを登録した、隔離した ibus-daemon か fcitx5 の上で実行する
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
-export HOME=$tmp XDG_RUNTIME_DIR=$tmp XDG_CONFIG_HOME=$tmp/config XDG_CACHE_HOME=$tmp/cache IBUS_COMPONENT_PATH=$tmp/component
+export HOME=$tmp XDG_RUNTIME_DIR=$tmp XDG_CONFIG_HOME=$tmp/config XDG_CACHE_HOME=$tmp/cache XDG_DATA_HOME=$tmp/data
 unset DISPLAY WAYLAND_DISPLAY IBUS_ADDRESS
-mkdir "$tmp/component"
-cat > "$tmp/engine" <<EOS
-#!/bin/sh
-IBUS_ADDRESS="\$(ibus address)" exec "$bin/mushin/mushin.exe"
+if [ "${2:-}" = --fcitx5 ]; then
+  cmake -S fcitx5 -B _build/fcitx5 -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_DATADIR=data >/dev/null
+  cmake --build _build/fcitx5 >/dev/null
+  cmake --install _build/fcitx5 --prefix "$tmp" >/dev/null
+  FCITX_ADDON_DIRS=$tmp/lib/fcitx5:$(dirname "$(dirname "$(command -v fcitx5)")")/lib/fcitx5
+  export FCITX_ADDON_DIRS
+  mkdir -p "$tmp/data/dbus-1/services" "$tmp/config/fcitx5"
+  cat > "$tmp/data/dbus-1/services/mushin.service" <<EOS
+[D-BUS Service]
+Name=io.github.aster_void.Mushin1
+Exec=$bin/mushin/mushin.exe
 EOS
-chmod +x "$tmp/engine"
-sed "s|@PREFIX@/libexec/mushin/ibus-engine-mushin|$tmp/engine|; s|@VERSION@|0|" data/mushin.xml > "$tmp/component/mushin.xml"
+  cat > "$tmp/config/fcitx5/profile" <<EOS
+[Groups/0]
+Name=Default
+Default Layout=us
+DefaultIM=mushin
+
+[Groups/0/Items/0]
+Name=mushin
+
+[GroupOrder]
+0=Default
+EOS
+  start='
+    fcitx5 --verbose "*=2" --disable=all --enable=dbus,dbusfrontend,keyboard,mushin &
+    trap "fcitx5-remote -e; wait" EXIT
+    until fcitx5-remote >/dev/null 2>&1; do sleep 0.1; done'
+else
+  export IBUS_COMPONENT_PATH=$tmp/component
+  mkdir "$tmp/component"
+  cat > "$tmp/engine" <<EOS
+#!/bin/sh
+IBUS_ADDRESS="\$(ibus address)" exec "$bin/mushin/mushin.exe" --ibus
+EOS
+  chmod +x "$tmp/engine"
+  sed "s|@PREFIX@/libexec/mushin/ibus-engine-mushin|$tmp/engine|; s|@VERSION@|0|" data/mushin.xml > "$tmp/component/mushin.xml"
+  start='
+    ibus-daemon --panel=disable --config=disable --daemonize
+    until ibus address 2>/dev/null | grep -q unix; do sleep 0.1; done
+    IBUS_ADDRESS=$(ibus address)
+    export IBUS_ADDRESS'
+fi
 # dbus-daemon のログだけを捨てる
-dbus-run-session -- bash -c '
-  set -e
-  exec 2>&3
-  ibus-daemon --panel=disable --config=disable --daemonize
-  until ibus address 2>/dev/null | grep -q unix; do sleep 0.1; done
-  IBUS_ADDRESS=$(ibus address) "$@"' _ "$bin/dev/dev.exe" "$@" 3>&2 2>/dev/null
+dbus-run-session -- bash -c "set -e; exec 2>&3; $start"'
+  "$@"' _ "$bin/dev/dev.exe" "$@" 3>&2 2>/dev/null

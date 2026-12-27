@@ -1,19 +1,40 @@
 ///|
-const ENGINE : String = "org.freedesktop.IBus.Engine"
-
-///|
-const ENGINE_PATH : String = "/org/freedesktop/IBus/Engine/"
-
-///|
 #derive(Debug)
-pub(all) suberror IBusError {
-  IBusError(String)
+pub(all) suberror ServerError {
+  ServerError(String)
 }
 
 ///|
-/// 入力コンテキスト 1 つ分の状態。IBus が CreateEngine するたびに作る。
+/// 公開先。メソッドとシグナルの形は共通で、名前だけが違う。
+pub(all) enum Bus {
+  /// セッションバス
+  Session
+  /// ibus-daemon のバス
+  IBus
+}
+
+///|
+fn Bus::name(self : Bus) -> String {
+  match self {
+    Session => "io.github.aster_void.Mushin1"
+    IBus => "org.freedesktop.IBus.Mushin"
+  }
+}
+
+///|
+fn Bus::interface_prefix(self : Bus) -> String {
+  match self {
+    Session => "io.github.aster_void.Mushin1"
+    IBus => "org.freedesktop.IBus"
+  }
+}
+
+///|
+/// 入力コンテキスト 1 つ分の状態。CreateEngine のたびに作る。
 priv struct Context {
   path : String
+  /// CreateEngine の呼び出し元
+  client : String
   mut state : @core.State
   mut left : String
   /// パスワード欄。全キーをアプリに渡し、エンジンを呼ばない。
@@ -25,6 +46,7 @@ priv struct Context {
 priv struct Server {
   conn : @dbus.Connection
   engine : &@engine.Engine
+  bus : Bus
   contexts : Map[String, Context]
   mut created : Int32
   mut serial : Int32
@@ -33,29 +55,41 @@ priv struct Server {
 }
 
 ///|
-/// 接続が切れるまで IBus の要求を処理する。`address` は `ibus address` の出力。
+/// 接続が切れるまで、PROTOCOL.md のプロトコルで要求を処理する。
 pub fn run(
   engine : &@engine.Engine,
+  bus : Bus,
   address~ : String,
-  bus_name~ : String,
-) -> Unit raise IBusError {
-  let conn = check(@dbus.connect_address(address), "IBus に接続できない")
-  ignore(check(@dbus.hello(conn), "Hello に失敗した"))
-  let owner = check(
-    @dbus.request_name(conn, bus_name, 0, 2),
-    "RequestName に失敗した",
+) -> Unit raise ServerError {
+  let conn = check(
+    @dbus.connect_address(address),
+    "D-Bus に接続できない",
   )
-  guard owner == 1 else {
-    raise IBusError("\{bus_name} は別のプロセスが使っている")
-  }
+  ignore(check(@dbus.hello(conn), "Hello に失敗した"))
   let server = {
     conn,
     engine,
+    bus,
     contexts: Map([]),
     created: 0,
-    serial: 3,
+    serial: 2,
     dirty: None,
   }
+  // D-Bus が mushin を起動したときは、応答の前に CreateEngine が届くことがある。応答は receive で確認する
+  let e = @dbus.Encoder::new()
+  e.string(bus.name())
+  e.u32(4) // DBUS_NAME_FLAG_DO_NOT_QUEUE
+  server.send(
+    @dbus.build_method_call(
+      "org.freedesktop.DBus",
+      "/org/freedesktop/DBus",
+      "org.freedesktop.DBus",
+      "RequestName",
+      e.finish(),
+      "su",
+      server.next_serial(),
+    ),
+  )
   for ;; {
     // 未処理のメッセージが無いときだけライブ変換する
     if server.dirty is Some(context) && !conn.wait_readable(0) {
@@ -65,18 +99,18 @@ pub fn run(
     }
     match @dbus.recv_message(conn) {
       Ok(raw) => server.receive(raw)
-      // 0 は切断 (ibus-daemon の終了)
+      // 0 は切断
       Err(0) => return
-      Err(errno) => raise IBusError("受信に失敗した (errno \{errno})")
+      Err(errno) => raise ServerError("受信に失敗した (errno \{errno})")
     }
   }
 }
 
 ///|
-fn[T] check(result : Result[T, Int32], message : String) -> T raise IBusError {
+fn[T] check(result : Result[T, Int32], message : String) -> T raise ServerError {
   match result {
     Ok(value) => value
-    Err(errno) => raise IBusError("\{message} (errno \{errno})")
+    Err(errno) => raise ServerError("\{message} (errno \{errno})")
   }
 }
 
@@ -88,7 +122,7 @@ fn Server::next_serial(self : Server) -> Int32 {
 }
 
 ///|
-fn Server::send(self : Server, message : Bytes) -> Unit raise IBusError {
+fn Server::send(self : Server, message : Bytes) -> Unit raise ServerError {
   ignore(check(@dbus.send_raw(self.conn, message), "送信に失敗した"))
 }
 
@@ -100,21 +134,40 @@ priv enum Reply {
 }
 
 ///|
-fn Server::receive(self : Server, raw : Bytes) -> Unit raise IBusError {
+fn Server::receive(self : Server, raw : Bytes) -> Unit raise ServerError {
   guard @dbus.parse_message(raw) is Some(message) else {
-    raise IBusError("D-Bus メッセージが壊れている")
+    raise ServerError("D-Bus メッセージが壊れている")
   }
-  // METHOD_CALL 以外 (NameAcquired など)
-  guard message.msg_type == 1 else { return }
+  match message.msg_type {
+    // METHOD_CALL
+    1 => ()
+    // METHOD_RETURN。mushin が呼び出すのは RequestName だけ
+    2 => {
+      guard message.body[0] == 1 else {
+        raise ServerError(
+          "\{self.bus.name()} は別のプロセスが使っている",
+        )
+      }
+      return
+    }
+    // NameAcquired など
+    _ => return
+  }
   let fields = @dbus.parse_header_fields(raw)
   let sender = fields.sender.unwrap_or("")
   let iface = fields.interface.unwrap_or("")
   let name = fields.member.unwrap_or("")
   let path = fields.path.unwrap_or("")
-  let reply = self.dispatch(path, iface, name, @dbus.Decoder::new(message.body)) catch {
+  let reply = self.dispatch(
+    sender,
+    path,
+    iface,
+    name,
+    @dbus.Decoder::new(message.body),
+  ) catch {
     @dbus.DecodeError::DecodeError(reason) =>
-      raise IBusError("\{iface}.\{name} の引数を読めない: \{reason}")
-    IBusError::IBusError(reason) => raise IBusError(reason)
+      raise ServerError("\{iface}.\{name} の引数を読めない: \{reason}")
+    ServerError::ServerError(reason) => raise ServerError(reason)
     _ => panic()
   }
   // NO_REPLY_EXPECTED
@@ -152,16 +205,22 @@ fn Server::receive(self : Server, raw : Bytes) -> Unit raise IBusError {
 ///|
 fn Server::dispatch(
   self : Server,
+  sender : String,
   path : String,
   iface : String,
   name : String,
   args : @dbus.Decoder,
 ) -> Reply raise {
-  if (iface, name) is ("org.freedesktop.IBus.Factory", "CreateEngine") {
+  let iface = match iface.strip_prefix(self.bus.interface_prefix()) {
+    Some(suffix) => suffix.to_owned()
+    None => iface
+  }
+  if (iface, name) is (".Factory", "CreateEngine") {
     self.created += 1
-    let path = "\{ENGINE_PATH}\{self.created}"
+    let path = "/\{self.bus.interface_prefix().replace_all(old=".", new="/")}/Engine/\{self.created}"
     self.contexts[path] = {
       path,
+      client: sender,
       state: Empty,
       left: "",
       secret: false,
@@ -171,36 +230,36 @@ fn Server::dispatch(
   }
   guard self.contexts.get(path) is Some(context) else { return UnknownMethod }
   match (iface, name) {
-    (ENGINE, "ProcessKeyEvent") => {
+    (".Engine", "ProcessKeyEvent") => {
       let keyval = args.u32()
       ignore(args.u32()) // keycode
       let handled = self.press(context, read_key(keyval, args.u32()))
       Value("b", e => e.bool(handled))
     }
-    (ENGINE, "SetSurroundingText") => {
+    (".Engine", "SetSurroundingText") => {
       context.left = read_left(args)
       self.dirty = Some(context)
       Empty
     }
-    // preedit は IBUS_ENGINE_PREEDIT_COMMIT で送っているので、IBus が確定する
-    (ENGINE, "FocusOut") | (ENGINE, "Reset") | (ENGINE, "Disable") => {
+    // 未確定の文字列は、クライアントが確定する (PREEDIT_COMMIT)
+    (".Engine", "FocusOut") | (".Engine", "Reset") | (".Engine", "Disable") => {
       context.state = Empty
       context.left = ""
       Empty
     }
-    (ENGINE, "FocusIn")
-    | (ENGINE, "Enable")
-    | (ENGINE, "SetCapabilities")
-    | (ENGINE, "SetCursorLocation")
-    | (ENGINE, "PropertyActivate")
-    | (ENGINE, "PropertyShow")
-    | (ENGINE, "PropertyHide")
-    | (ENGINE, "CandidateClicked")
-    | (ENGINE, "PageUp")
-    | (ENGINE, "PageDown")
-    | (ENGINE, "CursorUp")
-    | (ENGINE, "CursorDown") => Empty
-    ("org.freedesktop.IBus.Service", "Destroy") => {
+    (".Engine", "FocusIn")
+    | (".Engine", "Enable")
+    | (".Engine", "SetCapabilities")
+    | (".Engine", "SetCursorLocation")
+    | (".Engine", "PropertyActivate")
+    | (".Engine", "PropertyShow")
+    | (".Engine", "PropertyHide")
+    | (".Engine", "CandidateClicked")
+    | (".Engine", "PageUp")
+    | (".Engine", "PageDown")
+    | (".Engine", "CursorUp")
+    | (".Engine", "CursorDown") => Empty
+    (".Service", "Destroy") => {
       self.contexts.remove(path)
       self.dirty = None
       Empty
@@ -233,7 +292,7 @@ fn Server::press(
   self : Server,
   context : Context,
   key : @core.Key?,
-) -> Bool raise IBusError {
+) -> Bool raise ServerError {
   guard key is Some(key) && !context.secret else { return false }
   let step = @core.handle(context.state, self.engine, context.left, key)
   if step.commit is Some(text) {
@@ -245,7 +304,7 @@ fn Server::press(
 }
 
 ///|
-fn Server::live(self : Server, context : Context) -> Unit raise IBusError {
+fn Server::live(self : Server, context : Context) -> Unit raise ServerError {
   try @core.idle(context.state, self.engine, context.left) catch {
     error => self.update(context, context.state, Some(error))
   } noraise {
@@ -260,7 +319,7 @@ fn Server::update(
   context : Context,
   state : @core.State,
   error : @engine.EngineError?,
-) -> Unit raise IBusError {
+) -> Unit raise ServerError {
   let before = @core.view(context.state)
   let after = @core.view(state)
   context.state = state
@@ -274,7 +333,7 @@ fn Server::update(
       write_text(e, text, underline~)
       e.u32(text.char_length())
       e.bool(!(after is Hidden))
-      e.u32(1) // IBUS_ENGINE_PREEDIT_COMMIT
+      e.u32(1) // PREEDIT_COMMIT
     })
   }
   if error is Some(EngineError(reason)) {
@@ -298,17 +357,24 @@ fn Server::emit(
   name : String,
   signature : String,
   write : (@dbus.Encoder) -> Unit,
-) -> Unit raise IBusError {
+) -> Unit raise ServerError {
   let e = @dbus.Encoder::new()
   write(e)
+  let destination = match self.bus {
+    // ほかのプロセスに入力内容を配信しない
+    Session => Some(context.client)
+    // ibus-daemon は、宛先のあるシグナルを処理しない
+    IBus => None
+  }
   self.send(
     @dbus.build_signal(
       context.path,
-      ENGINE,
+      "\{self.bus.interface_prefix()}.Engine",
       name,
       e.finish(),
       signature,
       self.next_serial(),
+      destination?,
     ),
   )
 }

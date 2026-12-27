@@ -1,6 +1,6 @@
 ///|
 /// IBusText のシリアライズ形式。`underline` は IBUS_ATTR_UNDERLINE_*。
-fn write_text(e : @dbus.Encoder, text : String, underline? : Int32) -> Unit {
+pub fn write_text(e : @dbus.Encoder, text : String, underline? : Int32) -> Unit {
   e.variant_with("(sa{sv}sv)", e => {
     e.struct_with(e => {
       e.string("IBusText")

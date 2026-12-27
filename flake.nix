@@ -17,7 +17,7 @@
       devShells.${system}.default = pkgs.mkShell {
         buildInputs = [ pkgs.llama-cpp ];
         # dev.sh が使う
-        packages = [ pkgs.dbus pkgs.ibus ];
+        packages = with pkgs; [ dbus ibus fcitx5 cmake pkg-config systemdLibs ];
         MUSHIN_MODEL = model;
       };
     };

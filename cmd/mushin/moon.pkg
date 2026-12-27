@@ -1,6 +1,6 @@
 import {
   "aster-void/mushin/engine_zenz",
-  "aster-void/mushin/ibus",
+  "aster-void/mushin/server",
   "moonbitlang/core/env",
 }
 

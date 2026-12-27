@@ -1,4 +1,4 @@
 [submodule "third_party/moondbus"]
 	path = third_party/moondbus
 	url = https://github.com/aster-void/moondbus.git
-	branch = feat/connect-address-and-decoder
+	branch = feat/signal-destination

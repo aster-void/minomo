@@ -3,11 +3,16 @@ async fn main {
   let matches = @argparse.parse(
     Command(
       "dev.sh",
-      about="stdin を 1 行ずつ変換し、結果を stdout に、エラーを stderr に出力する",
+      about="stdin を 1 行ずつ変換し、結果を stdout に、エラーを stderr に出力する。行は「打鍵」か「左文脈<TAB>打鍵」",
       flags=[
         FlagArg(
           "type-chars",
-          about="IBus 経由で 1 文字ずつ打鍵し、行末で Enter を押す。行の中の空白は Space キー (変換)",
+          about="IBus 経由で 1 文字ずつ打鍵し、行末で Enter を押す。行の中の空白は Space キー (変換)。<BS> <Esc> <Left> <C-a> <FocusOut> も使える",
+        ),
+        FlagArg(
+          "fcitx5",
+          about="--type-chars で IBus の代わりに fcitx5 を使う",
+          requires=["type-chars"],
         ),
         FlagArg(
           "convert",
@@ -22,15 +27,22 @@ async fn main {
     ),
   )
   let process = if matches.flags.get_or_default("type-chars", false) {
-    let client = Client::connect(env("IBUS_ADDRESS"))
-    line => client.type_line(line)
+    let client = if matches.flags.get_or_default("fcitx5", false) {
+      Client::connect(Fcitx5, env("DBUS_SESSION_BUS_ADDRESS"))
+    } else {
+      Client::connect(IBus, env("IBUS_ADDRESS"))
+    }
+    (left, raw) => client.type_line(left, raw)
   } else {
     let engine = @engine_zenz.Zenz::load(env("MUSHIN_MODEL"))
-    line => convert(engine, line)
+    (left, raw) => convert(engine, left, raw)
   }
   let mut failed = false
   while stdin.text.read_line() is Some(line) {
-    let { text, errors, } = process(line)
+    let { text, errors, } = match line.split_once("\t") {
+      Some((left, raw)) => process(left.to_owned(), raw.to_owned())
+      None => process("", line)
+    }
     println(text)
     for error in errors {
       eprintln("\{line}: \{error}")
@@ -49,8 +61,8 @@ priv struct Output {
 }
 
 ///|
-fn convert(engine : &@engine.Engine, raw : String) -> Output {
-  try engine.live({ left: "", raw, }) catch {
+fn convert(engine : &@engine.Engine, left : String, raw : String) -> Output {
+  try engine.live({ left, raw, }) catch {
     EngineError(reason) => { text: "", errors: [reason], }
   } noraise {
     text => { text, errors: [], }

@@ -1,3 +1,3 @@
 #!/bin/sh
 # install.sh で展開する
-IBUS_ADDRESS="$(ibus address)" MUSHIN_MODEL=@PREFIX@/share/mushin/zenz.gguf exec @PREFIX@/libexec/mushin/mushin
+IBUS_ADDRESS="$(ibus address)" MUSHIN_MODEL=@PREFIX@/share/mushin/zenz.gguf exec @PREFIX@/libexec/mushin/mushin --ibus

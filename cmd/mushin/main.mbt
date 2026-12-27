@@ -3,11 +3,12 @@
 fn main {
   try {
     let engine = @engine_zenz.Zenz::load(env("MUSHIN_MODEL"))
-    @ibus.run(
-      engine,
-      address=env("IBUS_ADDRESS"),
-      bus_name="org.freedesktop.IBus.Mushin",
-    )
+    match @env.args() {
+      [_] =>
+        @server.run(engine, Session, address=env("DBUS_SESSION_BUS_ADDRESS"))
+      [_, "--ibus"] => @server.run(engine, IBus, address=env("IBUS_ADDRESS"))
+      _ => fail("usage: mushin [--ibus]")
+    }
   } catch {
     error => abort("mushin: \{Repr(error)}")
   }

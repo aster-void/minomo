@@ -44,13 +44,16 @@ nix develop -c ./install.sh ~/.local
 ## 構成
 
 ```
-cmd/mushin ─┬─ ibus ──────── core ── engine
-            └─ engine_zenz ───────────┘
+IBus ───────────────┐
+fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/mushin ─┬─ server ────── core ── engine
+                                             └─ engine_zenz ───────────┘
 ```
 
 - `engine`: 変換エンジンの trait。エンジンは打鍵をそのまま受け取り、ローマ字の解釈や日英分割も担当します。
 - `core`: 入力の状態マシン。UI とエンジンの実装を知りません。
-- `ibus`: UI の実装。`engine_zenz`: エンジンの実装。
+- `server`: UI の実装。[PROTOCOL.md](PROTOCOL.md) の D-Bus プロトコルで、キーを受け取って表示と確定を送ります。
+- `engine_zenz`: エンジンの実装。
+- `fcitx5`: PROTOCOL.md のクライアントになる、fcitx5 のアドオン (試作。rpm には含みません)。
 - `cmd/mushin`: 使う実装を選ぶ場所。エンジンを差し替えるときは、`Engine` を実装してここを変更します。
 
 ## ライセンス

@@ -1,6 +1,22 @@
 ///|
-/// アプリの代わりに打鍵を送る、IBus のクライアント。
+priv enum Framework {
+  IBus
+  Fcitx5
+}
+
+///|
+/// 特殊キーの表記・keysym・修飾キー
+let special_keys : Array[(String, Int32, Int32)] = [
+  ("<BS>", 0xFF08, 0),
+  ("<Esc>", 0xFF1B, 0),
+  ("<Left>", 0xFF51, 0),
+  ("<C-a>", 'a'.to_int(), 1 << 2),
+]
+
+///|
+/// アプリの代わりに打鍵を送る、入力メソッドフレームワークのクライアント。
 priv struct Client {
+  framework : Framework
   conn : @dbus.Connection
   mut serial : Int32
   // 打鍵中の行の結果
@@ -10,18 +26,29 @@ priv struct Client {
 }
 
 ///|
-const BUS : String = "org.freedesktop.IBus"
+fn Framework::bus(self : Framework) -> String {
+  match self {
+    IBus => "org.freedesktop.IBus"
+    Fcitx5 => "org.fcitx.Fcitx5"
+  }
+}
 
 ///|
-const INPUT_CONTEXT : String = "org.freedesktop.IBus.InputContext"
+fn Framework::input_context(self : Framework) -> String {
+  match self {
+    IBus => "org.freedesktop.IBus.InputContext"
+    Fcitx5 => "org.fcitx.Fcitx.InputContext1"
+  }
+}
 
 ///|
-/// 次の打鍵までに空ける、IBus からの通知が途絶えている時間。空けないと途中の入力のライブ変換が省かれる。
+/// 次の打鍵までに空ける、フレームワークからの通知が途絶えている時間。空けないと途中の入力のライブ変換が省かれる。
 const QUIET_MS : Int32 = 100
 
 ///|
-fn Client::connect(address : String) -> Client raise {
+fn Client::connect(framework : Framework, address : String) -> Client raise {
   let client = {
+    framework,
     conn: check(@dbus.connect_address(address)),
     serial: 2,
     committed: "",
@@ -29,63 +56,169 @@ fn Client::connect(address : String) -> Client raise {
     errors: [],
   }
   ignore(check(@dbus.hello(client.conn)))
-  ignore(
-    client.call("/org/freedesktop/IBus", BUS, "SetGlobalEngine", "s", e => {
-      e.string("mushin")
-    }),
-  )
+  if framework is IBus {
+    ignore(
+      client.call(
+        "/org/freedesktop/IBus",
+        "org.freedesktop.IBus",
+        "SetGlobalEngine",
+        "s",
+        e => e.string("mushin"),
+      ),
+    )
+  }
   client
 }
 
 ///|
-fn Client::type_line(self : Client, line : String) -> Output raise {
+/// フォーカスのある入力コンテキストを作り、パスを返す。
+fn Client::create_context(self : Client) -> String raise {
+  let reply = match self.framework {
+    IBus =>
+      self.call(
+        "/org/freedesktop/IBus",
+        "org.freedesktop.IBus",
+        "CreateInputContext",
+        "s",
+        e => e.string("mushin-dev"),
+      )
+    Fcitx5 =>
+      self.call(
+        "/org/freedesktop/portal/inputmethod",
+        "org.fcitx.Fcitx.InputMethod1",
+        "CreateInputContext",
+        "a(ss)",
+        e => e.array_with(8, _ => ()),
+      )
+  }
+  let context = reply.string()
+  match self.framework {
+    // IBUS_CAP_PREEDIT_TEXT | IBUS_CAP_AUXILIARY_TEXT | IBUS_CAP_FOCUS | IBUS_CAP_SURROUNDING_TEXT
+    IBus => self.notify(context, "SetCapabilities", "u", e => e.u32(0b101011))
+    // Preedit | FormattedPreedit | SurroundingText
+    Fcitx5 =>
+      self.notify(context, "SetCapability", "t", e => {
+        e.u32(0b1010010)
+        e.u32(0)
+      })
+  }
+  self.notify(context, "FocusIn", "", _ => ())
+  context
+}
+
+///|
+fn Client::destroy_context(self : Client, context : String) -> Unit raise {
+  match self.framework {
+    IBus =>
+      ignore(
+        self.call(context, "org.freedesktop.IBus.Service", "Destroy", "", _ => {
+          ()
+        }),
+      )
+    Fcitx5 => self.notify(context, "DestroyIC", "", _ => ())
+  }
+}
+
+///|
+fn Client::type_line(
+  self : Client,
+  left : String,
+  line : String,
+) -> Output raise {
   self.committed = ""
   self.preedit = ""
   self.errors.clear()
-  let context = self
-    .call("/org/freedesktop/IBus", BUS, "CreateInputContext", "s", e => {
-      e.string("mushin-dev")
-    })
-    .string()
-  ignore(
-    self.call(
-      context,
-      INPUT_CONTEXT,
-      "SetCapabilities",
-      "u",
-      e => e.u32(0b1011), // IBUS_CAP_PREEDIT_TEXT | IBUS_CAP_AUXILIARY_TEXT | IBUS_CAP_FOCUS
-    ),
-  )
-  ignore(self.call(context, INPUT_CONTEXT, "FocusIn", "", _ => ()))
-  self.settle()
-  for char in line {
-    // mushin が処理しなかった文字は、アプリが直接入力する
-    if !self.press(context, char.to_int()) {
-      self.committed = "\{self.committed}\{char}"
+  let context = self.create_context()
+  if left != "" {
+    let signature = match self.framework {
+      IBus => "vuu"
+      Fcitx5 => "suu"
     }
+    self.notify(context, "SetSurroundingText", signature, e => {
+      match self.framework {
+        IBus => @server.write_text(e, left)
+        Fcitx5 => e.string(left)
+      }
+      e.u32(left.char_length()) // カーソル
+      e.u32(left.char_length()) // 選択範囲の端
+    })
   }
-  ignore(self.press(context, 0xFF0D)) // Enter
+  let mut rest = line[:]
+  while rest != "" {
+    if rest.strip_prefix("<FocusOut>") is Some(next) {
+      self.notify(context, "FocusOut", "", _ => ())
+      self.notify(context, "FocusIn", "", _ => ())
+      rest = next
+      continue
+    }
+    let (name, keyval, modifiers) = special_keys
+      .search_by(key => rest.has_prefix(key.0))
+      .map(i => special_keys[i])
+      .unwrap_or_else(() => {
+        let char = rest.get_char(0).unwrap()
+        (char.to_string(), char.to_int(), 0)
+      })
+    self.press(context, name, keyval, modifiers)
+    rest = rest.strip_prefix(name).unwrap()
+  }
+  self.press(context, "", 0xFF0D, 0) // Enter
   if self.preedit != "" {
     self.errors.push("確定できない: \{self.preedit}")
   }
   let output = { text: self.committed, errors: self.errors.copy(), }
-  ignore(
-    self.call(context, "org.freedesktop.IBus.Service", "Destroy", "", _ => ()),
-  )
+  self.destroy_context(context)
   output
 }
 
 ///|
-fn Client::press(self : Client, context : String, keyval : Int32) -> Bool raise {
+fn Client::press(
+  self : Client,
+  context : String,
+  name : String,
+  keyval : Int32,
+  modifiers : Int32,
+) -> Unit raise {
+  let signature = match self.framework {
+    IBus => "uuu"
+    Fcitx5 => "uuubu"
+  }
   let handled = self
-    .call(context, INPUT_CONTEXT, "ProcessKeyEvent", "uuu", e => {
-      e.u32(keyval)
-      e.u32(0) // keycode
-      e.u32(0) // modifiers
-    })
+    .call(
+      context,
+      self.framework.input_context(),
+      "ProcessKeyEvent",
+      signature,
+      e => {
+        e.u32(keyval)
+        e.u32(0) // keycode
+        e.u32(modifiers)
+        if self.framework is Fcitx5 {
+          e.bool(false) // isRelease
+          e.u32(0) // time
+        }
+      },
+    )
     .bool()
+  // 処理されなかったキーは、応答の時点でアプリに届く。後から届く確定とは順序が入れ替わる
+  if !handled {
+    self.committed = "\{self.committed}\{name}"
+  }
   self.settle()
-  handled
+}
+
+///|
+/// 入力コンテキストの、戻り値の無いメソッドを呼ぶ。
+fn Client::notify(
+  self : Client,
+  context : String,
+  name : String,
+  signature : String,
+  write : (@dbus.Encoder) -> Unit,
+) -> Unit raise {
+  ignore(
+    self.call(context, self.framework.input_context(), name, signature, write),
+  )
+  self.settle()
 }
 
 ///|
@@ -114,7 +247,7 @@ fn Client::call(
       @dbus.send_raw(
         self.conn,
         @dbus.build_method_call(
-          BUS,
+          self.framework.bus(),
           path,
           iface,
           name,
@@ -146,15 +279,28 @@ fn Client::receive(self : Client) -> (@dbus.Message, @dbus.HeaderFields) raise {
   let fields = @dbus.parse_header_fields(raw)
   match fields.member {
     Some("CommitText") =>
-      self.committed = "\{self.committed}\{@ibus.read_text(body)}"
+      self.committed = "\{self.committed}\{@server.read_text(body)}"
     Some("UpdatePreeditText") => {
-      let text = @ibus.read_text(body)
+      let text = @server.read_text(body)
       ignore(body.u32()) // カーソル位置
       self.preedit = if body.bool() { text } else { "" }
     }
+    // fcitx5
+    Some("CommitString") => self.committed = "\{self.committed}\{body.string()}"
+    Some("UpdateFormattedPreedit") => {
+      let length = body.u32()
+      body.align(8)
+      let end = body.pos + length
+      self.preedit = ""
+      while body.pos < end {
+        body.align(8)
+        self.preedit = "\{self.preedit}\{body.string()}"
+        ignore(body.u32()) // 書式
+      }
+    }
     Some("HidePreeditText") => self.preedit = ""
     Some("UpdateAuxiliaryText") => {
-      let text = @ibus.read_text(body)
+      let text = @server.read_text(body)
       if body.bool() && !self.errors.contains(text) {
         self.errors.push(text)
       }
