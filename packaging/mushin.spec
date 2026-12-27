@@ -31,12 +31,24 @@ BuildRequires: cmake
 BuildRequires: gcc
 BuildRequires: gcc-c++
 BuildRequires: ninja-build
-Requires: ibus
+BuildRequires: pkgconfig(Fcitx5Core)
+BuildRequires: pkgconfig(libsystemd)
+Requires: (ibus or %{name}-fcitx5)
 Provides: bundled(llama-cpp) = %{llama}
 
 %description
-An IBus engine that converts romaji to Japanese with the zenz language model.
+An input method that converts romaji to Japanese with the zenz language model.
 It has no learning, user dictionary, settings, or candidate window.
+This package contains the converter and the IBus engine.
+
+%package fcitx5
+Summary: Fcitx 5 addon for mushin
+License: GPL-3.0-or-later
+Requires: %{name}%{?_isa} = %{version}-%{release}
+Requires: fcitx5
+
+%description fcitx5
+Fcitx 5 addon for mushin.
 
 %prep
 sha256sum -c - <<'EOF'
@@ -63,6 +75,10 @@ cmake -S llama.cpp-%{llama} -B llama -G Ninja \
   -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_APP=OFF -DLLAMA_BUILD_TESTS=OFF
 cmake --build llama
 
+cmake -S fcitx5 -B fcitx5-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+  -DCMAKE_INSTALL_PREFIX=%{_prefix} -DCMAKE_INSTALL_LIBDIR=%{_lib}
+cmake --build fcitx5-build
+
 moonbit/bin/moon -C moonbit/lib/core bundle --target native
 
 %install
@@ -72,6 +88,7 @@ export LIBRARY_PATH=$PWD/llama/bin
 export LD_RUN_PATH=%{_libexecdir}/mushin
 export MUSHIN_MODEL=%{SOURCE2}
 DESTDIR=%{buildroot} ./install.sh %{_prefix}
+DESTDIR=%{buildroot} cmake --install fcitx5-build
 cp -a llama/bin/lib*.so* %{buildroot}%{_libexecdir}/mushin/
 cp llama.cpp-%{llama}/LICENSE LICENSE.llama.cpp
 
@@ -82,3 +99,9 @@ cp llama.cpp-%{llama}/LICENSE LICENSE.llama.cpp
 %{_datadir}/mushin
 %{_datadir}/ibus/component/mushin.xml
 %{_datadir}/dbus-1/services/io.github.aster_void.Mushin1.service
+
+%files fcitx5
+%license LICENSE
+%{_libdir}/fcitx5/libmushin.so
+%{_datadir}/fcitx5/addon/mushin.conf
+%{_datadir}/fcitx5/inputmethod/mushin.conf

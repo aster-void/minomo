@@ -1,6 +1,6 @@
 # mushin (無心)
 
-[zenz](https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf) を呼び出すだけの、IBus 用の日本語入力です。
+[zenz](https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf) を呼び出すだけの、IBus・fcitx5 用の日本語入力です。
 学習・ユーザー辞書・設定・候補一覧はありません。
 
 | 状態 | キー | 動作 |
@@ -13,7 +13,7 @@
 | 変換中 | Enter / 次の文字 | 確定 |
 | 変換中 | Backspace / Esc | 入力中に戻る |
 
-直接入力との切り替えは、IBus の入力ソースの切り替えで行います。
+直接入力との切り替えは、IBus・fcitx5 の入力ソースの切り替えで行います。
 
 ## インストール
 
@@ -25,10 +25,11 @@ podman があれば、ほかのディストリビューションの上でも rpm
 git clone --recurse-submodules https://github.com/aster-void/mushin
 cd mushin
 packaging/build.sh 44   # Fedora のバージョン
-sudo dnf install ./dist/x86_64/mushin-*.rpm
+sudo dnf install ./dist/x86_64/mushin-0*.rpm   # IBus
+sudo dnf install ./dist/x86_64/mushin-*.rpm    # fcitx5
 ```
 
-インストール後に `ibus restart` を実行し、入力ソースに mushin を追加します。
+インストール後に `ibus restart` か `fcitx5 -rd` を実行し、入力ソースに mushin を追加します。
 
 ### 開発環境
 
@@ -53,7 +54,7 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/mushin ─┬─ server ─�
 - `core`: 入力の状態マシン。UI とエンジンの実装を知りません。
 - `server`: UI の実装。[PROTOCOL.md](PROTOCOL.md) の D-Bus プロトコルで、キーを受け取って表示と確定を送ります。
 - `engine_zenz`: エンジンの実装。
-- `fcitx5`: PROTOCOL.md のクライアントになる、fcitx5 のアドオン (試作。rpm には含みません)。
+- `fcitx5`: PROTOCOL.md のクライアントになる、fcitx5 のアドオン。
 - `cmd/mushin`: 使う実装を選ぶ場所。エンジンを差し替えるときは、`Engine` を実装してここを変更します。
 
 ## ライセンス
