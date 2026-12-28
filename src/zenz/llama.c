@@ -50,6 +50,8 @@ static void log_errors(enum ggml_log_level level, const char *text, void *data) 
 MOONBIT_FFI_EXPORT
 struct zenz *mushin_zenz_load(const uint8_t *path) {
   llama_log_set(log_errors, NULL);
+  // 整数内積を使うと、Radeon 680M (RADV) では推論の数 % がでたらめな結果になる (llama.cpp v1.2.0 と b13743 で確認)
+  setenv("GGML_VK_DISABLE_INTEGER_DOT_PRODUCT", "1", 1);
   ggml_backend_load_all();
   llama_backend_init();
 
