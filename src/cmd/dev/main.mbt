@@ -16,7 +16,7 @@ async fn main {
         ),
         FlagArg(
           "convert",
-          about="IBus を使わず、行をまとめてエンジンに渡す。かなも可",
+          about="IBus を使わず、行をまとめて変換する。かなも可",
         ),
       ],
       groups=[
@@ -62,7 +62,7 @@ priv struct Output {
 
 ///|
 fn convert(engine : &@engine.Engine, left : String, raw : String) -> Output {
-  try engine.live({ left, raw, }) catch {
+  try engine.live({ left, symbols: @preprocess.preprocess(raw), }) catch {
     EngineError(reason) => { text: "", errors: [reason], }
   } noraise {
     text => { text, errors: [], }

@@ -1,5 +1,5 @@
 ///|
-/// 呼び出しを記録し、`<raw>` を返すエンジン。`broken` の間は全メソッドが失敗する。
+/// 呼び出しを記録し、`<symbols>` を返すエンジン。`broken` の間は全メソッドが失敗する。
 priv struct Fake {
   calls : Array[String]
   mut broken : Bool
@@ -15,19 +15,19 @@ fn Fake::call(self : Fake, name : String) -> Unit raise @engine.EngineError {
 
 ///|
 impl @engine.Engine for Fake with fn live(self, input) {
-  self.call("live \{input.left}|\{input.raw}")
-  "<\{input.raw}>"
+  self.call("live \{input.left}|\{input.symbols}")
+  "<\{input.symbols}>"
 }
 
 ///|
 impl @engine.Engine for Fake with fn convert(self, input) {
-  self.call("convert \{input.left}|\{input.raw}")
-  { first: "1\{input.raw}", rest: ["2\{input.raw}"], }
+  self.call("convert \{input.left}|\{input.symbols}")
+  { first: "1\{input.symbols}", rest: ["2\{input.symbols}"], }
 }
 
 ///|
 impl @engine.Engine for Fake with fn accepted(self, input, output) {
-  self.call("accepted \{input.left}|\{input.raw}|\{output}")
+  self.call("accepted \{input.left}|\{input.symbols}|\{output}")
 }
 
 ///|
@@ -106,6 +106,7 @@ test "Space は候補を循環し、次の文字で確定して入力を続け�
   guard @core.view(s.state) is Converted(_, index=1) else { fail("2 件目") }
   ignore(s.press(Space))
   ignore(s.press(Space))
+  ignore(s.press(Space))
   s.type_("k")
   assert_eq(s.committed.to_string(), "2ka")
   assert_eq(s.state, Composing(raw="k", live=None))
@@ -157,4 +158,20 @@ test "エンジンが失敗しても打鍵を失わない" {
   let step = s.press(Enter)
   assert_eq(step.commit, Some("1ka"))
   assert_true(step.error is Some(_))
+}
+
+///|
+test "エンジンには preprocess した記号列を渡し、Backspace と最後の候補は打鍵のままにする" {
+  let s = Session::new()
+  s.type_("a->b")
+  ignore(s.press(Space))
+  assert_eq(s.engine.calls, ["convert L|a→b"])
+  guard @core.view(s.state) is Converted(candidates, ..) else {
+    fail("変換中")
+  }
+  assert_eq(candidates, { first: "1a→b", rest: ["2a→b", "a->b"], })
+  for _ in 0..<3 {
+    ignore(s.press(Backspace))
+  }
+  assert_true(s.state is Composing(raw="a-", ..))
 }

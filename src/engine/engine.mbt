@@ -1,10 +1,10 @@
 ///|
-/// 変換エンジンへの入力。`raw` は打鍵そのまま (`kyouha`) で、ローマ字の解釈や日英分割はエンジンの責務。
+/// 変換エンジンへの入力。`symbols` は打鍵を `preprocess` に通した記号列 (`kyouha`・`migi→hidari`) で、ローマ字の解釈や日英分割はエンジンの責務。
 /// `left` はアプリから取得した左文脈の全文で、切り詰めもエンジンの責務。アプリが左文脈を提供しなければ空文字列になる。
 #derive(Eq, Debug)
 pub(all) struct Input {
   left : String
-  raw : String
+  symbols : String
 }
 
 ///|
@@ -40,7 +40,7 @@ pub(all) suberror EngineError {
 pub(open) trait Engine {
   /// 打鍵のたびに呼ばれるライブ変換。
   fn live(Self, Input) -> String raise EngineError
-  /// 変換キーで呼ばれる。
+  /// 変換キーで呼ばれる。打鍵のままの候補は `core` が加える。
   fn convert(Self, Input) -> Candidates raise EngineError
   /// `output` が確定された後に呼ばれる。
   fn accepted(Self, Input, output : String) -> Unit raise EngineError

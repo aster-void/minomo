@@ -124,21 +124,16 @@ fn Zenz::generate(
 
 ///|
 pub impl @engine.Engine for Zenz with fn live(self, input) {
-  let { kana, pending, } = read(input.raw)
+  let { kana, pending, } = read(input.symbols)
   "\{self.convert_reading(input.left, kana)}\{pending}"
 }
 
 ///|
 pub impl @engine.Engine for Zenz with fn convert(self, input) {
-  let { kana, pending, } = read(input.raw)
+  let { kana, pending, } = read(input.symbols)
   let first = @engine.Engine::live(self, input)
-  let rest = []
-  for text in ["\{kana}\{pending}", input.raw] {
-    if text != first && !rest.contains(text) {
-      rest.push(text)
-    }
-  }
-  { first, rest, }
+  let reading = "\{kana}\{pending}"
+  { first, rest: if reading == first { [] } else { [reading] }, }
 }
 
 ///|
