@@ -5,10 +5,12 @@ pub(all) struct Punctuation {}
 ///|
 pub impl @plugins.Plugin for Punctuation with fn preprocess(_, symbols) {
   let chars = symbols.to_array()
+  let is_path = path_symbols(chars)
   let is_digit = i => chars.get(i) is Some('0'..<='9')
   String::from_array(
     chars.mapi((i, c) => {
       match c {
+        _ if is_path[i] => c
         '.' | ',' | '/' if is_digit(i - 1) && is_digit(i + 1) => c
         '.' => '。'
         ',' => '、'

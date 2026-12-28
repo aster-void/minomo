@@ -9,7 +9,7 @@ IBus・fcitx5 用のミニマルな日本語入力です。
 | 入力中 | 文字 | ライブ変換 |
 | 入力中 | Space | 変換 (続けて押すと、ほかの候補・ひらがな・打鍵のままの順に切り替わる)。IBus では候補の一覧を表示する |
 | 入力中 | Enter | 表示している変換結果を確定 |
-| 入力中 | Backspace | 打鍵を 1 文字削除 (`kyou` → `kyo`) |
+| 入力中 | Backspace | かな 1 つ・英字 1 文字を削除 (`きょう` → `きょ` → 空、`google` → `googl`) |
 | 入力中・変換中 | F6 / F7 / F8 / F9 / F10 | かな / カタカナ / 半角カタカナ / 英単語を残したかな (`puzzledesu` → `puzzle です`) / ローマ字に置き換える (Enter で確定) |
 | 入力中・変換中 | Ctrl+H / Ctrl+M | Backspace / Enter と同じ |
 | 変換中 | ↓ / ↑ | 次の候補 / 前の候補 |
@@ -62,7 +62,7 @@ nix develop -c ./install.sh ~/.local
 
 ローマ字としても読める 2〜4 文字の語のうち、日本語の文に英字で書くことがほとんど無い語 (`bar`・`my`) や、よく使う日本語と同じ綴りの語 (`demo` = でも、`site` = して) は、日本語の変換を妨げるので入れません。
 
-大文字で始まる綴りは、表に無くても英字のまま出力します。
+大文字で始まる綴りと、`_` でつないだ変数名 (`foo_bar`) は、表に無くても英字のまま出力します。
 
 `ibus-daemon` の環境変数 `IBUS_COMPONENT_PATH` に、`~/.local/share/ibus/component` と
 `/usr/share/ibus/component` を `:` 区切りで設定します。
@@ -70,6 +70,13 @@ nix develop -c ./install.sh ~/.local
 ### エンジンの切り替え
 
 環境変数 `MUSHIN_ENGINE` に `lattice` (既定) か `zenz` を指定します。インストールした mushin では `~/.config/environment.d/mushin.conf` に書き、ログインし直します。開発中は `MUSHIN_ENGINE=zenz ./dev.sh --convert` のように指定します。
+
+### 打ち間違いの記録
+
+環境変数 `MUSHIN_RECORD` にファイルのパスを指定すると、打ち間違いか変換結果を直したとみられる入力を、そのファイルに 1 件 1 行の JSON で追記します。既定では記録しません。
+記録するのは、打鍵を削除した入力、1 番目以外の候補を確定した入力、変換してから確定するまでに 3 秒以上かかった入力です。
+
+ファイルには、打鍵と時刻・確定した文字列・候補に加えて、カーソルの左の文章がそのまま入ります。パスワード欄の入力は記録しません。
 
 ## 構成
 
@@ -93,7 +100,8 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/mushin ─┬─ server ─�
   - `plugins/ime_switch`: 直接入力と切り替えます。切り替える動作は、`plugins/key_bindings` でキーに割り当てます。
   - `plugins/key_bindings`: `plugins/enabled` で指定したキーに、動作を割り当てます (`("C-h", delete_before_cursor)`)。動作は、プラグインの `on_key` と同じ形の関数で、どのパッケージからでも追加できます。
   - `plugins/transliterate`: かな・カタカナなどに置き換える動作。
-  - `plugins/symbols`: `->` を `→`、`.` を `。` にするなど、記号を置き換えます。
+  - `plugins/record`: 打ち間違いを直した入力の打鍵を記録します (上記)。
+  - `plugins/symbols`: `->` を `→`、`.` を `。` にするなど、記号を置き換えます。パスと URL の記号 (`./..`・`https://`) は変えません。
   - `plugins/spacing`: 日本語と英数字の間・数字と単位の間にスペースを入れます (`10kgの荷物` → `10 kg の荷物`)。
 - `server`: UI の実装。[PROTOCOL.md](PROTOCOL.md) の D-Bus プロトコルで、キーを受け取って表示と確定を送ります。
 - `engines`: 環境変数 `MUSHIN_ENGINE` で、使うエンジンの実装を選びます。

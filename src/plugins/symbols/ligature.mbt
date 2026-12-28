@@ -57,6 +57,23 @@ pub(all) struct Ligature {}
 
 ///|
 pub impl @plugins.Plugin for Ligature with fn preprocess(_, symbols) {
+  let chars = symbols.to_array()
+  let is_path = path_symbols(chars)
+  let out = StringBuilder()
+  let mut start = 0
+  for i, c in chars {
+    if is_path[i] {
+      out.write_string(replace_ligatures(String::from_array(chars[start:i])))
+      out.write_char(c)
+      start = i + 1
+    }
+  }
+  out.write_string(replace_ligatures(String::from_array(chars[start:])))
+  out.to_string()
+}
+
+///|
+fn replace_ligatures(symbols : String) -> String {
   // 英単語 (`puzzle`) の `zl` などを置き換えないように、`zz` で区切る
   symbols
   .split("zz")

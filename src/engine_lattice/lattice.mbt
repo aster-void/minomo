@@ -37,6 +37,33 @@ fn Path::ends(self : Path) -> Array[Int32] {
 }
 
 ///|
+fn Words::contains(self : Words, reading : String, surface : String) -> Bool {
+  for rest = self; rest is Word(edge, previous~); rest = previous {
+    if edge.token.surface == surface && edge.reading == reading {
+      return true
+    }
+  }
+  false
+}
+
+///|
+/// `at` から `end` までの打鍵が、`at` より前にもあるか
+fn is_typed_before(symbols : ArrayView[Char], at : Int32, end : Int32) -> Bool {
+  let length = end - at
+  for start in 0..<=(at - length) {
+    if symbols[start:start + length] == symbols[at:end] {
+      return true
+    }
+  }
+  false
+}
+
+///|
+fn is_kanji(c : Char) -> Bool {
+  c is ('々' | '\u{3400}'..<='\u{4DBF}' | '\u{4E00}'..<='\u{9FFF}')
+}
+
+///|
 priv enum Kind {
   Japanese
   English
@@ -61,6 +88,11 @@ priv struct Edge {
 const BEAM : Int32 = 16
 
 ///|
+/// 漢字を含む語が、前にある語と読みも表記も同じときに、1 語ごとに下げるコスト。`この文を、あの分を` より `この文を、あの文を` を優先する。
+/// 同音異義語を並べた文 (`紙の本と髪の上`) もあるので、僅差のときだけ順位が変わる大きさにする。
+const REPEATED_COST : Int32 = 800
+
+///|
 /// 右品詞ごとに残す変換の数
 const PATHS_PER_PART : Int32 = 8
 
@@ -81,11 +113,31 @@ const UNLISTED_KANA_COST : Int32 = 12000
 const UNLISTED_SYMBOL_COST : Int32 = 3000
 
 ///|
-/// 一覧に無い、大文字で始まる綴りのコスト。一覧の語より高くし、短い綴りの後に日本語が続く読みと比べられるように長さに比例させる。
+/// 一覧に無い、大文字で始まる綴りと変数名など (`foo_bar`) のコスト。一覧の語より高くし、短い綴りの後に日本語が続く読みと比べられるように長さに比例させる。
 const CAPITALIZED_COST : Int32 = 4000
 
 ///|
 const CAPITALIZED_LETTER_COST : Int32 = 900
+
+///|
+/// `at` から `end` までが、変数名 (`ime_bench`)・パス・URL の一部か。`.` と `/` は、文の区切りならプラグインが `。` と `・` にしている。
+fn is_identifier(symbols : ArrayView[Char], at : Int32, end : Int32) -> Bool {
+  let is_word = i => {
+    symbols.get(i) is Some('a'..<='z' | 'A'..<='Z' | '0'..<='9')
+  }
+  let continues = match symbols.get(end) {
+    Some('_') => is_word(end + 1)
+    Some(':') => symbols.get(end + 1) is Some('/')
+    Some('.' | '/') => true
+    _ => false
+  }
+  continues ||
+  (match symbols.get(at - 1) {
+    Some('_') => is_word(at - 2)
+    Some('.' | '/') => true
+    _ => false
+  })
+}
 
 ///|
 fn unlisted(
@@ -113,11 +165,14 @@ fn unlisted(
       _ => edge(1, c.to_string(), parts.symbol, UNLISTED_SYMBOL_COST)
     },
   )
-  if c.is_ascii_uppercase() {
+  if c.is_ascii_alphabetic() {
     for length = 2
         at + length <= symbols.length() &&
        symbols[at + length - 1].is_ascii_alphabetic()
         length = length + 1 {
+      if !c.is_ascii_uppercase() && !is_identifier(symbols, at, at + length) {
+        continue
+      }
       edges.push(
         english(
           at,
@@ -196,7 +251,11 @@ fn edges(
   for end = at; prefix is Some(p); end = end + 1 {
     read = @cmp.maximum(read, end + 1)
     for token in dictionary.tokens(p) {
-      let surface = as_typed(token.surface, symbols[at:end])
+      let surface = if is_identifier(symbols, at, end) {
+        String::from_array(symbols[at:end])
+      } else {
+        as_typed(token.surface, symbols[at:end])
+      }
       edges.push({
         ..english(at, end, surface, token.left, token.cost),
         token: { ..token, surface, },
@@ -329,6 +388,11 @@ fn Search::run(
   symbols : Array[Char],
   limit : Int32,
 ) -> Array[Path] {
+  // `is_identifier` は前後の記号も見るので、`read` では引き継げる位置が決まらない
+  let is_connector = c => c is ('_' | ':' | '.' | '/')
+  if symbols.any(is_connector) || self.symbols.any(is_connector) {
+    self.columns.clear()
+  }
   let mut same = 0
   while symbols.get(same) is Some(c) && self.symbols.get(same) == Some(c) {
     same += 1
@@ -387,9 +451,16 @@ fn Search::join(
       connect(self.dictionary, paths.iter(), left, PATHS_PER_PART)
     })
     let group = reached[edge.end].0.get_or_init(right, () => [])
+    // 変換ごとに語を探すと遅いので、同じ打鍵が前に無い語を先に除く
+    let may_repeat = surface.iter().any(is_kanji) &&
+      is_typed_before(self.symbols, at, edge.end)
     for path in before {
-      let cost = path.cost + cost
-      if group.length() == PATHS_PER_PART &&
+      let is_repeated = may_repeat && path.words.contains(edge.reading, surface)
+      let cost = path.cost +
+        cost -
+        (if is_repeated { REPEATED_COST } else { 0 })
+      if !may_repeat &&
+        group.length() == PATHS_PER_PART &&
         cost >= group[PATHS_PER_PART - 1].cost {
         break
       }

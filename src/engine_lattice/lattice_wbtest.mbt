@@ -49,6 +49,8 @@ test "search" {
     word("れんあい", 100, "恋愛"),
     word("れんない", 200, "連ない"),
     word("ど", 10, "度"),
+    word("ぶん", 100, "文"),
+    word("ぶん", 300, "分"),
   ])
   let texts = (symbols : String) => {
     Search::new(dictionary).run(symbols.to_array(), 2).map(p => p.text)
@@ -62,6 +64,9 @@ test "search" {
   assert_eq(texts("openno")[0], "openの")
   assert_eq(texts("Openno")[0], "Openの")
   assert_eq(texts("Qui→etno")[0], "quizletの")
+  // 変数名の一部は、一覧の表記にしない
+  assert_eq(texts("zenn_openno")[0], "zenn_openの")
+  assert_eq(texts("nofoo_barno")[0], "のfoo_barの")
   // 大文字で始まる綴りは、一覧に無くても英字のまま残す
   assert_eq(texts("Fireshipno")[0], "Fireshipの")
   assert_eq(texts("nonoFireship")[0], "ののFireship")
@@ -80,6 +85,8 @@ test "search" {
   assert_eq(readings("zennno"), ["Zennの", "ぜんの"])
   assert_eq(readings("nonoFireship")[0], "ののFireship")
   assert_eq(readings("5do→k")[0], "5ど→k")
+  // 同じ読みの語は、表記をそろえた変換を優先する
+  assert_eq(texts("bunnnobunn"), ["文の文", "分の分"])
   // 辞書に無い文字も失わない
   assert_eq(texts("5do→k")[0], "5度→k")
   assert_eq(texts("ぬ")[0], "ぬ")
@@ -102,7 +109,7 @@ test "途中結果を引き継いでも、最初から探索した結果と一�
   let search = Search::new(dictionary)
   let check = (symbols : String) => {
     let show = (paths : Array[Path]) => {
-      paths.map(p => "\{p.cost} \{p.text} \{p.reading()} \{p.ends()}")
+      paths.map(p => (p.cost, p.text, p.reading(), p.ends()))
     }
     let symbols = symbols.to_array()
     assert_eq(
@@ -113,7 +120,7 @@ test "途中結果を引き継いでも、最初から探索した結果と一�
   for
     line in [
       "konnichihazennno", "rennainokitte", "OpennoFireshipkitte", "zennoxtsuno-n'a",
-      "Qui→etno5kittenn", "noquinoshitk",
+      "Qui→etno5kittenn", "noquinoshitk", "kittenokitteno", "nozenn_openno",
     ] {
     let symbols = line.to_array()
     for end in 1..<=symbols.length() {

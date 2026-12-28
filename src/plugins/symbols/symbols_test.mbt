@@ -46,6 +46,25 @@ test "約物" {
 }
 
 ///|
+test "パスと URL の記号は変えない" {
+  let cases = [
+    ("./..", "./.."),
+    ("../../a", "../../a"),
+    (".../", ".../"),
+    ("~/.config/a", "~/.config/a"),
+    ("./src/main.rswohiraku.", "./src/main.rswohiraku。"),
+    ("https://example.com/a//b", "https://example.com/a//b"),
+    ("a,./b/c,d/e.", "a、./b/c、d・e。"),
+    ("a/b.c", "a・b。c"),
+    ("a...", "a…"),
+    ("a~b", "a〜b"),
+  ]
+  for case in cases {
+    assert_eq(preprocess(case.0), case.1)
+  }
+}
+
+///|
 test "数字に挟まれた記号は変えない" {
   inspect(preprocess("2026-12-28,3.14,1/2"), content="2026-12-28,3.14,1/2")
   inspect(preprocess("3."), content="3。")

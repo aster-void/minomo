@@ -10,7 +10,10 @@ cases=(
   'kyouha <Left>a' '今日は<Left>あ'                       # 確定してからキーをアプリに渡す
   'kyouha<C-a>' '今日は<C-a>'
   'kyouha<FocusOut>korehapendesu' '今日はこれはペンです'
+  'kyouha<BS><BS><BS>a' 'あ'                             # かな 1 つずつ削除する
+  'nihonngoha<BS><BS>jinn' '日本人'
   'kyouu<BS>' '今日'
+  'kyouhagoogle<BS><BS>le' '今日は Google'
   'nihongo<Esc>abc<Henkan>' '日本語<Esc>abc'
   'kyouu<C-h>' '今日'
   '<C-h>kyou<C-m><C-m>' '<C-h>今日<C-m>'                   # 未確定文字列が無ければアプリに渡す
@@ -25,6 +28,7 @@ cases=(
   'puzzledesu<F9>' 'puzzle です'
   'korehapendesu<F9>' 'これはぺんです'
   '<F7>a' '<F7>あ'
+  './srcwohiraku' './src を開く'
   'puzzledesu' 'puzzle です'                              # 英単語の中の zl を → にしない
 )
 # 候補窓は IBus だけが表示する
