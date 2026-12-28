@@ -59,7 +59,6 @@ struct zenz *mushin_zenz_load(const uint8_t *path) {
       {.key = ""},
   };
   struct llama_model_params mparams = llama_model_default_params();
-  mparams.n_gpu_layers = 0;
   mparams.kv_overrides = overrides;
   struct llama_model *model = llama_model_load_from_file((const char *)path, mparams);
   if (!model) return NULL;

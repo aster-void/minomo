@@ -2,6 +2,11 @@
 %global llama 1.2.0
 %global mozc 83e3c2bc7dd937cdfaeefc12dffce68a1e4a58bb
 %global zenz c67e03e07d215c869f591b274c1631170d3e11fe
+# llama.cpp の ggml/src/ggml-vulkan/cmake/shaderc/sources.json と揃える
+%global shaderc b64fd42c4a2a9d501c47aca5d3571f7673a5e9cc
+%global glslang e1b562a8bed273a02f30b59b66a5d499793cede5
+%global spirv_tools ef96ed763b43b59b33b31b362f09a02b729fa1c9
+%global spirv_headers 04fd3caa1e8267e4d95c806cad901181728e1006
 
 %global debug_package %{nil}
 %global source_date_epoch_from_changelog 0
@@ -16,8 +21,8 @@ Name: mushin
 Version: 0.1.0
 Release: 1%{?dist}
 Summary: Minimal Japanese input method
-# mushin AND zenz のモデル AND llama.cpp AND Mozc の辞書
-License: GPL-3.0-or-later AND CC-BY-SA-4.0 AND MIT AND BSD-3-Clause AND NAIST-2003
+# mushin AND zenz のモデル AND llama.cpp・SPIRV-Headers AND Mozc の辞書 AND shaderc・SPIRV-Tools AND glslang
+License: GPL-3.0-or-later AND CC-BY-SA-4.0 AND MIT AND BSD-3-Clause AND NAIST-2003 AND Apache-2.0 AND BSD-2-Clause AND GPL-3.0-or-later WITH Bison-exception-2.2
 URL: https://github.com/aster-void/mushin
 ExclusiveArch: x86_64
 
@@ -28,6 +33,10 @@ Source2: https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf/resolve/%{zenz}/
 Source3: https://cli.moonbitlang.com/binaries/%{moonbit}/moonbit-linux-x86_64.tar.gz
 Source4: https://cli.moonbitlang.com/cores/core-%{moonbit}.tar.gz#/moonbit-core.tar.gz
 Source5: https://github.com/google/mozc/archive/%{mozc}.tar.gz#/mozc.tar.gz
+Source6: https://codeload.github.com/google/shaderc/tar.gz/%{shaderc}#/shaderc.tar.gz
+Source7: https://codeload.github.com/KhronosGroup/glslang/tar.gz/%{glslang}#/glslang.tar.gz
+Source8: https://codeload.github.com/KhronosGroup/SPIRV-Tools/tar.gz/%{spirv_tools}#/spirv-tools.tar.gz
+Source9: https://codeload.github.com/KhronosGroup/SPIRV-Headers/tar.gz/%{spirv_headers}#/spirv-headers.tar.gz
 
 BuildRequires: cmake
 BuildRequires: gcc
@@ -35,6 +44,8 @@ BuildRequires: gcc-c++
 BuildRequires: ninja-build
 BuildRequires: pkgconfig(Fcitx5Core)
 BuildRequires: pkgconfig(libsystemd)
+BuildRequires: pkgconfig(vulkan)
+BuildRequires: python3
 
 %global common_description %{expand:
 mushin is an input method that converts romaji to Japanese with the dictionary
@@ -46,6 +57,9 @@ window.}
 %package core
 Summary: Converter shared by ibus-mushin and fcitx5-mushin
 Provides: bundled(llama-cpp) = %{llama}
+Provides: bundled(shaderc)
+Provides: bundled(glslang)
+Provides: bundled(spirv-tools)
 
 %description core %{common_description}
 
@@ -72,6 +86,10 @@ sha256sum -c - <<'EOF'
 bfc70b6806cc3f4bee8a15ef5ead4b74f152982801168cee663de4cc77d2d4ca  %{SOURCE3}
 34512ac4ba2847b4c372424dd068baf82a862a7c103bedac259f5b977cff8b64  %{SOURCE4}
 9b8ae105b52d4912c5ae5843478e4d8ecf5cafa577c6319a84a2b373e8d6136e  %{SOURCE5}
+b0f73c2f50df5f24e78fae6d04f1e95131c65ea3ea13fd8998a317a5d632a51f  %{SOURCE6}
+907174a24713c6202c146f164bf81783f1fbc79c8cb821a30f18f159eb980312  %{SOURCE7}
+82c62146083fd558735a3171cf97cfc47903ca7d368482e87f94bd44883c0f00  %{SOURCE8}
+392f4801409aad9c4f1b77745f179952fd6264e4c8bd0fc1bc45dfa6807bf6d0  %{SOURCE9}
 EOF
 %setup -q -a 1
 grep -qx 'version = "%{version}"' moon.mod
@@ -81,13 +99,19 @@ tar xf %{SOURCE3} -C moonbit
 tar xf %{SOURCE4} -C moonbit/lib
 # アーカイブの中のファイルには実行権限が無い
 chmod -R +x moonbit/bin
+mkdir -p shaderc/third_party/{glslang,spirv-tools,spirv-headers}
+tar xf %{SOURCE6} -C shaderc --strip-components=1
+tar xf %{SOURCE7} -C shaderc/third_party/glslang --strip-components=1
+tar xf %{SOURCE8} -C shaderc/third_party/spirv-tools --strip-components=1
+tar xf %{SOURCE9} -C shaderc/third_party/spirv-headers --strip-components=1
 
 %build
-# CPU ごとのバックエンドを作る。libggml が、実行ファイルと同じディレクトリから CPU に合うものを読み込む
+# CPU ごとのバックエンドと Vulkan のバックエンドを作る。libggml が、実行ファイルと同じディレクトリから CPU と GPU に合うものを読み込む
 cmake -S llama.cpp-%{llama} -B llama -G Ninja \
   -DCMAKE_BUILD_TYPE=Release -DBUILD_SHARED_LIBS=ON \
   -DCMAKE_BUILD_WITH_INSTALL_RPATH=ON -DCMAKE_INSTALL_RPATH='$ORIGIN' \
   -DGGML_NATIVE=OFF -DGGML_BACKEND_DL=ON -DGGML_CPU_ALL_VARIANTS=ON -DGGML_OPENMP=OFF \
+  -DGGML_VULKAN=ON -DGGML_VULKAN_SHADERC_SOURCE_DIR="$PWD/shaderc" \
   -DLLAMA_BUILD_COMMON=OFF -DLLAMA_BUILD_TOOLS=OFF -DLLAMA_BUILD_EXAMPLES=OFF \
   -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_APP=OFF -DLLAMA_BUILD_TESTS=OFF
 cmake --build llama
@@ -111,9 +135,13 @@ cp -a llama/bin/lib*.so* %{buildroot}%{_libexecdir}/mushin/
 cp llama.cpp-%{llama}/LICENSE LICENSE.llama.cpp
 cp mozc/LICENSE LICENSE.mozc
 cp mozc/src/data/dictionary_oss/README.txt LICENSE.mozc-dictionary
+cp shaderc/LICENSE LICENSE.shaderc
+cp shaderc/third_party/glslang/LICENSE.txt LICENSE.glslang
+cp shaderc/third_party/spirv-tools/LICENSE LICENSE.spirv-tools
+cp shaderc/third_party/spirv-headers/LICENSE LICENSE.spirv-headers
 
 %files core
-%license LICENSE LICENSE.llama.cpp LICENSE.mozc LICENSE.mozc-dictionary
+%license LICENSE LICENSE.llama.cpp LICENSE.mozc LICENSE.mozc-dictionary LICENSE.shaderc LICENSE.glslang LICENSE.spirv-tools LICENSE.spirv-headers
 %doc README.md
 %{_libexecdir}/mushin
 %exclude %{_libexecdir}/mushin/ibus-engine-mushin

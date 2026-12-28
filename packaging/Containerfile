@@ -4,7 +4,7 @@ RUN dnf install -y --setopt=install_weak_deps=False rpm-build rpmdevtools 'dnf-c
 WORKDIR /build
 COPY packaging/mushin.spec .
 RUN dnf builddep -y --setopt=install_weak_deps=False mushin.spec
-RUN spectool -g -s 1,2,3,4,5 mushin.spec
+RUN spectool -g -s 1,2,3,4,5,6,7,8,9 mushin.spec
 COPY dist/mushin-*.tar.gz .
 # mock と同じく、宣言していないソースのダウンロードに依存しないことを確かめる
 RUN --network=none rpmbuild -ba mushin.spec \

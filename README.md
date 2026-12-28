@@ -33,6 +33,8 @@ sudo dnf install ./dist/x86_64/{mushin-core,ibus-mushin}-*.rpm     # IBus
 sudo dnf install ./dist/x86_64/{mushin-core,fcitx5-mushin}-*.rpm   # fcitx5
 ```
 
+Vulkan に対応した GPU があれば GPU で、無ければ CPU で推論します。
+
 インストール後に `ibus restart` か `fcitx5 -rd` を実行し、入力ソースに mushin を追加します。
 
 ### 開発環境
@@ -103,3 +105,4 @@ mushin は GPL-3.0-or-later です。rpm には次のものを同梱します。
 - [zenz-v3.2-small](https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf) (Miwa Keita、CC BY-SA 4.0)
 - [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT)
 - [Mozc](https://github.com/google/mozc) の辞書 (BSD-3-Clause。IPAdic と沖縄辞書を含む)
+- [shaderc](https://github.com/google/shaderc) (Apache-2.0) と、その依存の [glslang](https://github.com/KhronosGroup/glslang) (BSD-3-Clause ほか)・[SPIRV-Tools](https://github.com/KhronosGroup/SPIRV-Tools) (Apache-2.0)・[SPIRV-Headers](https://github.com/KhronosGroup/SPIRV-Headers) (MIT)
