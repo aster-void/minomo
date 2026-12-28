@@ -1,0 +1,17 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/mushin/plugins/enabled"
+
+import {
+  "aster-void/mushin/plugins",
+}
+
+// Values
+pub fn plugins() -> Array[&@plugins.Plugin]
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

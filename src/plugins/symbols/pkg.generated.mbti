@@ -1,0 +1,23 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/mushin/plugins/symbols"
+
+import {
+  "aster-void/mushin/plugins",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub(all) struct Ligature {
+}
+pub impl @plugins.Plugin for Ligature
+
+pub(all) struct Punctuation {
+}
+pub impl @plugins.Plugin for Punctuation
+
+// Type aliases
+
+// Traits

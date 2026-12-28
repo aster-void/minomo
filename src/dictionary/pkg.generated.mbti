@@ -4,7 +4,7 @@ package "aster-void/mushin/dictionary"
 // Values
 pub let boundary : PartOfSpeech
 
-pub fn build(Sources) -> Bytes raise
+pub fn build(Sources, (String) -> String) -> Bytes raise
 
 pub fn read_file(String) -> Bytes raise
 

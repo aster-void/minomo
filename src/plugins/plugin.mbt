@@ -1,0 +1,52 @@
+///|
+/// 既定の実装は何もしないので、必要なメソッドだけを実装する。
+pub(open) trait Plugin {
+  /// 打鍵を、エンジンに渡す記号列に加工する。配列の先頭のプラグインから適用する。
+  fn preprocess(Self, symbols : String) -> String = _
+  /// `core.handle` を包む。配列の先頭のプラグインが最も外側になる。修飾キー単独のキーとパスワード欄のキーは届かない。
+  /// `next` は内側の層を呼ぶ。状態を進めずに `Step` を返すだけなので、2 回呼ぶと前の `Step` の確定が失われる。
+  fn on_key(Self, KeyEvent, next~ : (KeyEvent) -> @core.Step) -> @core.Step = _
+  /// 変換結果を、表示・確定する文字列に加工する。配列の先頭のプラグインから適用する。打鍵のままの候補には適用しない。
+  fn postprocess(Self, left~ : String, text : String) -> String = _
+}
+
+///|
+impl Plugin with fn preprocess(_, symbols) {
+  symbols
+}
+
+///|
+impl Plugin with fn on_key(_, event, next~) {
+  next(event)
+}
+
+///|
+impl Plugin with fn postprocess(_, left~, text) {
+  ignore(left)
+  text
+}
+
+///|
+/// IBus の Shift
+pub const SHIFT_MASK : Int32 = 1
+
+///|
+/// IBus の Control, Mod1 (Alt), Mod4, Super, Hyper, Meta
+pub const SHORTCUT_MASK : Int32 = (1 << 2) |
+  (1 << 3) |
+  (1 << 6) |
+  (1 << 26) |
+  (1 << 27) |
+  (1 << 28)
+
+///|
+/// 押されたキー。`core` は `key` だけを見る。
+pub(all) struct KeyEvent {
+  /// X11 の keysym
+  keyval : Int32
+  /// IBus の修飾キーのビット
+  modifiers : Int32
+  key : @core.Key
+  /// 未確定文字列の打鍵。未確定文字列が無ければ None
+  raw : String?
+}

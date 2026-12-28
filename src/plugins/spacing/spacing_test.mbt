@@ -2,7 +2,17 @@
 fn check(cases : Array[(String, String, String)]) -> Unit raise {
   for case in cases {
     let (left, text, expected) = case
-    assert_eq(@postprocess.postprocess(left, text), expected)
+    let text = @plugins.Plugin::postprocess(
+      @spacing.SpaceScripts::{ },
+      left~,
+      text,
+    )
+    let text = @plugins.Plugin::postprocess(
+      @spacing.SpaceUnits::{ },
+      left~,
+      text,
+    )
+    assert_eq(text, expected)
   }
 }
 

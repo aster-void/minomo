@@ -37,13 +37,8 @@ fn is_reading(key : StringView) -> Bool {
 }
 
 ///|
-/// 英単語が打鍵されたときにエンジンが受け取る記号列 (`Node.js` → `node。js`)
-fn english_key(word : StringView) -> String {
-  @preprocess.preprocess(word.to_owned().to_lower())
-}
-
-///|
-pub fn build(sources : Sources) -> Bytes raise {
+/// `preprocess` は、打鍵からエンジンに渡す記号列を作る関数。英単語の見出しを、エンジンが受け取る記号列に揃える (`Node.js` → `node。js`)。
+pub fn build(sources : Sources, preprocess : (String) -> String) -> Bytes raise {
   let part : Map[String, Int32] = Map([])
   for line in lines(sources.parts) {
     guard line.split_once(" ") is Some((id, name)) else {
@@ -80,7 +75,7 @@ pub fn build(sources : Sources) -> Bytes raise {
   let english : Map[String, StringView] = Map([])
   for file in sources.english {
     for word in lines(file) {
-      let key = english_key(word)
+      let key = preprocess(word.to_owned().to_lower())
       if english.get(key) is Some(other) {
         fail("英単語の重複: \{other} と \{word}")
       }

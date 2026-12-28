@@ -7,7 +7,7 @@ async fn main {
       flags=[
         FlagArg(
           "type-chars",
-          about="IBus 経由で 1 文字ずつ打鍵し、行末で Enter を押す。行の中の空白は Space キー (変換)。<BS> <Esc> <Left> <Henkan> <Muhenkan> <C-a> <FocusOut> も使える",
+          about="IBus 経由で 1 文字ずつ打鍵し、行末で Enter を押す。行の中の空白は Space キー (変換)。<BS> <Esc> <Left> <Henkan> <Muhenkan> <F6>〜<F10> <C-a> <FocusOut> も使える",
         ),
         FlagArg(
           "fcitx5",
@@ -34,7 +34,7 @@ async fn main {
     }
     (left, raw) => client.type_line(left, raw)
   } else {
-    let engine = @engines.load()
+    let engine = @plugins.plug(@engines.load(), @enabled.plugins())
     (left, raw) => convert(engine, left, raw)
   }
   let mut failed = false
@@ -62,10 +62,10 @@ priv struct Output {
 
 ///|
 fn convert(engine : &@engine.Engine, left : String, raw : String) -> Output {
-  try engine.live({ left, symbols: @preprocess.preprocess(raw), }) catch {
+  try engine.live({ left, symbols: raw, }) catch {
     EngineError(reason) => { text: "", errors: [reason], }
   } noraise {
-    text => { text: @postprocess.postprocess(left, text), errors: [], }
+    text => { text, errors: [], }
   }
 }
 

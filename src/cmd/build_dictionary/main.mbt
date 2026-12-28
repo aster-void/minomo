@@ -12,17 +12,21 @@ fn main {
     for i in 0..<10 {
       words.push(text("\{mozc}/dictionary0\{i}.txt"))
     }
+    let plugins = @enabled.plugins()
     @dictionary.write_file(
       out,
-      @dictionary.build({
-        words,
-        connections: text("\{mozc}/connection_single_column.txt"),
-        parts: text("\{mozc}/id.def"),
-        english: ["words", "names", "acronyms"].map(name => {
-          text("\{data}/english/\{name}.txt")
-        }),
-        excluded: text("\{data}/excluded-readings.tsv"),
-      }),
+      @dictionary.build(
+        {
+          words,
+          connections: text("\{mozc}/connection_single_column.txt"),
+          parts: text("\{mozc}/id.def"),
+          english: ["words", "names", "acronyms"].map(name => {
+            text("\{data}/english/\{name}.txt")
+          }),
+          excluded: text("\{data}/excluded-readings.tsv"),
+        },
+        symbols => @plugins.preprocess(plugins, symbols),
+      ),
     )
   } catch {
     error => abort("build_dictionary: \{Repr(error)}")

@@ -1,0 +1,23 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/mushin/plugins/spacing"
+
+import {
+  "aster-void/mushin/plugins",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub(all) struct SpaceScripts {
+}
+pub impl @plugins.Plugin for SpaceScripts
+
+pub(all) struct SpaceUnits {
+}
+pub impl @plugins.Plugin for SpaceUnits
+
+// Type aliases
+
+// Traits

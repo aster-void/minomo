@@ -11,7 +11,7 @@ pub fn ImeSwitch::new() -> ImeSwitch {
 }
 
 ///|
-pub impl @middleware.Middleware for ImeSwitch with fn on_key(self, event, next~) {
+pub impl @plugins.Plugin for ImeSwitch with fn on_key(self, event, next~) {
   match event.keyval {
     // Muhenkan
     0xff22 => { ..self.switch(false, event, next), handled: true, }
@@ -27,8 +27,8 @@ pub impl @middleware.Middleware for ImeSwitch with fn on_key(self, event, next~)
 fn ImeSwitch::switch(
   self : ImeSwitch,
   open : Bool,
-  event : @middleware.KeyEvent,
-  next : (@middleware.KeyEvent) -> @core.Step,
+  event : @plugins.KeyEvent,
+  next : (@plugins.KeyEvent) -> @core.Step,
 ) -> @core.Step {
   let step = next({ ..event, key: Other, })
   if step.state is Empty {

@@ -1,0 +1,35 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/mushin/plugins"
+
+import {
+  "aster-void/mushin/core",
+  "aster-void/mushin/engine",
+}
+
+// Values
+pub const SHIFT_MASK : Int32 = 1
+
+pub const SHORTCUT_MASK : Int32 = 469762124
+
+pub fn plug(&@engine.Engine, Array[&Plugin]) -> &@engine.Engine
+
+pub fn preprocess(Array[&Plugin], String) -> String
+
+// Errors
+
+// Types and methods
+pub(all) struct KeyEvent {
+  keyval : Int32
+  modifiers : Int32
+  key : @core.Key
+  raw : String?
+}
+
+// Type aliases
+
+// Traits
+pub(open) trait Plugin {
+  fn preprocess(Self, String) -> String = _
+  fn on_key(Self, KeyEvent, next~ : (KeyEvent) -> @core.Step) -> @core.Step = _
+  fn postprocess(Self, left~ : String, String) -> String = _
+}

@@ -1,9 +1,9 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "aster-void/mushin/ime_switch"
+package "aster-void/mushin/plugins/ime_switch"
 
 import {
   "aster-void/mushin/core",
-  "aster-void/mushin/middleware",
+  "aster-void/mushin/plugins",
 }
 
 // Values
@@ -13,7 +13,7 @@ import {
 // Types and methods
 type ImeSwitch
 pub fn ImeSwitch::new() -> Self
-pub impl @middleware.Middleware for ImeSwitch
+pub impl @plugins.Plugin for ImeSwitch
 
 // Type aliases
 

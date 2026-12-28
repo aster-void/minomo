@@ -46,7 +46,7 @@ priv struct Context {
 priv struct Server {
   conn : @dbus.Connection
   engine : &@engine.Engine
-  middlewares : Array[&@middleware.Middleware]
+  plugins : Array[&@plugins.Plugin]
   bus : Bus
   contexts : Map[String, Context]
   mut created : Int32
@@ -59,7 +59,7 @@ priv struct Server {
 /// 接続が切れるまで、PROTOCOL.md のプロトコルで要求を処理する。
 pub fn run(
   engine : &@engine.Engine,
-  middlewares : Array[&@middleware.Middleware],
+  plugins : Array[&@plugins.Plugin],
   bus : Bus,
   address~ : String,
 ) -> Unit raise ServerError {
@@ -70,8 +70,8 @@ pub fn run(
   ignore(check(@dbus.hello(conn), "Hello に失敗した"))
   let server = {
     conn,
-    engine,
-    middlewares,
+    engine: @plugins.plug(engine, plugins),
+    plugins,
     bus,
     contexts: Map([]),
     created: 0,
@@ -300,14 +300,14 @@ fn Server::press(
   guard read_key(keyval, modifiers) is Some(key) && !context.secret else {
     return false
   }
-  let core : (@middleware.KeyEvent) -> @core.Step = event => {
+  let core : (@plugins.KeyEvent) -> @core.Step = event => {
     @core.handle(context.state, self.engine, context.left, event.key)
   }
   // 先頭の要素を最も外側にする
-  let handler = self.middlewares.rev_fold(init=core, (next, middleware) => {
-    event => middleware.on_key(event, next~)
+  let handler = self.plugins.rev_fold(init=core, (next, plugin) => {
+    event => plugin.on_key(event, next~)
   })
-  let step = handler({ keyval, modifiers, key, })
+  let step = handler({ keyval, modifiers, key, raw: context.state.raw(), })
   if step.commit is Some(text) {
     self.emit(context, "CommitText", "v", e => write_text(e, text))
   }

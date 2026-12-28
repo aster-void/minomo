@@ -52,8 +52,18 @@ let ligatures : Array[(String, String)] = [
 ]
 
 ///|
-fn ligature(symbols : String) -> String {
-  ligatures.fold(init=symbols, (symbols, entry) => {
-    symbols.replace_all(old=entry.0, new=entry.1)
+/// 記号列を 1 つの記号にする。
+pub(all) struct Ligature {}
+
+///|
+pub impl @plugins.Plugin for Ligature with fn preprocess(_, symbols) {
+  // 英単語 (`puzzle`) の `zl` などを置き換えないように、`zz` で区切る
+  symbols
+  .split("zz")
+  .map(part => {
+    ligatures.fold(init=part.to_owned(), (part, entry) => {
+      part.replace_all(old=entry.0, new=entry.1)
+    })
   })
+  .join("zz")
 }

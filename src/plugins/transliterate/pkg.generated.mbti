@@ -1,0 +1,20 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/mushin/plugins/transliterate"
+
+import {
+  "aster-void/mushin/core",
+  "aster-void/mushin/plugins",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub(all) struct Transliterate {
+}
+pub impl @plugins.Plugin for Transliterate
+
+// Type aliases
+
+// Traits

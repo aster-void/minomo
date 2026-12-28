@@ -8,7 +8,7 @@ pub(all) struct Source {
 
 ///|
 fn Source::input(self : Source) -> @engine.Input {
-  { left: self.left, symbols: @preprocess.preprocess(self.raw), }
+  { left: self.left, symbols: self.raw, }
 }
 
 ///|
@@ -25,6 +25,18 @@ pub(all) enum State {
   Empty
   Composing(raw~ : String, live~ : Live?)
   Converted(Source, @engine.Candidates, index~ : Int32)
+  /// 変換結果の代わりに、`Replace` で受け取った文字列を表示している。
+  Replaced(Source, String)
+}
+
+///|
+/// 未確定文字列の打鍵。未確定文字列が無ければ None
+pub fn State::raw(self : State) -> String? {
+  match self {
+    Empty => None
+    Composing(raw~, ..) => Some(raw)
+    Converted(source, _, ..) | Replaced(source, _) => Some(source.raw)
+  }
 }
 
 ///|
@@ -35,6 +47,8 @@ pub(all) enum Key {
   Enter
   Backspace
   Escape
+  /// 未確定文字列の表示を置き換える。続く Enter などで、この文字列を確定する。
+  Replace(String)
   /// 矢印・Ctrl との組み合わせなど、mushin が解釈しないキー。修飾キー単独は UI が除外する。
   Other
 }
@@ -87,10 +101,7 @@ fn fresh_live(
 ) -> Live raise @engine.EngineError {
   match live {
     Some(l) if l.source == source => l
-    _ => {
-      let text = engine.live(source.input())
-      { source, text: @postprocess.postprocess(source.left, text), }
-    }
+    _ => { source, text: engine.live(source.input()), }
   }
 }
 
@@ -112,6 +123,7 @@ fn commit(
         live => (live.source, live.text)
       }
     Converted(source, candidates, index~) => (source, candidates.at(index))
+    Replaced(source, text) => (source, text)
   }
   let error = try engine.accepted(source.input(), output) catch {
     error => Some(error)
@@ -119,15 +131,6 @@ fn commit(
     _ => None
   }
   { state: next, handled, commit: Some(output), error, }
-}
-
-///|
-fn postprocess(
-  left : String,
-  candidates : @engine.Candidates,
-) -> @engine.Candidates {
-  let apply = text => @postprocess.postprocess(left, text)
-  { first: apply(candidates.first), rest: candidates.rest.map(apply), }
 }
 
 ///|
@@ -145,6 +148,19 @@ fn with_raw(
 }
 
 ///|
+/// 変換する。失敗したら `state` のままにする。
+fn convert(state : State, engine : &@engine.Engine, source : Source) -> Step {
+  try engine.convert(source.input()) catch {
+    error => Step::failed(state, error)
+  } noraise {
+    candidates => {
+      let candidates = with_raw(candidates, source.raw)
+      Step::keep(Converted(source, candidates, index=0), handled=true)
+    }
+  }
+}
+
+///|
 pub fn handle(
   state : State,
   engine : &@engine.Engine,
@@ -154,33 +170,23 @@ pub fn handle(
   match (state, key) {
     (Empty, Char(c)) =>
       Step::keep(Composing(raw=c.to_string(), live=None), handled=true)
-    (Empty, Space | Enter | Backspace | Escape | Other) =>
+    (Empty, Space | Enter | Backspace | Escape | Replace(_) | Other) =>
       Step::keep(Empty, handled=false)
     (Composing(raw~, live~), Char(c)) =>
       Step::keep(Composing(raw="\{raw}\{c}", live~), handled=true)
-    (Composing(raw~, ..), Space) => {
-      let source : Source = { left, raw, }
-      try engine.convert(source.input()) catch {
-        error => Step::failed(state, error)
-      } noraise {
-        candidates =>
-          Step::keep(
-            Converted(
-              source,
-              with_raw(postprocess(left, candidates), raw),
-              index=0,
-            ),
-            handled=true,
-          )
-      }
-    }
+    (Composing(raw~, ..), Replace(text)) =>
+      Step::keep(Replaced({ left, raw, }, text), handled=true)
+    (Converted(source, _, ..) | Replaced(source, _), Replace(text)) =>
+      Step::keep(Replaced(source, text), handled=true)
+    (Composing(raw~, ..), Space) => convert(state, engine, { left, raw, })
+    (Replaced(source, _), Space) => convert(state, engine, source)
     (Composing(raw~, live~), Backspace) => {
       let chars = raw.to_array()
       ignore(chars.pop())
       Step::keep(compose(String::from_array(chars), live), handled=true)
     }
     (Composing(..), Escape) => Step::keep(Empty, handled=true)
-    (Converted(_), Char(c)) =>
+    (Converted(_) | Replaced(_), Char(c)) =>
       commit(
         state,
         engine,
@@ -193,11 +199,11 @@ pub fn handle(
         Converted(source, candidates, index=(index + 1) % candidates.length()),
         handled=true,
       )
-    (Converted(source, _, ..), Backspace | Escape) =>
+    (Converted(source, _, ..) | Replaced(source, _), Backspace | Escape) =>
       Step::keep(Composing(raw=source.raw, live=None), handled=true)
-    (Composing(..) | Converted(_), Enter) =>
+    (Composing(..) | Converted(_) | Replaced(_), Enter) =>
       commit(state, engine, left, next=Empty, handled=true)
-    (Composing(..) | Converted(_), Other) =>
+    (Composing(..) | Converted(_) | Replaced(_), Other) =>
       commit(state, engine, left, next=Empty, handled=false)
   }
 }
@@ -212,7 +218,7 @@ pub fn idle(
   match state {
     Composing(raw~, live~) =>
       Composing(raw~, live=Some(fresh_live(engine, { left, raw, }, live)))
-    Empty | Converted(_) => state
+    Empty | Converted(_) | Replaced(_) => state
   }
 }
 
@@ -229,5 +235,6 @@ pub fn view(state : State) -> View {
         None => Composing(live.text)
       }
     Converted(_, candidates, index~) => Converted(candidates, index~)
+    Replaced(_, text) => Converted({ first: text, rest: [], }, index=0)
   }
 }

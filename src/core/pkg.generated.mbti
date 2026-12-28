@@ -23,6 +23,7 @@ pub(all) enum Key {
   Enter
   Backspace
   Escape
+  Replace(String)
   Other
 }
 
@@ -43,7 +44,9 @@ pub(all) enum State {
   Empty
   Composing(raw~ : String, live~ : Live?)
   Converted(Source, @engine.Candidates, index~ : Int32)
+  Replaced(Source, String)
 }
+pub fn State::raw(Self) -> String?
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Step {

@@ -12,14 +12,7 @@ fn read_key(keyval : Int32, state : Int32) -> @core.Key? {
     0x1008fe01..<=0x1008ffff => return None
     _ => ()
   }
-  // Control, Mod1 (Alt), Mod4, Super, Hyper, Meta
-  let shortcut = (1 << 2) |
-    (1 << 3) |
-    (1 << 6) |
-    (1 << 26) |
-    (1 << 27) |
-    (1 << 28)
-  if (state & shortcut) != 0 {
+  if (state & @plugins.SHORTCUT_MASK) != 0 {
     return Some(Other)
   }
   Some(

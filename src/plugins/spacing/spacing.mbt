@@ -47,7 +47,10 @@ const PENDING_LENGTH : Int32 = 2
 ///|
 /// 日本語と英数字の間にスペースを入れる。
 /// 打ちかけのローマ字の前に入れると、子音を打つたびに表示がずれるので、末尾の短い小文字の前には入れない。
-fn space_scripts(left : String, text : String) -> String {
+pub(all) struct SpaceScripts {}
+
+///|
+pub impl @plugins.Plugin for SpaceScripts with fn postprocess(_, left~, text) {
   insert_spaces(left, text, (chars, i) => {
     let is_word = c => is_letter(c) || is_digit(c)
     if is_japanese(chars[i]) {
@@ -72,7 +75,10 @@ let units : Set[String] = Set([
 
 ///|
 /// 数字と単位の間にスペースを入れる。英字に続く数字は、型番など (`iPhone5s`・`1h30m`) なので対象にしない。
-fn space_units(left : String, text : String) -> String {
+pub(all) struct SpaceUnits {}
+
+///|
+pub impl @plugins.Plugin for SpaceUnits with fn postprocess(_, left~, text) {
   insert_spaces(left, text, (chars, i) => {
     guard is_digit(chars[i - 1]) && is_letter(chars[i]) else { return false }
     let mut start = i - 1

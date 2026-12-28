@@ -1,5 +1,7 @@
 import {
   "aster-void/mushin/dictionary",
+  "aster-void/mushin/plugins",
+  "aster-void/mushin/plugins/enabled",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",
 }

@@ -124,7 +124,7 @@ fn edges(
 
 ///|
 /// 小文字だけの語は、大文字で打鍵された文字を大文字にする (`Open`)。大文字を含む語の表記は、打鍵によらず一覧のとおり。
-/// `puzzle` の `zl` のように、打鍵が記号に置き換わる語は、文字が対応しないので一覧のとおりにする。
+/// `Quizlet` の `zl` のように、打鍵が記号に置き換わる語は、文字が対応しないので一覧のとおりにする。
 fn as_typed(surface : String, typed : ArrayView[Char]) -> String {
   if surface.length() != typed.length() ||
     surface.iter().any(c => c.is_ascii_uppercase()) {

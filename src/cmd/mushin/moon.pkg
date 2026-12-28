@@ -1,7 +1,6 @@
 import {
   "aster-void/mushin/engines",
-  "aster-void/mushin/ime_switch",
-  "aster-void/mushin/middleware",
+  "aster-void/mushin/plugins/enabled",
   "aster-void/mushin/server",
   "moonbitlang/core/env",
 }

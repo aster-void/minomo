@@ -130,15 +130,25 @@ test "変換の取り消しと打鍵の削除" {
 }
 
 ///|
-test "ライブ変換と候補には postprocess を適用し、打鍵のままの候補には適用しない" {
-  let engine = Fake::{ calls: [], broken: false, }
-  // Fake の変換結果は `<か>`・`1か`・`2か`
-  let state : @core.State = Composing(raw="か", live=None)
-  guard @core.handle(state, engine, "", Space).state
-    is Converted(_, candidates, ..) else {
-    fail("変換中")
-  }
-  assert_eq(candidates, { first: "1 か", rest: ["2 か", "か"], })
+test "Replace は表示を置き換え、確定・変換・取り消しができる" {
+  let s = Session::new()
+  assert_false(s.press(Replace("カ")).handled)
+  s.type_("ka")
+  ignore(s.press(Replace("カ")))
+  assert_eq(
+    @core.view(s.state),
+    Converted({ first: "カ", rest: [], }, index=0),
+  )
+  ignore(s.press(Replace("ｶ")))
+  s.type_("k")
+  assert_eq(s.committed.to_string(), "ｶ")
+  assert_eq(s.engine.calls, ["accepted L|ka|ｶ"])
+  ignore(s.press(Replace("ｋ")))
+  ignore(s.press(Backspace))
+  assert_eq(s.state, Composing(raw="k", live=None))
+  ignore(s.press(Replace("ｋ")))
+  ignore(s.press(Space))
+  assert_true(s.state is Converted(_, _, index=0))
 }
 
 ///|
@@ -173,15 +183,15 @@ test "エンジンが失敗しても打鍵を失わない" {
 }
 
 ///|
-test "エンジンには preprocess した記号列を渡し、Backspace と最後の候補は打鍵のままにする" {
+test "最後の候補は打鍵のままにし、Backspace は打鍵を 1 文字削除する" {
   let s = Session::new()
   s.type_("a->b")
   ignore(s.press(Space))
-  assert_eq(s.engine.calls, ["convert L|a→b"])
+  assert_eq(s.engine.calls, ["convert L|a->b"])
   guard @core.view(s.state) is Converted(candidates, ..) else {
     fail("変換中")
   }
-  assert_eq(candidates, { first: "1a→b", rest: ["2a→b", "a->b"], })
+  assert_eq(candidates, { first: "1a->b", rest: ["2a->b", "a->b"], })
   for _ in 0..<3 {
     ignore(s.press(Backspace))
   }

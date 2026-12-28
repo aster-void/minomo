@@ -1,4 +1,9 @@
 ///|
+fn build(sources : @dictionary.Sources) -> Bytes raise {
+  @dictionary.build(sources, symbols => symbols.replace(old=".", new="。"))
+}
+
+///|
 fn sources(words : Array[String]) -> @dictionary.Sources {
   {
     words: [words.join("\n")],
@@ -37,7 +42,7 @@ fn surfaces(
 ///|
 test "build した辞書を引く" {
   let dictionary = @dictionary.Dictionary::parse(
-    @dictionary.build(
+    build(
       sources([
         "かんじ\t1\t2\t300\t漢字", "かん\t1\t1\t200\t缶", "ぜん\t1\t1\t1\t前",
         "ぜん\t1\t1\t5\t善", "かんじ\t1\t1\t100\t感じ", "A\t1\t1\t1\tA",
@@ -63,7 +68,7 @@ test "build した辞書を引く" {
 ///|
 test "同じ綴りの英単語を拒否する" {
   let rejected = try
-    @dictionary.build({ ..sources([]), english: ["GitHub", "Github"], })
+    build({ ..sources([]), english: ["GitHub", "Github"], })
   catch {
     _ => true
   } noraise {
@@ -74,7 +79,7 @@ test "同じ綴りの英単語を拒否する" {
 
 ///|
 test "途中で切れたファイルを拒否する" {
-  let bytes = @dictionary.build(sources(["かん\t1\t1\t200\t缶"]))
+  let bytes = build(sources(["かん\t1\t1\t200\t缶"]))
   for length in [0, 10, 40, bytes.length() - 1] {
     let rejected = try
       @dictionary.Dictionary::parse(bytes[:length].to_owned())

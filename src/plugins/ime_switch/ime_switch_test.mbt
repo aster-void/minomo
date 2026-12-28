@@ -7,9 +7,9 @@ fn press(
   after~ : @core.State = Empty,
 ) -> (@core.Key, Bool) {
   let mut received = key
-  let step = @middleware.Middleware::on_key(
+  let step = @plugins.Plugin::on_key(
     ime,
-    { keyval, modifiers: 0, key, },
+    { keyval, modifiers: 0, key, raw: None, },
     next=event => {
       received = event.key
       { state: after, handled: false, commit: None, error: None, }

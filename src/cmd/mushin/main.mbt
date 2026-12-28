@@ -1,21 +1,19 @@
 ///|
-/// UI と middleware の実装を選ぶ唯一の場所。
+/// UI の実装を選ぶ唯一の場所。エンジンは `engines`、プラグインは `plugins/enabled` で選ぶ。
 fn main {
   try {
     let engine = @engines.load()
-    let middlewares : Array[&@middleware.Middleware] = [
-      @ime_switch.ImeSwitch::new(),
-    ]
+    let plugins = @enabled.plugins()
     match @env.args() {
       [_] =>
         @server.run(
           engine,
-          middlewares,
+          plugins,
           Session,
           address=env("DBUS_SESSION_BUS_ADDRESS"),
         )
       [_, "--ibus"] =>
-        @server.run(engine, middlewares, IBus, address=env("IBUS_ADDRESS"))
+        @server.run(engine, plugins, IBus, address=env("IBUS_ADDRESS"))
       _ => fail("usage: mushin [--ibus]")
     }
   } catch {
