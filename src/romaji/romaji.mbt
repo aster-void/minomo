@@ -231,6 +231,10 @@ pub struct Kana {
 }
 
 ///|
+/// `units` が、`at` から読む記号の数の最大
+pub const LOOKAHEAD : Int32 = 4
+
+///|
 /// 記号列の `at` 文字目から始まるかなの解釈すべて。長いものから並ぶ。ローマ字として解釈できなければ空。
 ///
 /// - `n` は、続きが母音・`y` にならないとき「ん」になる。`nn` の後が母音なら (`konnichiha`)、
@@ -240,7 +244,7 @@ pub fn units(symbols : ArrayView[Char], at : Int32) -> Array[Kana] {
   let c = symbols[at]
   let next = symbols.get(at + 1)
   let units = []
-  for length = 4; length > 0; length = length - 1 {
+  for length = LOOKAHEAD; length > 0; length = length - 1 {
     if at + length <= symbols.length() &&
       table.get(String::from_array(symbols[at:at + length])) is Some(kana) {
       units.push({ length, kana, })

@@ -3,6 +3,12 @@ import {
   "aster-void/mushin/engine",
   "aster-void/mushin/romaji",
   "aster-void/mushin/zenz",
+  "moonbitlang/core/cmp",
 }
+
+import {
+  "moonbitlang/core/bench",
+  "moonbitlang/core/env",
+} for "wbtest"
 
 supported_targets = "+native"

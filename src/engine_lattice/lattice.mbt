@@ -91,28 +91,37 @@ fn unlisted(
 }
 
 ///|
-/// `at` から始まる語すべて
+/// `at` から始まる語すべてと、そのために読んだ範囲の終わり。範囲より後ろの記号が変わっても、結果は変わらない。
 fn edges(
   dictionary : @dictionary.Dictionary,
   symbols : ArrayView[Char],
   at : Int32,
-) -> Array[Edge] {
+) -> (Array[Edge], Int32) {
   let edges = unlisted(dictionary, symbols, at)
+  // unlisted は、大文字で始まる綴りの終わりの次まで読む
+  let mut read = at + 1
+  if symbols[at].is_ascii_uppercase() {
+    while symbols.get(read - 1) is Some(c) && c.is_ascii_alphabetic() {
+      read += 1
+    }
+  }
   let stack = [(at, dictionary.japanese(), "")]
   while stack.pop() is Some((position, prefix, reading)) {
+    read = @cmp.maximum(read, position + @romaji.LOOKAHEAD)
     for token in dictionary.tokens(prefix) {
       edges.push({ end: position, token, reading, english: false, })
     }
     if position < symbols.length() {
       for unit in @romaji.units(symbols, position) {
         if advance_all(dictionary, prefix, unit.kana) is Some(next) {
-          stack.push((position + unit.length, next, "\{reading}\{unit.kana}"))
+          stack.push((position + unit.length, next, reading + unit.kana))
         }
       }
     }
   }
   let mut prefix = dictionary.english()
   for end = at; prefix is Some(p); end = end + 1 {
+    read = @cmp.maximum(read, end + 1)
     for token in dictionary.tokens(p) {
       let surface = as_typed(token.surface, symbols[at:end])
       edges.push({
@@ -128,7 +137,7 @@ fn edges(
       None
     }
   }
-  edges
+  (edges, read)
 }
 
 ///|
@@ -161,32 +170,47 @@ fn advance_all(
 }
 
 ///|
-/// コストの低い順に並べ、同じ文字列は先頭だけを残して、最大 `limit` 個にする。
-fn best(paths : Array[Path], limit : Int32) -> Array[Path] {
-  paths.sort_by((a, b) => a.cost.compare(b.cost))
-  let kept : Array[Path] = []
+/// コストの低い順に最大 `limit` 個を保つ `kept` に、`path` を加える。同じ文字列は、コストの低い方だけを残す。
+fn insert(kept : Array[Path], path : Path, limit : Int32) -> Unit {
+  let mut at = kept.length()
+  while at > 0 && kept[at - 1].cost > path.cost {
+    at -= 1
+  }
+  if at == limit {
+    return
+  }
+  match kept.search_by(k => k.text == path.text) {
+    Some(i) if i < at => return
+    Some(i) => ignore(kept.remove(i))
+    None => if kept.length() == limit { ignore(kept.pop()) }
+  }
+  kept.insert(at, path)
+}
+
+///|
+/// `paths` の後ろに、左品詞が `left` の語をつなぐ連接コストを足し、低い順に最大 `limit` 個にする。
+fn connect(
+  dictionary : @dictionary.Dictionary,
+  paths : Iter[Path],
+  left : @dictionary.PartOfSpeech,
+  limit : Int32,
+) -> Array[Path] {
+  let kept = []
   for path in paths {
-    if kept.length() == limit {
-      break
-    }
-    if !kept.iter().any(k => k.text == path.text) {
-      kept.push(path)
-    }
+    let cost = path.cost + dictionary.connection(path.right, left)
+    insert(kept, { ..path, cost, }, limit)
   }
   kept
 }
 
 ///|
-/// 同じ位置に届いた変換を、右品詞ごとに絞る。
-fn prune(paths : Array[Path]) -> Array[Path] {
-  let groups : Map[@dictionary.PartOfSpeech, Array[Path]] = Map([])
-  for path in paths {
-    match groups.get(path.right) {
-      Some(group) => group.push(path)
-      None => groups[path.right] = [path]
-    }
-  }
-  let groups = groups.values().map(g => best(g, PATHS_PER_PART)).to_array()
+/// 同じ位置に届いた変換。右品詞ごとに最大 `PATHS_PER_PART` 個を、コストの低い順に持つ。
+priv struct Reached(Map[@dictionary.PartOfSpeech, Array[Path]])
+
+///|
+/// 右品詞を、コストの低い順に最大 `BEAM` 種類に絞る。
+fn Reached::prune(self : Reached) -> Array[Path] {
+  let groups = self.0.values().to_array()
   groups.sort_by((a, b) => a[0].cost.compare(b[0].cost))
   let kept = []
   for group in groups.iter().take(BEAM) {
@@ -196,55 +220,119 @@ fn prune(paths : Array[Path]) -> Array[Path] {
 }
 
 ///|
+/// 記号列の 1 つの位置についての、探索の途中結果
+priv struct Column {
+  /// この位置までの変換
+  paths : Array[Path]
+  /// この位置から始まる語
+  edges : Array[Edge]
+  /// `edges` のために読んだ範囲の終わり
+  read : Int32
+}
+
+///|
+/// 記号列を変換の候補にする探索。打鍵ごとの記号列は前回と先頭の大部分が一致するので、変わらない位置の途中結果を引き継ぐ。
+priv struct Search {
+  dictionary : @dictionary.Dictionary
+  /// 前回の記号列
+  mut symbols : Array[Char]
+  /// 前回の記号列の、位置ごとの途中結果
+  columns : Array[Column]
+}
+
+///|
+fn Search::new(dictionary : @dictionary.Dictionary) -> Search {
+  { dictionary, symbols: [], columns: [], }
+}
+
+///|
 /// 記号列全体の変換を、コストの低い順に最大 `limit` 個返す。`symbols` が空でなければ、必ず 1 個以上ある。
-fn search(
-  dictionary : @dictionary.Dictionary,
-  symbols : ArrayView[Char],
+fn Search::run(
+  self : Search,
+  symbols : Array[Char],
   limit : Int32,
 ) -> Array[Path] {
-  let reached : Array[Array[Path]] = Array::makei(symbols.length() + 1, _ => [])
-  reached[0].push({
-    cost: 0,
-    right: @dictionary.boundary,
-    text: "",
-    reading: "",
-    english: 0,
-  })
-  for at in 0..<symbols.length() {
-    let paths = prune(reached[at])
-    reached[at] = []
-    if paths is [] {
-      continue
-    }
-    // 左品詞ごとの、連接コストを足した変換
-    let joined : Map[@dictionary.PartOfSpeech, Array[Path]] = Map([])
-    for edge in edges(dictionary, symbols, at) {
-      let { left, right, cost, surface, } = edge.token
-      let before = joined.get_or_init(left, () => {
-        best(
-          paths.map(path => {
-            ..path,
-            cost: path.cost + dictionary.connection(path.right, left),
-          }),
-          PATHS_PER_PART,
-        )
-      })
-      for path in before {
-        reached[edge.end].push({
-          cost: path.cost + cost,
-          right,
-          text: "\{path.text}\{surface}",
-          reading: "\{path.reading}\{edge.reading}",
-          english: path.english + (if edge.english { 1 } else { 0 }),
-        })
-      }
-    }
+  let mut same = 0
+  while symbols.get(same) is Some(c) && self.symbols.get(same) == Some(c) {
+    same += 1
   }
-  best(
-    reached[symbols.length()].map(path => {
-      ..path,
-      cost: path.cost + dictionary.connection(path.right, @dictionary.boundary),
-    }),
+  let start = self.columns
+    .search_by(column => column.read > same)
+    .unwrap_or(self.columns.length())
+  self.columns.truncate(start)
+  self.symbols = symbols.copy()
+  // `start` より前は、引き継いだ途中結果に含まれるので空のまま
+  let reached : Array[Reached] = Array::makei(symbols.length() + 1, _ => {
+    Reached(Map([]))
+  })
+  if start == 0 {
+    reached[0].0[@dictionary.boundary] = [
+      {
+        cost: 0,
+        right: @dictionary.boundary,
+        text: "",
+        reading: "",
+        english: 0,
+      },
+    ]
+  }
+  for at in 0..<symbols.length() {
+    if at >= start {
+      let paths = reached[at].prune()
+      let (edges, read) = if paths is [] {
+        ([], at)
+      } else {
+        edges(self.dictionary, symbols, at)
+      }
+      self.columns.push({ paths, edges, read, })
+    }
+    self.join(at, start, reached)
+  }
+  connect(
+    self.dictionary,
+    reached[symbols.length()].0.values().flat_map(group => group.iter()),
+    @dictionary.boundary,
     limit,
   )
+}
+
+///|
+/// 位置 `at` までの変換に、そこから始まり `start` 以降で終わる語をつなぐ。
+fn Search::join(
+  self : Search,
+  at : Int32,
+  start : Int32,
+  reached : Array[Reached],
+) -> Unit {
+  let { paths, edges, .. } = self.columns[at]
+  // 左品詞ごとの、連接コストを足した変換
+  let joined : Map[@dictionary.PartOfSpeech, Array[Path]] = Map([])
+  for edge in edges {
+    if edge.end < start {
+      continue
+    }
+    let { left, right, cost, surface, } = edge.token
+    let before = joined.get_or_init(left, () => {
+      connect(self.dictionary, paths.iter(), left, PATHS_PER_PART)
+    })
+    let group = reached[edge.end].0.get_or_init(right, () => [])
+    for path in before {
+      let cost = path.cost + cost
+      if group.length() == PATHS_PER_PART &&
+        cost >= group[PATHS_PER_PART - 1].cost {
+        break
+      }
+      insert(
+        group,
+        {
+          cost,
+          right,
+          text: path.text + surface,
+          reading: path.reading + edge.reading,
+          english: path.english + (if edge.english { 1 } else { 0 }),
+        },
+        PATHS_PER_PART,
+      )
+    }
+  }
 }

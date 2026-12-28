@@ -1,14 +1,14 @@
 ///|
 /// 辞書のラティスで変換の候補を作り、zenz で並べ替えるエンジン
 struct Lattice {
-  dictionary : @dictionary.Dictionary
+  search : Search
   zenz : @zenz.Zenz
 }
 
 ///|
 pub fn Lattice::load(dictionary~ : String, model~ : String) -> Lattice raise {
   {
-    dictionary: @dictionary.Dictionary::load(dictionary),
+    search: Search::new(@dictionary.Dictionary::load(dictionary)),
     zenz: @zenz.Zenz::load(model),
   }
 }
@@ -32,7 +32,7 @@ fn Lattice::rank(
   self : Lattice,
   input : @engine.Input,
 ) -> Array[Path] raise @engine.EngineError {
-  let paths = search(self.dictionary, input.symbols.to_array(), CANDIDATES)
+  let paths = self.search.run(input.symbols.to_array(), CANDIDATES)
   if paths.length() <= 1 {
     return paths
   }
