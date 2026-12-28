@@ -23,6 +23,15 @@ extern "C" fn zenz_generate(
 /// zenz をプロセス内で動かすエンジン。モデルはプロセスの終了まで保持する。
 struct Zenz {
   handle : Handle
+  /// 直近の変換に使った推論の結果。打鍵で変わるのは末尾の読みだけなので、それより前の読みの推論を省く。
+  mut generated : Array[Generated]
+}
+
+///|
+priv struct Generated {
+  left : String
+  kana : String
+  text : String
 }
 
 ///|
@@ -31,7 +40,7 @@ pub fn Zenz::load(path : String) -> Zenz raise @engine.EngineError {
   if zenz_is_null(handle) {
     raise EngineError("モデルを読み込めない: \{path}")
   }
-  let zenz = { handle, }
+  let zenz = { handle, generated: [], }
   // 初回の推論だけ数百 ms かかるので、最初の打鍵の前に済ませる
   ignore(zenz.generate("", "あ"))
   zenz
@@ -122,16 +131,27 @@ fn Zenz::convert_reading(
   left : String,
   kana : String,
 ) -> String raise @engine.EngineError {
+  let generated = []
   let mut text = ""
   for part in split_symbols(kana) {
     match part {
       Symbol(c) => text = "\{text}\{c}"
       Reading(reading) =>
         for reading in split_reading(reading) {
-          text = "\{text}\{self.generate("\{left}\{text}", reading)}"
+          let left = "\{left}\{text}"
+          let result = match
+            self.generated
+            .iter()
+            .find_first(g => g.kana == reading && g.left == left) {
+            Some(result) => result
+            None => { left, kana: reading, text: self.generate(left, reading), }
+          }
+          generated.push(result)
+          text = "\{text}\{result.text}"
         }
     }
   }
+  self.generated = generated
   text
 }
 
