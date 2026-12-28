@@ -8,7 +8,10 @@ fi
 PATH=$PATH:$HOME/.moon/bin moon build -q --release --target native src/cmd/mushin src/cmd/dev src/cmd/build_dictionary >/dev/null
 bin=$PWD/_build/native/release/build/aster-void/mushin/cmd
 export MUSHIN_DICTIONARY=$PWD/_build/dictionary
-"$bin/build_dictionary/build_dictionary.exe" "$MUSHIN_MOZC" data "$MUSHIN_DICTIONARY"
+# 並列に実行した dev.sh が、書きかけの辞書を読まないようにする
+dictionary=$(mktemp "$MUSHIN_DICTIONARY.XXXXXX")
+"$bin/build_dictionary/build_dictionary.exe" "$MUSHIN_MOZC" data "$dictionary"
+mv "$dictionary" "$MUSHIN_DICTIONARY"
 if [ "${1:-}" != --type-chars ]; then
   exec "$bin/dev/dev.exe" "$@"
 fi

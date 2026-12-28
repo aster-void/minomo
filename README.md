@@ -93,6 +93,7 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/mushin ─┬─ server ─�
 - `fcitx5`: PROTOCOL.md のクライアントになる、fcitx5 のアドオン。
 - `cmd/mushin`: UI の実装を選ぶ場所。エンジンを追加するときは、`Engine` を実装して `engines` を変更します。
 
+`e2e/client.sh` は、隔離した IBus と fcitx5 に D-Bus で打鍵し、確定した文字列を期待値と比べるテストです (コンテナと画面は使いません)。
 `e2e/run.sh` は、rpm をビルドしてコンテナに入れ、仮想の画面で GUI アプリに打鍵するテストです (podman が必要です)。
 
 ## ライセンス
