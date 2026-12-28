@@ -2,7 +2,7 @@
 /// 有効にするプラグイン。使わないプラグインは、この配列から外してビルドする。
 pub fn plugins() -> Array[&@plugins.Plugin] {
   let ime_switch = @ime_switch.ImeSwitch::new()
-  [
+  let plugins : Array[&@plugins.Plugin] = [
     @key_bindings.KeyBindings::new([
       ("Henkan", ime_switch.turn_on()),
       ("Muhenkan", ime_switch.turn_off()),
@@ -28,4 +28,9 @@ pub fn plugins() -> Array[&@plugins.Plugin] {
     @spacing.SpaceScripts::{ },
     @spacing.SpaceUnits::{ },
   ]
+  // 打ったままのキーを記録するので、キーを置き換えるプラグインより外側に置く
+  match @env.get_env_var("MUSHIN_RECORD") {
+    Some(path) => [@record.Record::new(path), ..plugins]
+    None => plugins
+  }
 }

@@ -1,0 +1,13 @@
+import {
+  "aster-void/mushin/core",
+  "aster-void/mushin/engine",
+  "aster-void/mushin/plugins",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/env",
+}
+
+supported_targets = "+native"
+
+options(
+  "native-stub": [ "append.c" ],
+)
