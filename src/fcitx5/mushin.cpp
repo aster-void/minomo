@@ -11,6 +11,11 @@
 #include <fcitx/instance.h>
 #include <systemd/sd-bus.h>
 
+#include <cerrno>
+#include <cstring>
+#include <deque>
+#include <utility>
+
 namespace {
 
 using namespace fcitx;
@@ -83,7 +88,7 @@ public:
         return true;
     }
 
-    // キーを処理したら true。失敗したキーはアプリに渡す。
+    // キーを処理したか、応答を待たずに送ったら true。失敗したキーはアプリに渡す。
     bool press(const Key &key) {
         if (!open()) {
             return false;
@@ -100,30 +105,42 @@ public:
         auto request = call(ENGINE, "ProcessKeyEvent");
         request << static_cast<uint32_t>(key.sym()) << uint32_t{0}
                 << static_cast<uint32_t>(key.states());
+        if (async()) {
+            auto reply = request.callAsync(TIMEOUT_US, [this](auto &message) {
+                replied(message);
+                return true;
+            });
+            if (!reply) {
+                fail("ProcessKeyEvent を送れない");
+                return false;
+            }
+            pending_.push_back({key, std::move(reply)});
+            return true;
+        }
         auto reply = request.call(TIMEOUT_US);
         if (reply.isError()) {
-            FCITX_ERROR() << "mushin: " << reply.errorMessage();
-            // 次のキーで、起動し直した mushin に接続する
-            slot_.reset();
-            commitPreedit();
+            fail(reply.errorMessage());
             return false;
         }
         bool handled = false;
         reply >> handled;
         // 応答より先に届いたシグナルは、sd-bus のキューに残っている。
         // アプリに渡すキーより先に確定するため、ここで処理する
-        while (sd_bus_process(static_cast<sd_bus *>(bus_.nativeHandle()),
-                              nullptr) > 0) {
+        while (sd_bus_process(sdBus(), nullptr) > 0) {
         }
         return handled;
     }
 
-    void commitPreedit() {
-        ic_.commitString(ic_.inputPanel().clientPreedit().toString());
-        show("");
+    // 入力メソッドが切り替わる前に、入力を確定する。
+    void finish() {
+        wait();
+        commitPreedit();
+        reset();
     }
 
+    // 入力を破棄する。応答待ちのキーによる確定は破棄しない。
     void reset() {
+        wait();
         if (slot_) {
             call(ENGINE, "Reset").send();
         }
@@ -131,6 +148,66 @@ public:
     }
 
 private:
+    struct Pending {
+        Key key;
+        std::unique_ptr<dbus::Slot> reply;
+    };
+
+    sd_bus *sdBus() { return static_cast<sd_bus *>(bus_.nativeHandle()); }
+
+    // 変換を待つ間に fcitx5 を止めると、input-method-v2 の done を読めず、
+    // 古い serial で送った確定を compositor が破棄する。
+    // ほかのフロントエンドで応答を待つのは、fcitx5-gtk の GTK 4 版が forwardKey を無視するため。
+    // 未確定文字列も応答待ちのキーも無ければ変換は無いので、応答を待って元のイベントのまま渡す。
+    bool async() const {
+        return ic_.frontendName() == "wayland_v2" &&
+               (!pending_.empty() || !ic_.inputPanel().clientPreedit().empty());
+    }
+
+    void replied(dbus::Message &reply) {
+        if (reply.isError()) {
+            fail(reply.errorMessage());
+            return;
+        }
+        bool handled = false;
+        reply >> handled;
+        const auto done = std::move(pending_.front());
+        pending_.pop_front();
+        if (!handled) {
+            ic_.forwardKey(done.key);
+        }
+    }
+
+    // 応答待ちのキーが無くなるまで待つ。その間は fcitx5 全体が止まる。
+    void wait() {
+        while (!pending_.empty()) {
+            int result = sd_bus_process(sdBus(), nullptr);
+            if (result == 0) {
+                result = sd_bus_wait(sdBus(), UINT64_MAX);
+            }
+            if (result < 0 && result != -EINTR) {
+                fail(std::strerror(-result));
+            }
+        }
+    }
+
+    // 表示中の未確定文字列を確定し、応答待ちのキーをすべてアプリに渡す。
+    // 次のキーで、起動し直した mushin に接続する。
+    void fail(const std::string &reason) {
+        FCITX_ERROR() << "mushin: " << reason;
+        slot_.reset();
+        const auto pending = std::exchange(pending_, {});
+        commitPreedit();
+        for (const auto &[key, reply] : pending) {
+            ic_.forwardKey(key);
+        }
+    }
+
+    void commitPreedit() {
+        ic_.commitString(ic_.inputPanel().clientPreedit().toString());
+        show("");
+    }
+
     dbus::Message call(const char *interface, const char *method) {
         return bus_.createMethodCall(owner_.c_str(), path_.c_str(), interface,
                                      method);
@@ -169,6 +246,8 @@ private:
     std::string path_;
     // CreateEngine に成功してから、呼び出しに失敗するまでの間だけ値を持つ
     std::unique_ptr<dbus::Slot> slot_;
+    // 応答待ちのキー。mushin は届いた順に応答する
+    std::deque<Pending> pending_;
 };
 
 class Mushin : public InputMethodEngineV2 {
@@ -189,13 +268,16 @@ public:
     void deactivate(const InputMethodEntry &entry,
                     InputContextEvent &event) override {
         if (event.type() == EventType::InputContextSwitchInputMethod) {
-            context(event).commitPreedit();
+            context(event).finish();
+        } else {
+            reset(entry, event);
         }
-        reset(entry, event);
     }
 
     void keyEvent(const InputMethodEntry & /*entry*/, KeyEvent &event) override {
-        if (!event.isRelease() && context(event).press(event.rawKey())) {
+        // 修飾キー単独は mushin が処理しない。応答を待って渡すと、離したあとに押したことになる
+        if (!event.isRelease() && !event.rawKey().isModifier() &&
+            context(event).press(event.rawKey())) {
             event.filterAndAccept();
         }
     }
