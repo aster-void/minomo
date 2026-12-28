@@ -54,6 +54,8 @@ nix develop -c ./install.sh ~/.local
 - 略称の読み (`SHORTENED`)・誤読 (`MISSPELLED`)・`VARIANT`
 - Mozc の辞書にある、読みと表記の組
 
+方言の語尾や言い回し (`〜ばい`・`〜じゃけえ`・`でら`) は、品詞とコストを付けて `data/dialect.txt` に書きます。書式はファイルの先頭にあります。
+
 英字のまま出力する単語は、Meltype の辞書の綴り (`SPELLING`) からも取り込みます。Meltype に無い単語と、ローマ字としても読める単語は、`data/english/` に 1 行 1 語で書きます。同じ綴りは、3 つの表を通して 1 回だけ書けます。大文字・小文字が Meltype と違うときは、`data/english/` の表記を使います。
 
 - `names.txt`: 製品・サービス・企業・言語・コマンドの名前 (`GitHub`・`npm`)

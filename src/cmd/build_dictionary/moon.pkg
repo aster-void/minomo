@@ -1,5 +1,6 @@
 import {
   "aster-void/mushin/dictionary",
+  "aster-void/mushin/dictionary/dialect",
   "aster-void/mushin/dictionary/meltype",
   "aster-void/mushin/dictionary/mozc",
   "aster-void/mushin/dictionary/mozc_ut",

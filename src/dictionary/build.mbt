@@ -38,8 +38,50 @@ fn is_reading(key : String) -> Bool {
 }
 
 ///|
+/// 語のコストは 0 以上でしか書き出せないので、負のコストの語には、連接コストをその分だけ下げた左品詞を割り当てる。連接コストは 0 より下がらない。
+fn with_preferred(sources : Sources) -> Sources {
+  let { size, costs, } = sources.connections
+  // 元の左品詞と、下げる量
+  let preferred : Array[(Int32, Int32)] = []
+  let words = sources.words.map(word => {
+    guard word.token.cost < 0 else { return word }
+    let key = (word.token.left.0, -word.token.cost)
+    let at = match preferred.search(key) {
+      Some(at) => at
+      None => {
+        preferred.push(key)
+        preferred.length() - 1
+      }
+    }
+    {
+      ..word,
+      token: { ..word.token, left: PartOfSpeech(size + at), cost: 0, },
+    }
+  })
+  let extended = []
+  let new_size = size + preferred.length()
+  for right in 0..<new_size {
+    // 増やした品詞は左品詞にだけ使うので、右品詞としての行は参照されない
+    let row = if right < size { right } else { 0 }
+    for left in 0..<size {
+      extended.push(costs[row * size + left])
+    }
+    for item in preferred {
+      let (left, bonus) = item
+      extended.push(@cmp.maximum(costs[row * size + left] - bonus, 0))
+    }
+  }
+  { ..sources, words, connections: { size: new_size, costs: extended, }, }
+}
+
+///|
 /// `preprocess` は、打鍵からエンジンに渡す記号列を作る関数。英単語の見出しを、エンジンが受け取る記号列に揃える (`Node.js` → `node。js`)。
 pub fn build(sources : Sources, preprocess : (String) -> String) -> Bytes raise {
+  guard sources.connections.costs.length() ==
+    sources.connections.size * sources.connections.size else {
+    fail("連接表の大きさが合わない")
+  }
+  let sources = with_preferred(sources)
   fn id(name : String) -> Int32 raise {
     match sources.parts.get(name) {
       Some(id) => id.0
@@ -105,9 +147,6 @@ pub fn build(sources : Sources, preprocess : (String) -> String) -> Bytes raise 
   first_tokens.write_int_le(rows.length())
   surface_offsets.write_int_le(surface_text.length() / 2)
   let { size, costs, } = sources.connections
-  guard costs.length() == size * size else {
-    fail("連接表の大きさが合わない")
-  }
   let connections = Buffer()
   for cost in costs {
     write_u16(connections, cost)

@@ -88,6 +88,38 @@ test "build した辞書を引く" {
 }
 
 ///|
+test "コストが負の語は、連接コストを下げる" {
+  let dictionary = @dictionary.Dictionary::parse(
+    build(
+      sources([
+        word("ばい", 3, 2, -30, "ばい"),
+        word("かん", 3, 2, 5, "缶"),
+      ]),
+    ),
+  )
+  let token = (key : String) => {
+    let mut prefix = dictionary.japanese()
+    for c in key {
+      guard dictionary.advance(prefix, c) is Some(next)
+      prefix = next
+    }
+    dictionary.tokens(prefix)[0]
+  }
+  let preferred = token("ばい")
+  let plain = token("かん")
+  assert_eq(preferred.cost, 0)
+  assert_true(preferred.right == PartOfSpeech(2))
+  let connection = (right, token : @dictionary.Token) => {
+    dictionary.connection(PartOfSpeech(right), token.left)
+  }
+  assert_eq(connection(2, plain), 170)
+  assert_eq(connection(2, preferred), 140)
+  // 0 より下がらない
+  assert_eq(connection(0, plain), 30)
+  assert_eq(connection(0, preferred), 0)
+}
+
+///|
 test "同じ綴りの英単語を拒否する" {
   let rejected = try
     build({ ..sources([]), english: ["GitHub", "Github"], })
