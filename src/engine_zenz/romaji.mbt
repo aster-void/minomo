@@ -239,10 +239,16 @@ fn doubles(c : Char) -> Bool {
 }
 
 ///|
+fn is_kana(c : Char) -> Bool {
+  c is ('ぁ'..<='ゖ' | 'ァ'..<='ヺ')
+}
+
+///|
+/// `-` は、かなの直後なら長音にする。
 /// ローマ字として解釈できない文字は、そのまま `kana` に含める。
 /// 末尾の `n` は「ん」にする。ライブ変換の結果はそのまま確定されうるので、`hon` を「ほn」のまま残せない。
 fn read(raw : String) -> Reading {
-  let kana = StringBuilder()
+  let kana : Array[Char] = []
   let mut pending = ""
   for c in raw {
     let mut next = "\{pending}\{c}"
@@ -250,30 +256,32 @@ fn read(raw : String) -> Reading {
     while next != "" && !table.contains(next) && !prefixes.contains(next) {
       let chars = next.to_array()
       let head = chars[0]
-      kana.write_string(
+      kana.push(
         if head == 'n' && chars.length() > 1 {
-          "ん"
+          'ん'
         } else if chars.length() > 1 && head == chars[1] && doubles(head) {
-          "っ"
+          'っ'
+        } else if head == '-' && kana.last() is Some(last) && is_kana(last) {
+          'ー'
         } else {
-          head.to_string()
+          head
         },
       )
       next = String::from_array(chars[1:])
     }
     match table.get(next) {
       Some(k) => {
-        kana.write_string(k)
+        kana.append(k.to_array())
         pending = ""
       }
       None => pending = next
     }
   }
   if pending == "n" {
-    kana.write_string("ん")
+    kana.push('ん')
     pending = ""
   }
-  { kana: kana.to_string(), pending, }
+  { kana: String::from_array(kana), pending, }
 }
 
 ///|
