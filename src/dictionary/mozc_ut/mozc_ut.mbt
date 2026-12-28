@@ -1,10 +1,10 @@
 ///|
-/// ファイルのコストはすべて 8000 で、よく使う語かどうかを表さない。
+/// 辞書ごとに基準の違う Mozc-UT のコストは使わない。
 /// 8000 では、よく使う語の変換が 9000 の 1.6 倍変わり、10000 では「メスガキ口調」などの正解が zenz に渡す候補に残らない。
 const COST : Int32 = 9000
 
 ///|
-/// Mozc-UT の辞書 (読み・左品詞・右品詞・コスト・表記)。品詞の番号は Mozc の id.def と対応せず、すべての語が名詞。
+/// data/mozc-ut.sh の出力 (読み・表記)。すべての語が名詞。
 pub fn words(
   text : String,
   parts : Map[String, @dictionary.PartOfSpeech],
@@ -17,8 +17,7 @@ pub fn words(
     if line == "" {
       continue
     }
-    guard line.split("\t").to_array()
-      is [reading, "0000", "0000", "8000", surface] else {
+    guard line.split("\t").to_array() is [reading, surface] else {
       fail("Mozc-UT の辞書: \{line}")
     }
     words.push(@dictionary.Word::{

@@ -23,9 +23,10 @@
         rev = "f644e72f1c8092fd87220b4c085fe30f5d539927";
         hash = "sha256-KyFuk0QdtziguwnZUasXVbVfuSRPXwFw1GCdncnAYnI=";
       };
-      edict2 = pkgs.fetchurl {
-        url = "https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-edict2/8fe8f7918baf513c3d7e243807dfcda2d5c30139/mozcdic-ut-edict2.txt.bz2";
-        sha256 = "1e62cb480101cbcc5a84ba981b370909e9f43973c1b7c6063c04a12eccd72530";
+      # packaging/mushin.spec の Source11〜15
+      mozcUt = name: rev: sha256: pkgs.fetchurl {
+        url = "https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-${name}/${rev}/mozcdic-ut-${name}.txt.bz2";
+        inherit sha256;
       };
     in
     {
@@ -37,7 +38,15 @@
         MUSHIN_MODEL = model;
         MUSHIN_MOZC = "${mozc}/src/data/dictionary_oss";
         MUSHIN_MELTYPE = "${meltype}/dictionaries/words";
-        MUSHIN_EDICT2 = pkgs.runCommand "mozcdic-ut-edict2.txt" { } "bunzip2 < ${edict2} > $out";
+        MUSHIN_MOZC_UT = pkgs.runCommand "mozc-ut.txt" { } ''
+          bash ${./data/mozc-ut.sh} \
+            ${mozcUt "edict2" "8fe8f7918baf513c3d7e243807dfcda2d5c30139" "1e62cb480101cbcc5a84ba981b370909e9f43973c1b7c6063c04a12eccd72530"} \
+            ${mozcUt "place-names" "e2383cdb232f5624db02be8f445f4f63f95ecc43" "229e21c29c9ce5ccffd61183f97700f2625ffc65685d1fc6cdc3bb86b313728e"} \
+            ${mozcUt "sudachidict" "13129ddebe1cb8eabb63feccbe157adec4e1de01" "1b9555338cc36606a5f497a2f57a0f9b948fa02d8c13d18ee9cfb5c99fb9d86e"} \
+            ${mozcUt "neologd" "d8307abf02b830b185c9320822cffa0d0787c54e" "231b9b5e4ad16baa3f79680f4e4615f7060511a41da4aac2149789eace3f2411"} \
+            ${mozcUt "jawiki" "365cfde5ccc60a9fd980a15d83d30572f4839e4b" "5095969ed038d497347739f023dd16d93a25dfa0950ec9261a6284636c980396"} \
+            > $out
+        '';
       };
     };
 }

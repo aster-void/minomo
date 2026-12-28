@@ -1,11 +1,11 @@
 ///|
-/// Mozc・Meltype・EDICT2 の辞書と data/ の一覧から、mushin が実行時に読む辞書を作る。
+/// Mozc・Meltype・Mozc-UT の辞書と data/ の一覧から、mushin が実行時に読む辞書を作る。
 fn main {
   try {
-    guard @env.args() is [_, mozc, edict2, data, out, .. meltype] &&
+    guard @env.args() is [_, mozc, mozc_ut, data, out, .. meltype] &&
       meltype is [_, ..] else {
       fail(
-        "usage: build_dictionary <Mozc の data/dictionary_oss> <Mozc-UT の EDICT2> <data> <出力> <Meltype の dictionaries/words/*.txt>",
+        "usage: build_dictionary <Mozc の data/dictionary_oss> <data/mozc-ut.sh の出力> <data> <出力> <Meltype の dictionaries/words/*.txt>",
       )
     }
     let parts = @mozc.parts(text("\{mozc}/id.def"))
@@ -22,7 +22,7 @@ fn main {
     let known = Set::from_iter(
       words.iter().map(w => (w.reading, w.token.surface)),
     )
-    for source in [meltype.words, @mozc_ut.words(text(edict2), parts)] {
+    for source in [meltype.words, @mozc_ut.words(text(mozc_ut), parts)] {
       for word in source {
         if known.insert_and_check((word.reading, word.token.surface)) {
           words.push(word)
