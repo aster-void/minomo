@@ -1,5 +1,6 @@
 import {
   "aster-void/mushin/engine",
+  "aster-void/mushin/postprocess",
   "aster-void/mushin/preprocess",
 }
 

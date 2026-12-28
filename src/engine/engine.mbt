@@ -42,6 +42,6 @@ pub(open) trait Engine {
   fn live(Self, Input) -> String raise EngineError
   /// 変換キーで呼ばれる。打鍵のままの候補は `core` が加える。
   fn convert(Self, Input) -> Candidates raise EngineError
-  /// `output` が確定された後に呼ばれる。
+  /// `output` が確定された後に呼ばれる。`output` は、変換結果を `postprocess` に通した文字列か、打鍵のまま。
   fn accepted(Self, Input, output : String) -> Unit raise EngineError
 }

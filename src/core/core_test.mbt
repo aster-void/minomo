@@ -130,6 +130,18 @@ test "変換の取り消しと打鍵の削除" {
 }
 
 ///|
+test "ライブ変換と候補には postprocess を適用し、打鍵のままの候補には適用しない" {
+  let engine = Fake::{ calls: [], broken: false, }
+  // Fake の変換結果は `<か>`・`1か`・`2か`
+  let state : @core.State = Composing(raw="か", live=None)
+  guard @core.handle(state, engine, "", Space).state
+    is Converted(_, candidates, ..) else {
+    fail("変換中")
+  }
+  assert_eq(candidates, { first: "1 か", rest: ["2 か", "か"], })
+}
+
+///|
 test "解釈しないキーは、確定してからアプリに渡す" {
   let s = Session::new()
   assert_false(s.press(Space).handled)

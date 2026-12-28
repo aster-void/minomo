@@ -1,6 +1,7 @@
 import {
   "aster-void/mushin/engine",
   "aster-void/mushin/engine_zenz",
+  "aster-void/mushin/postprocess",
   "aster-void/mushin/preprocess",
   "aster-void/mushin/server",
   "conglinyizhi/moondbus/src" @dbus,

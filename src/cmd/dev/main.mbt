@@ -65,7 +65,7 @@ fn convert(engine : &@engine.Engine, left : String, raw : String) -> Output {
   try engine.live({ left, symbols: @preprocess.preprocess(raw), }) catch {
     EngineError(reason) => { text: "", errors: [reason], }
   } noraise {
-    text => { text, errors: [], }
+    text => { text: @postprocess.postprocess(left, text), errors: [], }
   }
 }
 

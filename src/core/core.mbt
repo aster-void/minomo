@@ -87,7 +87,10 @@ fn fresh_live(
 ) -> Live raise @engine.EngineError {
   match live {
     Some(l) if l.source == source => l
-    _ => { source, text: engine.live(source.input()), }
+    _ => {
+      let text = engine.live(source.input())
+      { source, text: @postprocess.postprocess(source.left, text), }
+    }
   }
 }
 
@@ -116,6 +119,15 @@ fn commit(
     _ => None
   }
   { state: next, handled, commit: Some(output), error, }
+}
+
+///|
+fn postprocess(
+  left : String,
+  candidates : @engine.Candidates,
+) -> @engine.Candidates {
+  let apply = text => @postprocess.postprocess(left, text)
+  { first: apply(candidates.first), rest: candidates.rest.map(apply), }
 }
 
 ///|
@@ -153,7 +165,11 @@ pub fn handle(
       } noraise {
         candidates =>
           Step::keep(
-            Converted(source, with_raw(candidates, raw), index=0),
+            Converted(
+              source,
+              with_raw(postprocess(left, candidates), raw),
+              index=0,
+            ),
             handled=true,
           )
       }
