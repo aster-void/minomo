@@ -13,3 +13,5 @@
 ## プロジェクトの方針
 
 - すべてを疎結合でpluggableにする
+- コアは最小、基本的にすべてのFeatureはプラグインで実装する
+- write good code
