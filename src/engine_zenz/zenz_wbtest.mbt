@@ -7,11 +7,31 @@ test "split_reading は句読点の直後か、上限で区切る" {
 }
 
 ///|
+test "split_symbols は記号の前後で区切る" {
+  assert_true(
+    split_symbols("あ≤い→→う、え")
+    is [
+      Reading("あ"),
+      Symbol('≤'),
+      Reading("い"),
+      Symbol('→'),
+      Symbol('→'),
+      Reading("う、え"),
+    ],
+  )
+  assert_true(split_symbols("") is [])
+}
+
+///|
 test "prompt" {
   assert_eq(prompt("", "きょう"), "\u{EE02}。\u{EE00}キョウ\u{EE01}")
   assert_eq(
     prompt("前の行\n昨日は", "きょう"),
     "\u{EE02}昨日は\u{EE00}キョウ\u{EE01}",
+  )
+  assert_eq(
+    prompt("論理≒", "せき"),
+    "\u{EE02}論理\u{EE00}セキ\u{EE01}",
   )
   let left = "\{"あ".repeat(10)}\{"い".repeat(LEFT_LENGTH)}"
   assert_eq(

@@ -43,16 +43,17 @@ const LEFT_LENGTH : Int32 = 40
 
 ///|
 /// zenz v3 のプロンプト: U+EE02 左文脈 U+EE00 読み (カタカナ) U+EE01 → 変換結果
+/// 左文脈の記号は、変換結果に繰り返されることがあるので除く。
 fn prompt(left : String, kana : String) -> String {
   let left = left.split("\n").last().unwrap_or("").to_owned()
-  let chars = left.to_array()
+  let chars = left.to_array().filter(c => !is_symbol(c))
   let left = if chars == [] {
     // 文脈なしは学習データに少なく、精度が落ちる。文頭であることを「。」で示す
     "。"
   } else if chars.length() > LEFT_LENGTH {
     String::from_array(chars[chars.length() - LEFT_LENGTH:])
   } else {
-    left
+    String::from_array(chars)
   }
   "\u{EE02}\{left}\u{EE00}\{to_katakana(kana)}\u{EE01}"
 }
@@ -81,14 +82,55 @@ fn split_reading(kana : String) -> Array[String] {
 }
 
 ///|
+priv enum Part {
+  Reading(String)
+  Symbol(Char)
+}
+
+///|
+/// 変換の対象にならない記号 (矢印・数学記号・ダッシュなど)。日本語の約物と ASCII は含まない。
+fn is_symbol(c : Char) -> Bool {
+  c is ('\u{2010}'..<='\u{2BFF}' | '±' | '×')
+}
+
+///|
+/// 記号の前後で区切る。zenz は記号を別の文字に変えることがあるので (`≤` → `痔痔痔`)、記号を渡さない。
+fn split_symbols(kana : String) -> Array[Part] {
+  let parts = []
+  let reading = StringBuilder()
+  let flush = () => {
+    if !reading.is_empty() {
+      parts.push(Reading(reading.to_string()))
+      reading.reset()
+    }
+  }
+  for c in kana {
+    if is_symbol(c) {
+      flush()
+      parts.push(Symbol(c))
+    } else {
+      reading.write_char(c)
+    }
+  }
+  flush()
+  parts
+}
+
+///|
 fn Zenz::convert_reading(
   self : Zenz,
   left : String,
   kana : String,
 ) -> String raise @engine.EngineError {
   let mut text = ""
-  for part in split_reading(kana) {
-    text = "\{text}\{self.generate("\{left}\{text}", part)}"
+  for part in split_symbols(kana) {
+    match part {
+      Symbol(c) => text = "\{text}\{c}"
+      Reading(reading) =>
+        for reading in split_reading(reading) {
+          text = "\{text}\{self.generate("\{left}\{text}", reading)}"
+        }
+    }
   }
   text
 }
