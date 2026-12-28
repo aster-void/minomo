@@ -7,11 +7,17 @@ if [ -z "${MUSHIN_MODEL:-}" ]; then
 fi
 PATH=$PATH:$HOME/.moon/bin moon build -q --release --target native src/cmd/mushin src/cmd/dev src/cmd/build_dictionary >/dev/null
 bin=$PWD/_build/native/release/build/aster-void/mushin/cmd
-export MUSHIN_DICTIONARY=$PWD/_build/dictionary
-# 並列に実行した dev.sh が、書きかけの辞書を読まないようにする
-dictionary=$(mktemp "$MUSHIN_DICTIONARY.XXXXXX")
-"$bin/build_dictionary/build_dictionary.exe" "$MUSHIN_MOZC" "$MUSHIN_MOZC_UT" data "$dictionary" "$MUSHIN_MELTYPE"/*.txt
-mv "$dictionary" "$MUSHIN_DICTIONARY"
+sources=("$MUSHIN_MOZC" "$MUSHIN_MOZC_UT" data "$MUSHIN_MELTYPE"/*.txt)
+# 辞書を作るのに 5 秒かかるので、材料が同じなら作り直さない。/nix/store の材料は、パスが内容ごとに違う
+key=$( (echo "${sources[@]}"; find data "$bin/build_dictionary/build_dictionary.exe" -type f -exec sha256sum {} + | sort) | sha256sum | cut -c1-16)
+export MUSHIN_DICTIONARY=$PWD/_build/dictionary-$key
+if [ ! -e "$MUSHIN_DICTIONARY" ]; then
+  # 並列に実行した dev.sh が、書きかけの辞書を読まないようにする
+  dictionary=$(mktemp _build/dictionary.XXXXXX)
+  "$bin/build_dictionary/build_dictionary.exe" "${sources[@]:0:3}" "$dictionary" "${sources[@]:3}"
+  mv "$dictionary" "$MUSHIN_DICTIONARY"
+  find _build -maxdepth 1 -name 'dictionary-*' ! -name "dictionary-$key" -delete
+fi
 if [ "${1:-}" != --type-chars ]; then
   exec "$bin/dev/dev.exe" "$@"
 fi
