@@ -11,15 +11,16 @@ IBus・fcitx5 用のミニマルな日本語入力です。
 | 入力中 | Enter | 表示している変換結果を確定 |
 | 入力中 | Backspace | 打鍵を 1 文字削除 (`kyou` → `kyo`) |
 | 入力中・変換中 | F6 / F7 / F8 / F9 / F10 | かな / カタカナ / 半角カタカナ / 英単語を残したかな (`puzzledesu` → `puzzle です`) / ローマ字に置き換える (Enter で確定) |
-| 入力中・変換中 | Ctrl+H / Ctrl+M / Ctrl+[ | Backspace / Enter / Esc と同じ |
+| 入力中・変換中 | Ctrl+H / Ctrl+M | Backspace / Enter と同じ |
 | 変換中 | ↓ / ↑ | 次の候補 / 前の候補 |
 | 変換中 | Enter / 次の文字 | 確定 |
 | 変換中 | Backspace | 入力中に戻る |
-| すべて | Esc | 確定してからアプリに渡し、直接入力に切り替える (全入力欄で共有) |
+| すべて | Esc / Ctrl+[ | 確定してからアプリに渡し、直接入力に切り替える (全入力欄で共有) |
 | すべて | 無変換 | 確定して、直接入力に切り替える (全入力欄で共有) |
 | すべて | 変換 | 確定して、日本語入力に切り替える (全入力欄で共有) |
+| すべて | 半角/全角 | 確定して、直接入力と日本語入力を切り替える (全入力欄で共有) |
 
-無変換・変換キーが無いキーボードでは、IBus・fcitx5 の入力ソースの切り替えで直接入力にします。
+無変換・変換・半角/全角キーが無いキーボードでは、IBus・fcitx5 の入力ソースの切り替えで直接入力にします。
 
 ## インストール
 
@@ -83,8 +84,8 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/mushin ─┬─ server ─�
 - `core`: 入力の状態マシン。UI とエンジンの実装を知りません。
 - `plugins`: プラグインの trait。打鍵の加工 (`preprocess`)・キー処理 (`on_key`)・変換結果の加工 (`postprocess`) のうち、必要なものを実装します。
   - `plugins/enabled`: 有効にするプラグインと、キーの割り当て。使わないプラグインは、ここから外してビルドします。
-  - `plugins/ime_switch`: 無変換・変換・Esc キーで直接入力と切り替えます。
-  - `plugins/key_bindings`: `plugins/enabled` で指定したキーに、動作を割り当てます (`("C-h", delete_before_cursor)`)。動作は、イベントを受け取って `core` に渡すキーを返す関数で、どのパッケージからでも追加できます。
+  - `plugins/ime_switch`: 直接入力と切り替えます。切り替える動作は、`plugins/key_bindings` でキーに割り当てます。
+  - `plugins/key_bindings`: `plugins/enabled` で指定したキーに、動作を割り当てます (`("C-h", delete_before_cursor)`)。動作は、プラグインの `on_key` と同じ形の関数で、どのパッケージからでも追加できます。
   - `plugins/transliterate`: かな・カタカナなどに置き換える動作。
   - `plugins/symbols`: `->` を `→`、`.` を `。` にするなど、記号を置き換えます。
   - `plugins/spacing`: 日本語と英数字の間・数字と単位の間にスペースを入れます (`10kgの荷物` → `10 kg の荷物`)。

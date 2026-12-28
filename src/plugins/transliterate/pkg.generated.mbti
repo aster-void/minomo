@@ -8,15 +8,15 @@ import {
 }
 
 // Values
-pub fn as_typed(@plugins.KeyEvent) -> @core.Key? raise @engine.EngineError
+pub fn as_typed(@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
 
-pub fn half_width_katakana(@plugins.KeyEvent) -> @core.Key? raise @engine.EngineError
+pub fn half_width_katakana(@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
 
-pub fn hiragana(@plugins.KeyEvent) -> @core.Key? raise @engine.EngineError
+pub fn hiragana(@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
 
-pub fn katakana(@plugins.KeyEvent) -> @core.Key? raise @engine.EngineError
+pub fn katakana(@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
 
-pub fn reading(@plugins.KeyEvent) -> @core.Key? raise @engine.EngineError
+pub fn reading(@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
 
 // Errors
 

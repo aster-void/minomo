@@ -16,6 +16,8 @@ cases=(
   '<C-h>kyou<C-m><C-m>' '<C-h>今日<C-m>'                   # 未確定文字列が無ければアプリに渡す
   'nihongo<C-[>abc<Henkan>' '日本語<C-[>abc'
   'korehapendesu<Muhenkan>abc<Henkan>kana' 'これはペンですabcかな'
+  'nihongo<S-Esc>abc<Henkan>' '日本語<S-Esc>abc'
+  'kana<Zenkaku_Hankaku>abc<Zenkaku_Hankaku>kana' 'かなabcかな'
   'korehapendesu<F7>' 'コレハペンデス'
   'a <Down><Down><Up>' '亜'                              # あ・亜・有・在・a から選ぶ
   'a <Up>' 'a'

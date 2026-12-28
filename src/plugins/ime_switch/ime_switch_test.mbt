@@ -1,50 +1,58 @@
 ///|
-/// `ImeSwitch` を通した後に `core` へ届くキーと、アプリに渡さないかどうかを返す。
-fn press(
-  ime : @ime_switch.ImeSwitch,
-  keyval : Int32,
-  key : @core.Key,
+let event : @plugins.KeyEvent = {
+  keyval: 0x61,
+  modifiers: 0,
+  key: Char('a'),
+  raw: None,
+  selection: None,
+  reading: raw => raw,
+}
+
+///|
+/// 動作を実行し、`core` に届くキーと、アプリに渡さないかどうかを返す。
+fn run(
+  action : @key_bindings.Action,
   after~ : @core.State = Empty,
 ) -> (@core.Key, Bool) raise @engine.EngineError {
-  let mut received = key
-  let step = @plugins.Plugin::on_key(
-    ime,
-    {
-      keyval,
-      modifiers: 0,
-      key,
-      raw: None,
-      selection: None,
-      reading: raw => raw,
-    },
-    next=event => {
-      received = event.key
-      { state: after, handled: false, commit: None, error: None, }
-    },
-  )
+  let mut received = event.key
+  let step = action(event, event => {
+    received = event.key
+    { state: after, handled: false, commit: None, error: None, }
+  })
   (received, step.handled)
 }
 
 ///|
-test "無変換から変換までの間は、キーをアプリに渡す" {
+/// 文字キーが、変換の対象として `core` に届くか
+fn is_open(ime : @ime_switch.ImeSwitch) -> Bool raise @engine.EngineError {
+  let (key, _) = run((event, next) => @plugins.Plugin::on_key(ime, event, next~))
+  key == Char('a')
+}
+
+///|
+test "確定してから切り替える" {
   let ime = @ime_switch.ImeSwitch::new()
-  assert_eq(press(ime, 0x61, Char('a')), (Char('a'), false))
-  assert_eq(press(ime, 0xff22, Other), (Other, true))
-  assert_eq(press(ime, 0x61, Char('a')), (Other, false))
-  assert_eq(press(ime, 0xff23, Other), (Other, true))
-  assert_eq(press(ime, 0x61, Char('a')), (Char('a'), false))
+  assert_true(is_open(ime))
+  assert_eq(run(ime.turn_off()), (Other, true))
+  assert_false(is_open(ime))
+  assert_eq(run(ime.turn_on()), (Other, true))
+  assert_true(is_open(ime))
+  assert_eq(run(ime.toggle()), (Other, true))
+  assert_false(is_open(ime))
+  assert_eq(run(ime.toggle()), (Other, true))
+  assert_true(is_open(ime))
+}
+
+///|
+test "leave は、キーをアプリに渡す" {
+  let ime = @ime_switch.ImeSwitch::new()
+  assert_eq(run(ime.leave()), (Other, false))
+  assert_false(is_open(ime))
 }
 
 ///|
 test "確定に失敗したら切り替えない" {
   let ime = @ime_switch.ImeSwitch::new()
-  ignore(press(ime, 0xff22, Other, after=Composing(raw="ka", live=None)))
-  assert_eq(press(ime, 0x61, Char('a')), (Char('a'), false))
-}
-
-///|
-test "Esc は確定してからアプリに渡し、変換なしにする" {
-  let ime = @ime_switch.ImeSwitch::new()
-  assert_eq(press(ime, 0xff1b, Escape), (Other, false))
-  assert_eq(press(ime, 0x61, Char('a')), (Other, false))
+  ignore(run(ime.turn_off(), after=Composing(raw="ka", live=None)))
+  assert_true(is_open(ime))
 }

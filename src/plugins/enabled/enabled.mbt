@@ -1,12 +1,18 @@
 ///|
 /// 有効にするプラグイン。使わないプラグインは、この配列から外してビルドする。
 pub fn plugins() -> Array[&@plugins.Plugin] {
+  let ime_switch = @ime_switch.ImeSwitch::new()
   [
-    // ImeSwitch が C-[ を Esc として受け取れるように、外側に置く
     @key_bindings.KeyBindings::new([
+      ("Henkan", ime_switch.turn_on()),
+      ("Muhenkan", ime_switch.turn_off()),
+      ("Zenkaku_Hankaku", ime_switch.toggle()),
+      // 割り当てない Esc は、未確定文字列を破棄する
+      ("Esc", ime_switch.leave()),
+      ("S-Esc", ime_switch.leave()),
+      ("C-[", ime_switch.leave()),
       ("C-h", @key_bindings.delete_before_cursor),
       ("C-m", @key_bindings.commit),
-      ("C-[", @key_bindings.escape),
       ("Down", @key_bindings.next_candidate),
       ("Up", @key_bindings.previous_candidate),
       ("F6", @transliterate.hiragana),
@@ -15,7 +21,7 @@ pub fn plugins() -> Array[&@plugins.Plugin] {
       ("F9", @transliterate.reading),
       ("F10", @transliterate.as_typed),
     ]),
-    @ime_switch.ImeSwitch::new(),
+    ime_switch,
     // Punctuation は `/=` の `/` なども置き換えるので、Ligature を先に適用する
     @symbols.Ligature::{ },
     @symbols.Punctuation::{ },

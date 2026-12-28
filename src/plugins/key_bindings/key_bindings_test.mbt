@@ -31,14 +31,14 @@ fn press(
 test "キーと修飾キーが一致したときだけ置き換える" {
   let bindings = [
     ("C-h", @key_bindings.delete_before_cursor),
-    ("C-[", @key_bindings.escape),
+    ("C-[", @key_bindings.delete_before_cursor),
     ("C--", @key_bindings.commit),
     ("S-F12", @key_bindings.commit),
   ]
   let control = @plugins.CONTROL_MASK
   let shift = @plugins.SHIFT_MASK
   assert_eq(press(bindings, 'h'.to_int(), control), Backspace)
-  assert_eq(press(bindings, '['.to_int(), control), Escape)
+  assert_eq(press(bindings, '['.to_int(), control), Backspace)
   assert_eq(press(bindings, '-'.to_int(), control), Enter)
   assert_eq(press(bindings, 0xffc9, shift), Enter)
   // Caps Lock
@@ -48,6 +48,35 @@ test "キーと修飾キーが一致したときだけ置き換える" {
   // Alt
   assert_eq(press(bindings, 'h'.to_int(), control | (1 << 3)), Other)
   assert_eq(press(bindings, 'a'.to_int(), control), Other)
+}
+
+///|
+test "記号は、Shift が必要な配列でも一致する" {
+  let bindings = [("C-?", @key_bindings.commit)]
+  let control = @plugins.CONTROL_MASK
+  assert_eq(press(bindings, '?'.to_int(), control | @plugins.SHIFT_MASK), Enter)
+  assert_eq(press(bindings, '?'.to_int(), control), Enter)
+  assert_eq(press(bindings, '?'.to_int(), @plugins.SHIFT_MASK), Other)
+}
+
+///|
+test "panic 解釈できない表記" {
+  ignore(@key_bindings.KeyBindings::new([("A-h", @key_bindings.commit)]))
+}
+
+///|
+test "panic 記号と S- の組み合わせ" {
+  ignore(@key_bindings.KeyBindings::new([("S-1", @key_bindings.commit)]))
+}
+
+///|
+test "panic キーの重複" {
+  ignore(
+    @key_bindings.KeyBindings::new([
+      ("C-h", @key_bindings.commit),
+      ("C-h", @key_bindings.delete_before_cursor),
+    ]),
+  )
 }
 
 ///|

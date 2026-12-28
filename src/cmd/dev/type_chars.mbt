@@ -14,6 +14,8 @@ let special_keys : Array[(String, Int32, Int32)] = [
   ("<Down>", 0xFF54, 0),
   ("<Henkan>", 0xFF23, 0),
   ("<Muhenkan>", 0xFF22, 0),
+  ("<Zenkaku_Hankaku>", 0xFF2A, 0),
+  ("<S-Esc>", 0xFF1B, 1),
   ("<F6>", 0xFFC3, 0),
   ("<F7>", 0xFFC4, 0),
   ("<F8>", 0xFFC5, 0),
