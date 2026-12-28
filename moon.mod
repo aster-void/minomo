@@ -16,4 +16,6 @@ import {
   "conglinyizhi/moondbus@0.1.6",
 }
 
+source = "src"
+
 preferred_target = "native"

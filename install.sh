@@ -10,7 +10,7 @@ expand() {
   sed "s|@PREFIX@|$prefix|g; s|@VERSION@|$version|g" "$1"
 }
 
-moon install --bin "$root/libexec/mushin" ./cmd/mushin
+moon install --bin "$root/libexec/mushin" ./src/cmd/mushin
 expand data/ibus-engine-mushin | install -Dm755 /dev/stdin "$root/libexec/mushin/ibus-engine-mushin"
 expand data/mushin.service | install -Dm644 /dev/stdin "$root/share/dbus-1/services/io.github.aster_void.Mushin1.service"
 expand data/mushin.xml | install -Dm644 /dev/stdin "$root/share/ibus/component/mushin.xml"

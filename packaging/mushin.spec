@@ -88,7 +88,7 @@ cmake -S llama.cpp-%{llama} -B llama -G Ninja \
   -DLLAMA_BUILD_SERVER=OFF -DLLAMA_BUILD_APP=OFF -DLLAMA_BUILD_TESTS=OFF
 cmake --build llama
 
-cmake -S fcitx5 -B fcitx5-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
+cmake -S src/fcitx5 -B fcitx5-build -G Ninja -DCMAKE_BUILD_TYPE=Release \
   -DCMAKE_INSTALL_PREFIX=%{_prefix} -DCMAKE_INSTALL_LIBDIR=%{_lib}
 cmake --build fcitx5-build
 

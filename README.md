@@ -44,6 +44,8 @@ nix develop -c ./install.sh ~/.local
 
 ## 構成
 
+`src/` の中の依存関係は次のとおりです。
+
 ```
 IBus ───────────────┐
 fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/mushin ─┬─ server ────── core ── engine
@@ -56,6 +58,8 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/mushin ─┬─ server ─�
 - `engine_zenz`: エンジンの実装。
 - `fcitx5`: PROTOCOL.md のクライアントになる、fcitx5 のアドオン。
 - `cmd/mushin`: 使う実装を選ぶ場所。エンジンを差し替えるときは、`Engine` を実装してここを変更します。
+
+`e2e/run.sh` は、rpm をビルドしてコンテナに入れ、仮想の画面で GUI アプリに打鍵するテストです (podman が必要です)。
 
 ## ライセンス
 

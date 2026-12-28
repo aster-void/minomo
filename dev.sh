@@ -1,11 +1,11 @@
 #!/usr/bin/env bash
-# 開発用コマンド (cmd/dev) をビルドして実行する。使い方は ./dev.sh --help
+# 開発用コマンド (src/cmd/dev) をビルドして実行する。使い方は ./dev.sh --help
 set -euo pipefail
 cd "$(dirname "$0")"
 if [ -z "${MUSHIN_MODEL:-}" ]; then
   exec nix develop -c ./dev.sh "$@"
 fi
-PATH=$PATH:$HOME/.moon/bin moon build -q --release --target native cmd/mushin cmd/dev >/dev/null
+PATH=$PATH:$HOME/.moon/bin moon build -q --release --target native src/cmd/mushin src/cmd/dev >/dev/null
 bin=$PWD/_build/native/release/build/aster-void/mushin/cmd
 if [ "${1:-}" != --type-chars ]; then
   exec "$bin/dev/dev.exe" "$@"
@@ -17,7 +17,7 @@ trap 'rm -rf "$tmp"' EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp XDG_CONFIG_HOME=$tmp/config XDG_CACHE_HOME=$tmp/cache XDG_DATA_HOME=$tmp/data
 unset DISPLAY WAYLAND_DISPLAY IBUS_ADDRESS
 if [ "${2:-}" = --fcitx5 ]; then
-  cmake -S fcitx5 -B _build/fcitx5 -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_DATADIR=data >/dev/null
+  cmake -S src/fcitx5 -B _build/fcitx5 -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_DATADIR=data >/dev/null
   cmake --build _build/fcitx5 >/dev/null
   cmake --install _build/fcitx5 --prefix "$tmp" >/dev/null
   FCITX_ADDON_DIRS=$tmp/lib/fcitx5:$(dirname "$(dirname "$(command -v fcitx5)")")/lib/fcitx5
