@@ -140,12 +140,16 @@ pub impl @engine.Engine for Generative with fn live(self, input) {
     }
   }
   self.generated = generated
-  "\{text}\{pending}"
+  let ends = []
+  for unit in @romaji.read(input.symbols.to_array()) {
+    ends.push(ends.last().unwrap_or(0) + unit.length)
+  }
+  { text: "\{text}\{pending}", ends, }
 }
 
 ///|
 pub impl @engine.Engine for Generative with fn convert(self, input) {
-  let first = @engine.Engine::live(self, input)
+  let first = @engine.Engine::live(self, input).text
   let kana = @romaji.to_kana(input.symbols.to_array())
   { first, rest: if kana == first { [] } else { [kana] }, }
 }

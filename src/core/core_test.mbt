@@ -21,7 +21,10 @@ impl @engine.Engine for Fake with fn reading(_, input) {
 ///|
 impl @engine.Engine for Fake with fn live(self, input) {
   self.call("live \{input.left}|\{input.symbols}")
-  "<\{input.symbols}>"
+  let length = input.symbols.length()
+  // 2 文字ずつ区切る
+  let ends = Array::makei((length + 1) / 2, i => Int32::min((i + 1) * 2, length))
+  { text: "<\{input.symbols}>", ends, }
 }
 
 ///|
@@ -135,6 +138,28 @@ test "変換の取り消しと打鍵の削除" {
 }
 
 ///|
+test "Backspace は、エンジンが返した区切りまで削除する。続けて削除する間は変換し直さない" {
+  let s = Session::new()
+  s.type_("kakik")
+  s.idle()
+  ignore(s.press(Backspace))
+  assert_eq(s.state.raw(), Some("kaki"))
+  ignore(s.press(Backspace))
+  assert_eq(s.state.raw(), Some("ka"))
+  assert_eq(s.engine.calls, ["live L|kakik"])
+  // 追いついていない打鍵があれば、変換してから削除する
+  s.type_("ku")
+  ignore(s.press(Backspace))
+  assert_eq(s.state.raw(), Some("ka"))
+  assert_eq(s.engine.calls, ["live L|kakik", "live L|kaku"])
+  // 変換できなければ、打鍵を 1 つ削除する
+  s.engine.broken = true
+  s.type_("ke")
+  ignore(s.press(Backspace))
+  assert_eq(s.state.raw(), Some("kak"))
+}
+
+///|
 test "Select は変換中の候補を選ぶ" {
   let s = Session::new()
   assert_false(s.press(Select(0)).handled)
@@ -206,7 +231,7 @@ test "エンジンが失敗しても打鍵を失わない" {
 }
 
 ///|
-test "最後の候補は打鍵のままにし、Backspace は打鍵を 1 文字削除する" {
+test "最後の候補は打鍵のままにし、Backspace は入力中に戻る" {
   let s = Session::new()
   s.type_("a->b")
   ignore(s.press(Space))
@@ -215,8 +240,6 @@ test "最後の候補は打鍵のままにし、Backspace は打鍵を 1 文字�
     fail("変換中")
   }
   assert_eq(candidates, { first: "1a->b", rest: ["2a->b", "a->b"], })
-  for _ in 0..<3 {
-    ignore(s.press(Backspace))
-  }
-  assert_true(s.state is Composing(raw="a-", ..))
+  ignore(s.press(Backspace))
+  assert_eq(s.state, Composing(raw="a->b", live=None))
 }

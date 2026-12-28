@@ -31,6 +31,15 @@ pub fn Candidates::at(self : Candidates, index : Int32) -> String {
 }
 
 ///|
+/// ライブ変換の結果
+#derive(Eq, Debug)
+pub(all) struct Live {
+  text : String
+  /// `symbols` を、かな 1 つ (`kyo`・`nn`)・英字 1 文字・記号 1 つの単位に区切る位置 (文字数)。昇順で、最後は `symbols` の長さ。
+  ends : Array[Int32]
+}
+
+///|
 #derive(Eq, Debug)
 pub(all) suberror EngineError {
   EngineError(String)
@@ -41,7 +50,7 @@ pub(open) trait Engine {
   /// 日本語をかなのまま、英単語を英字のままにした読み。英単語の区別は、`live` の結果と一致する。
   fn reading(Self, Input) -> String raise EngineError
   /// 打鍵のたびに呼ばれるライブ変換。
-  fn live(Self, Input) -> String raise EngineError
+  fn live(Self, Input) -> Live raise EngineError
   /// 変換キーで呼ばれる。打鍵のままの候補は `core` が加える。
   fn convert(Self, Input) -> Candidates raise EngineError
   /// `output` が確定された後に呼ばれる。`output` は、変換結果をプラグインで加工した文字列、打鍵のまま、`Replace` の文字列のどれか。

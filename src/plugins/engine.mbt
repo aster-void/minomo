@@ -26,6 +26,28 @@ fn Plugged::preprocess(self : Plugged, input : @engine.Input) -> @engine.Input {
 }
 
 ///|
+/// 加工した記号列での位置を、打鍵での位置に直す。
+fn Plugged::typed_ends(
+  self : Plugged,
+  typed : String,
+  symbols : String,
+  ends : Array[Int32],
+) -> Array[Int32] {
+  let typed = typed.to_array()
+  if typed.length() == symbols.char_length() {
+    return ends
+  }
+  // 加工した長さが同じなら、長いほうの打鍵 (`->` の `-` でなく `->`) を区切りにする
+  let typed_ends : Map[Int32, Int32] = Map([])
+  for end in 0..<typed.length() {
+    let symbols = preprocess(self.plugins, String::from_array(typed[:end]))
+    typed_ends[symbols.char_length()] = end
+  }
+  typed_ends[symbols.char_length()] = typed.length()
+  ends.filter_map(end => typed_ends.get(end))
+}
+
+///|
 fn Plugged::postprocess(self : Plugged, left : String, text : String) -> String {
   self.plugins.fold(init=text, (text, plugin) => plugin.postprocess(left~, text))
 }
@@ -37,7 +59,12 @@ impl @engine.Engine for Plugged with fn reading(self, input) {
 
 ///|
 impl @engine.Engine for Plugged with fn live(self, input) {
-  self.postprocess(input.left, self.engine.live(self.preprocess(input)))
+  let symbols = preprocess(self.plugins, input.symbols)
+  let { text, ends, } = self.engine.live({ ..input, symbols, })
+  {
+    text: self.postprocess(input.left, text),
+    ends: self.typed_ends(input.symbols, symbols, ends),
+  }
 }
 
 ///|

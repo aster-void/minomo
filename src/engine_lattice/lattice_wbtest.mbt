@@ -66,8 +66,17 @@ test "search" {
   assert_eq(texts("Fireshipno")[0], "Fireshipの")
   assert_eq(texts("nonoFireship")[0], "ののFireship")
   let readings = (symbols : String) => {
-    Search::new(dictionary).run(symbols.to_array(), 2).map(p => p.reading)
+    Search::new(dictionary).run(symbols.to_array(), 2).map(p => p.reading())
   }
+  let ends = (symbols : String) => {
+    Search::new(dictionary).run(symbols.to_array(), 2)[0].ends()
+  }
+  assert_eq(ends("konnichiha"), [2, 3, 5, 8, 10])
+  assert_eq(ends("openno"), [1, 2, 3, 4, 6])
+  // 打ちかけのローマ字と、打っている途中の英単語
+  assert_eq(texts("nok")[0], "のk")
+  assert_eq(ends("nosh"), [2, 3, 4])
+  assert_eq(texts("noqui")[0], "のqui")
   assert_eq(readings("zennno"), ["Zennの", "ぜんの"])
   assert_eq(readings("nonoFireship")[0], "ののFireship")
   assert_eq(readings("5do→k")[0], "5ど→k")
@@ -93,7 +102,7 @@ test "途中結果を引き継いでも、最初から探索した結果と一�
   let search = Search::new(dictionary)
   let check = (symbols : String) => {
     let show = (paths : Array[Path]) => {
-      paths.map(p => "\{p.cost} \{p.text} \{p.reading}")
+      paths.map(p => "\{p.cost} \{p.text} \{p.reading()} \{p.ends()}")
     }
     let symbols = symbols.to_array()
     assert_eq(
@@ -104,7 +113,7 @@ test "途中結果を引き継いでも、最初から探索した結果と一�
   for
     line in [
       "konnichihazennno", "rennainokitte", "OpennoFireshipkitte", "zennoxtsuno-n'a",
-      "Qui→etno5kittenn",
+      "Qui→etno5kittenn", "noquinoshitk",
     ] {
     let symbols = line.to_array()
     for end in 1..<=symbols.length() {

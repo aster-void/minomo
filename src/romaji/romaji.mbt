@@ -282,21 +282,54 @@ fn is_kana(c : Char) -> Bool {
 }
 
 ///|
-/// 変換せずに、かなにする。ローマ字として解釈できない文字はそのまま残す。
-pub fn to_kana(symbols : ArrayView[Char]) -> String {
-  let out = StringBuilder()
+/// 記号列全体を、それぞれの位置で最も長い解釈で読む。ローマ字として解釈できない文字は、そのまま 1 つの単位にする。
+pub fn read(symbols : ArrayView[Char]) -> Array[Kana] {
+  let read = []
   let mut at = 0
   while at < symbols.length() {
-    match units(symbols, at) {
-      [{ length, kana, }, ..] => {
-        out.write_string(kana)
-        at += length
-      }
-      [] => {
-        out.write_char(symbols[at])
-        at += 1
+    let kana = match units(symbols, at) {
+      [kana, ..] => kana
+      [] => { length: 1, kana: symbols[at].to_string(), }
+    }
+    read.push(kana)
+    at += kana.length
+  }
+  read
+}
+
+///|
+/// 変換せずに、かなにする。ローマ字として解釈できない文字はそのまま残す。
+pub fn to_kana(symbols : ArrayView[Char]) -> String {
+  read(symbols).map(k => k.kana).join("")
+}
+
+///|
+/// 続きの打鍵でかなになる、打ちかけの綴り (`k`・`sh`)
+let pending_spellings : Set[String] = {
+  let spellings = Set([])
+  for spelling, _ in table {
+    for end in 1..<spelling.length() {
+      let head = spelling[:end].to_owned()
+      if !table.contains(head) {
+        spellings.insert(head)
       }
     }
   }
-  out.to_string()
+  spellings
+}
+
+///|
+/// `at` から末尾までが、打ちかけの綴りか。末尾の `n` は「ん」になるので含まない。
+pub fn is_pending(symbols : ArrayView[Char], at : Int32) -> Bool {
+  symbols.length() - at < 4 &&
+  symbols[at:] != ['n'] &&
+  pending_spellings.contains(String::from_array(symbols[at:]))
+}
+
+///|
+/// `at` から末尾までを、かなと打ちかけの綴りだけで読めるか。
+pub fn is_readable(symbols : ArrayView[Char], at : Int32) -> Bool {
+  at == symbols.length() ||
+  is_pending(symbols, at) ||
+  units(symbols, at).any(unit => is_readable(symbols, at + unit.length))
 }

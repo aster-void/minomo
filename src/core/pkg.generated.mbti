@@ -32,6 +32,7 @@ pub(all) enum Key {
 pub(all) struct Live {
   source : Source
   text : String
+  ends : Array[Int32]
 }
 
 #derive(Eq, @debug.Debug)

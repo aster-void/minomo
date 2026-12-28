@@ -5,10 +5,43 @@ priv struct Path {
   /// 最後の語の右品詞
   right : @dictionary.PartOfSpeech
   text : String
-  /// 日本語の語はかな、英単語は `text` と同じ表記
-  reading : String
-  /// 含む英単語の数
-  english : Int32
+  words : Words
+}
+
+///|
+/// 語の列。多くの変換で前半を共有するので、後ろからたどる。
+priv enum Words {
+  Start
+  Word(Edge, previous~ : Words)
+}
+
+///|
+fn Words::to_array(self : Words) -> Array[Edge] {
+  let words = []
+  for rest = self; rest is Word(edge, previous~); rest = previous {
+    words.push(edge)
+  }
+  words.rev_in_place()
+  words
+}
+
+///|
+fn Path::reading(self : Path) -> String {
+  self.words.to_array().map(word => word.reading).join("")
+}
+
+///|
+/// `Edge` の `ends` を、文頭から並べる。
+fn Path::ends(self : Path) -> Array[Int32] {
+  self.words.to_array().iter().flat_map(word => word.ends.iter()).to_array()
+}
+
+///|
+priv enum Kind {
+  Japanese
+  English
+  /// 末尾の、打ちかけのローマ字
+  Pending
 }
 
 ///|
@@ -16,8 +49,11 @@ priv struct Path {
 priv struct Edge {
   end : Int32
   token : @dictionary.Token
+  /// 日本語の語はかな、英単語は `token.surface` と同じ表記
   reading : String
-  english : Bool
+  kind : Kind
+  /// 語の中を、かな 1 つか英字 1 文字に区切る位置。最後は `end`
+  ends : Array[Int32]
 }
 
 ///|
@@ -31,6 +67,11 @@ const PATHS_PER_PART : Int32 = 8
 ///|
 /// 辞書に無い文字のコスト。小文字の英字は、ほとんどがローマ字の打ち間違いか打ちかけなので、ほかの解釈があれば負けるようにする。
 const UNLISTED_LOWERCASE_COST : Int32 = 20000
+
+///|
+/// 一覧の英単語の、ローマ字として読めない書きかけのコスト。
+/// 書き終えた語と打ちかけのローマ字 (`Google` + `d`) より高く、打ち間違いを含む解釈 (`cお`) より低くする。
+const UNFINISHED_ENGLISH_COST : Int32 = 25000
 
 ///|
 const UNLISTED_KANA_COST : Int32 = 12000
@@ -57,7 +98,8 @@ fn unlisted(
     end: at + length,
     token: { left: part, right: part, cost, surface, },
     reading: surface,
-    english: false,
+    kind: Japanese,
+    ends: [at + length],
   }
   let c = symbols[at]
   let edges = @romaji.units(symbols, at).map(unit => {
@@ -76,18 +118,48 @@ fn unlisted(
         at + length <= symbols.length() &&
        symbols[at + length - 1].is_ascii_alphabetic()
         length = length + 1 {
-      edges.push({
-        ..edge(
-          length,
+      edges.push(
+        english(
+          at,
+          at + length,
           String::from_array(symbols[at:at + length]),
           parts.noun,
           CAPITALIZED_COST + CAPITALIZED_LETTER_COST * length,
         ),
-        english: true,
-      })
+      )
     }
   }
+  if @romaji.is_pending(symbols, at) {
+    // 打ちかけのローマ字の有無で、その前の変換が変わらないように、文末と同じ扱いにする
+    edges.push({
+      ..edge(
+        symbols.length() - at,
+        String::from_array(symbols[at:]),
+        @dictionary.boundary,
+        UNLISTED_LOWERCASE_COST,
+      ),
+      kind: Pending,
+      ends: Array::makei(symbols.length() - at, i => at + i + 1),
+    })
+  }
   edges
+}
+
+///|
+fn english(
+  at : Int32,
+  end : Int32,
+  surface : String,
+  part : @dictionary.PartOfSpeech,
+  cost : Int32,
+) -> Edge {
+  {
+    end,
+    token: { left: part, right: part, cost, surface, },
+    reading: surface,
+    kind: English,
+    ends: Array::makei(end - at, i => at + i + 1),
+  }
 }
 
 ///|
@@ -105,16 +177,17 @@ fn edges(
       read += 1
     }
   }
-  let stack = [(at, dictionary.japanese(), "")]
-  while stack.pop() is Some((position, prefix, reading)) {
+  let stack = [(at, dictionary.japanese(), "", [])]
+  while stack.pop() is Some((position, prefix, reading, ends)) {
     read = @cmp.maximum(read, position + @romaji.LOOKAHEAD)
     for token in dictionary.tokens(prefix) {
-      edges.push({ end: position, token, reading, english: false, })
+      edges.push({ end: position, token, reading, kind: Japanese, ends, })
     }
     if position < symbols.length() {
       for unit in @romaji.units(symbols, position) {
         if advance_all(dictionary, prefix, unit.kana) is Some(next) {
-          stack.push((position + unit.length, next, reading + unit.kana))
+          let end = position + unit.length
+          stack.push((end, next, reading + unit.kana, [..ends, end]))
         }
       }
     }
@@ -125,11 +198,15 @@ fn edges(
     for token in dictionary.tokens(p) {
       let surface = as_typed(token.surface, symbols[at:end])
       edges.push({
-        end,
+        ..english(at, end, surface, token.left, token.cost),
         token: { ..token, surface, },
-        reading: surface,
-        english: true,
       })
+    }
+    // 打っている途中の英単語 (`googl`)
+    if end == symbols.length() && !@romaji.is_readable(symbols, at) {
+      let surface = String::from_array(symbols[at:])
+      let noun = dictionary.unlisted().noun
+      edges.push(english(at, end, surface, noun, UNFINISHED_ENGLISH_COST))
     }
     prefix = if end < symbols.length() {
       dictionary.advance(p, symbols[end].to_ascii_lowercase())
@@ -267,13 +344,7 @@ fn Search::run(
   })
   if start == 0 {
     reached[0].0[@dictionary.boundary] = [
-      {
-        cost: 0,
-        right: @dictionary.boundary,
-        text: "",
-        reading: "",
-        english: 0,
-      },
+      { cost: 0, right: @dictionary.boundary, text: "", words: Start, },
     ]
   }
   for at in 0..<symbols.length() {
@@ -328,8 +399,7 @@ fn Search::join(
           cost,
           right,
           text: path.text + surface,
-          reading: path.reading + edge.reading,
-          english: path.english + (if edge.english { 1 } else { 0 }),
+          words: Word(edge, previous=path.words),
         },
         PATHS_PER_PART,
       )

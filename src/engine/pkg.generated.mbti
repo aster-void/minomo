@@ -28,12 +28,18 @@ pub(all) struct Input {
   symbols : String
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) struct Live {
+  text : String
+  ends : Array[Int32]
+}
+
 // Type aliases
 
 // Traits
 pub(open) trait Engine {
   fn reading(Self, Input) -> String raise EngineError
-  fn live(Self, Input) -> String raise EngineError
+  fn live(Self, Input) -> Live raise EngineError
   fn convert(Self, Input) -> Candidates raise EngineError
   fn accepted(Self, Input, String) -> Unit raise EngineError
 }

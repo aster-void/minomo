@@ -4,6 +4,12 @@ package "aster-void/mushin/romaji"
 // Values
 pub const LOOKAHEAD : Int32 = 4
 
+pub fn is_pending(ArrayView[Char], Int32) -> Bool
+
+pub fn is_readable(ArrayView[Char], Int32) -> Bool
+
+pub fn read(ArrayView[Char]) -> Array[Kana]
+
 pub fn to_kana(ArrayView[Char]) -> String
 
 pub fn units(ArrayView[Char], Int32) -> Array[Kana]

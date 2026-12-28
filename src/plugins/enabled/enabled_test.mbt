@@ -11,7 +11,8 @@ impl @engine.Engine for Echo with fn reading(_, input) {
 
 ///|
 impl @engine.Engine for Echo with fn live(_, input) {
-  input.symbols
+  let length = input.symbols.length()
+  { text: input.symbols, ends: Array::makei(length, i => i + 1), }
 }
 
 ///|
@@ -30,7 +31,11 @@ test "エンジンの入力と変換結果を、有効なプラグインで加�
   let engine = @plugins.plug(echo, @enabled.plugins())
   let input : @engine.Input = { left: "API", symbols: "重さ/=10kg,", }
   assert_eq(engine.reading(input), " 重さ≠10 kg、")
-  assert_eq(engine.live(input), " 重さ≠10 kg、")
+  // `/=` は 1 つの記号になるので、まとめて削除する
+  assert_eq(engine.live(input), {
+    text: " 重さ≠10 kg、",
+    ends: [1, 2, 4, 5, 6, 7, 8, 9],
+  })
   assert_eq(engine.convert(input), {
     first: " 重さ≠10 kg、",
     rest: [" 重さ≠10 kg、2"],

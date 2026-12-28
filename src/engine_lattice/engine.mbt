@@ -36,7 +36,16 @@ fn Lattice::rank(
   if paths.length() <= 1 {
     return paths
   }
-  let scores = self.zenz.score(input.left, paths.map(path => path.text)) catch {
+  let words = paths.map(path => path.words.to_array())
+  // 打ちかけのローマ字は、その前の変換の点を変えるので採点させない
+  let texts = words.map(words => {
+    words
+    .iter()
+    .filter(word => !(word.kind is Pending))
+    .map(word => word.token.surface)
+    .join("")
+  })
+  let scores = self.zenz.score(input.left, texts) catch {
     // zenz の文脈長に収まらない長文は、ラティスの順のまま返す
     TooLong => return paths
     error => raise EngineError("zenz: \{error}")
@@ -44,7 +53,8 @@ fn Lattice::rank(
   let ranked = paths.mapi((i, path) => {
     let score = scores[i] -
       path.cost.to_double() * COST_WEIGHT +
-      path.english.to_double() * ENGLISH_BONUS
+      words[i].filter(word => word.kind is English).length().to_double() *
+      ENGLISH_BONUS
     (score, path)
   })
   ranked.sort_by((a, b) => b.0.compare(a.0))
@@ -53,12 +63,15 @@ fn Lattice::rank(
 
 ///|
 pub impl @engine.Engine for Lattice with fn reading(self, input) {
-  self.rank(input).get(0).map_or("", path => path.reading)
+  self.rank(input).get(0).map_or("", path => path.reading())
 }
 
 ///|
 pub impl @engine.Engine for Lattice with fn live(self, input) {
-  self.rank(input).get(0).map_or("", path => path.text)
+  match self.rank(input) {
+    [path, ..] => { text: path.text, ends: path.ends(), }
+    [] => { text: "", ends: [], }
+  }
 }
 
 ///|

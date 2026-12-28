@@ -17,6 +17,8 @@ fn Source::input(self : Source) -> @engine.Input {
 pub(all) struct Live {
   source : Source
   text : String
+  /// Backspace で戻る位置。`@engine.Live` の `ends`
+  ends : Array[Int32]
 }
 
 ///|
@@ -103,8 +105,33 @@ fn fresh_live(
 ) -> Live raise @engine.EngineError {
   match live {
     Some(l) if l.source == source => l
-    _ => { source, text: engine.live(source.input()), }
+    _ => {
+      let { text, ends, } = engine.live(source.input())
+      { source, text, ends, }
+    }
   }
+}
+
+///|
+/// 打鍵を、かな 1 つか英字 1 文字だけ削除する。区切りはライブ変換の解釈に合わせる。
+/// 続けて削除する間は、最初の Backspace のときの解釈を使い、変換し直さない。
+fn delete_last(
+  engine : &@engine.Engine,
+  left : String,
+  raw : String,
+  live : Live?,
+) -> State {
+  let live = match live {
+    Some(l) if l.source.left == left && l.source.raw.has_prefix(raw) => live
+    // 変換できなくても、削除はできるようにする
+    _ => Some(fresh_live(engine, { left, raw, }, live)) catch { _ => live }
+  }
+  let chars = raw.to_array()
+  let mut end = chars.length() - 1
+  if live is Some(l) && l.source.raw.has_prefix(raw) {
+    end = l.ends.iter().filter(e => e <= end).last().unwrap_or(0)
+  }
+  compose(String::from_array(chars[:end]), live)
 }
 
 ///|
@@ -187,11 +214,8 @@ pub fn handle(
       Step::keep(state, handled=true)
     (Composing(raw~, ..), Space) => convert(state, engine, { left, raw, })
     (Replaced(source, _), Space) => convert(state, engine, source)
-    (Composing(raw~, live~), Backspace) => {
-      let chars = raw.to_array()
-      ignore(chars.pop())
-      Step::keep(compose(String::from_array(chars), live), handled=true)
-    }
+    (Composing(raw~, live~), Backspace) =>
+      Step::keep(delete_last(engine, left, raw, live), handled=true)
     (Composing(..), Escape) => Step::keep(Empty, handled=true)
     (Converted(_) | Replaced(_), Char(c)) =>
       commit(
