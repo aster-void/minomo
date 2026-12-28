@@ -34,3 +34,10 @@ test "確定に失敗したら切り替えない" {
   ignore(press(ime, 0xff22, Other, after=Composing(raw="ka", live=None)))
   assert_eq(press(ime, 0x61, Char('a')), (Char('a'), false))
 }
+
+///|
+test "Esc は確定してからアプリに渡し、変換なしにする" {
+  let ime = @ime_switch.ImeSwitch::new()
+  assert_eq(press(ime, 0xff1b, Escape), (Other, false))
+  assert_eq(press(ime, 0x61, Char('a')), (Other, false))
+}
