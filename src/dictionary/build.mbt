@@ -8,7 +8,7 @@ pub(all) struct Sources {
   /// Mozc の id.def
   parts : String
   /// 1 行に 1 語の英単語
-  english : String
+  english : Array[String]
   /// 除く語 (読み・表記)
   excluded : String
 }
@@ -77,17 +77,19 @@ pub fn build(sources : Sources) -> Bytes raise {
     id("名詞,固有名詞,一般,*,*,*,*"),
     id("名詞,サ変接続,*,*,*,*,*"),
   ]
-  for word in lines(sources.english) {
-    for part in english_parts {
-      rows.push(
-        (
-          "\{ENGLISH}\{english_key(word)}",
-          part,
-          part,
-          ENGLISH_COST,
-          word.to_owned(),
-        ),
-      )
+  let english : Map[String, StringView] = Map([])
+  for file in sources.english {
+    for word in lines(file) {
+      let key = english_key(word)
+      if english.get(key) is Some(other) {
+        fail("英単語の重複: \{other} と \{word}")
+      }
+      english[key] = word
+      for part in english_parts {
+        rows.push(
+          ("\{ENGLISH}\{key}", part, part, ENGLISH_COST, word.to_owned()),
+        )
+      }
     }
   }
   rows.sort_by((a, b) => {

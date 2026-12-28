@@ -14,11 +14,13 @@ pub suberror ZenzError {
   Untokenizable
   TooLong
   InferenceFailed
+  Runaway
 }
 pub impl Show for ZenzError
 
 // Types and methods
 type Zenz
+pub fn Zenz::generate(Self, String, String) -> String raise ZenzError
 pub fn Zenz::load(String) -> Self raise ZenzError
 pub fn Zenz::score(Self, String, Array[String]) -> FixedArray[Double] raise ZenzError
 

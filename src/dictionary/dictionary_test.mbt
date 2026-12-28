@@ -12,7 +12,7 @@ fn sources(words : Array[String]) -> @dictionary.Sources {
       #|5 記号,アルファベット,*,*,*,*,*
       #|6 記号,一般,*,*,*,*,*
     ),
-    english: "GitHub\nNode.js\n",
+    english: ["GitHub\n", "Node.js\n"],
     excluded: "# 注釈\nぜん\t前\n",
   }
 }
@@ -58,6 +58,18 @@ test "build した辞書を引く" {
   // `.` は、エンジンに渡る前に `。` に置き換わっている
   assert_eq(english("node。js")[0], "Node.js")
   assert_eq(dictionary.connection(PartOfSpeech(2), PartOfSpeech(3)), 170)
+}
+
+///|
+test "同じ綴りの英単語を拒否する" {
+  let rejected = try
+    @dictionary.build({ ..sources([]), english: ["GitHub", "Github"], })
+  catch {
+    _ => true
+  } noraise {
+    _ => false
+  }
+  assert_true(rejected)
 }
 
 ///|

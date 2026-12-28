@@ -58,7 +58,7 @@ pub impl @engine.Engine for Lattice with fn live(self, input) {
 
 ///|
 pub impl @engine.Engine for Lattice with fn convert(self, input) {
-  let kana = to_kana(input.symbols.to_array())
+  let kana = @romaji.to_kana(input.symbols.to_array())
   match self.rank(input) {
     [first, .. rest] =>
       {

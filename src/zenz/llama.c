@@ -13,6 +13,7 @@ enum {
   ERR_TOKENIZE = -1,
   ERR_CONTEXT_FULL = -2,
   ERR_INFERENCE = -3,
+  ERR_RUNAWAY = -4,
 };
 
 // 1 回に採点できる文の数
@@ -31,7 +32,7 @@ struct zenz {
   const struct llama_vocab *vocab;
   struct llama_batch_ext *batch;
   int32_t n_ctx;
-  // KV キャッシュの全系列の先頭にあるトークン列。前回のすべての文に共通した書き出し
+  // KV キャッシュの全系列の先頭にあるトークン列。採点なら、前回のすべての文に共通した書き出し
   llama_token *cached;
   int32_t n_cached;
   llama_token *tokens[MAX_TEXTS];
@@ -99,6 +100,23 @@ static int32_t tokenize(struct zenz *z, const char *text, llama_token *tokens, i
   return n < 0 ? ERR_CONTEXT_FULL : n;
 }
 
+static void clear_cache(struct zenz *z) {
+  llama_memory_clear(llama_get_memory(z->ctx), true);
+  z->n_cached = 0;
+}
+
+// KV キャッシュから tokens[0] の先頭 n 個と一致しない部分を除き、残した数を返す。
+// 続きの logits を得るため、最後のトークンは必ず計算し直す
+static int32_t reuse_cache(struct zenz *z, int32_t n) {
+  int32_t kept = 0;
+  while (kept < n - 1 && kept < z->n_cached && z->cached[kept] == z->tokens[0][kept]) kept++;
+  if (llama_memory_seq_rm(llama_get_memory(z->ctx), -1, kept, -1))
+    z->n_cached = kept;
+  else
+    clear_cache(z);
+  return z->n_cached;
+}
+
 static double log_probability(struct zenz *z, int32_t index, llama_token token) {
   const float *logits = llama_get_logits_ith(z->ctx, index);
   int32_t n = llama_vocab_n_tokens(z->vocab);
@@ -135,15 +153,7 @@ int32_t mushin_zenz_score(struct zenz *z, const uint8_t *prompt, const uint8_t *
     while (same < common && same < lengths[i] && z->tokens[i][same] == z->tokens[0][same]) same++;
     common = same;
   }
-  // 分岐の直前の logits を得るため、共通部分の最後のトークンは必ず計算し直す
-  int32_t kept = 0;
-  while (kept < common - 1 && kept < z->n_cached && z->cached[kept] == z->tokens[0][kept]) kept++;
-  llama_memory_t memory = llama_get_memory(z->ctx);
-  if (!llama_memory_seq_rm(memory, -1, kept, -1)) {
-    llama_memory_clear(memory, true);
-    kept = 0;
-  }
-  z->n_cached = kept;
+  int32_t kept = reuse_cache(z, common);
 
   llama_batch_ext_clear(z->batch);
   int32_t n_nodes = 0;
@@ -180,8 +190,7 @@ int32_t mushin_zenz_score(struct zenz *z, const uint8_t *prompt, const uint8_t *
     if (!more) break;
   }
   if (llama_process(z->ctx, LLAMA_PROCESS_TYPE_DECODE, z->batch) != 0) {
-    llama_memory_clear(memory, true);
-    z->n_cached = 0;
+    clear_cache(z);
     return ERR_INFERENCE;
   }
   memcpy(z->cached, z->tokens[0], common * sizeof *z->cached);
@@ -192,6 +201,66 @@ int32_t mushin_zenz_score(struct zenz *z, const uint8_t *prompt, const uint8_t *
     for (int32_t j = path[i]; j >= n_common; j = z->nodes[j].parent)
       scores[i] += log_probability(z, z->nodes[z->nodes[j].parent].index, z->nodes[j].token);
   return 0;
+}
+
+// tokens を KV キャッシュの全系列の末尾に足し、最後のトークンの logits を計算する
+static bool feed(struct zenz *z, const llama_token *tokens, int32_t n) {
+  llama_batch_ext_clear(z->batch);
+  for (int32_t i = 0; i < n; i++) {
+    int32_t index = llama_batch_ext_add_token(z->batch, 0, tokens[i]);
+    if (index < 0) return false;
+    for (int s = 1; s < MAX_TEXTS; s++)
+      if (!llama_batch_ext_add_seq(z->batch, index, s)) return false;
+    llama_pos pos = z->n_cached + i;
+    if (!llama_batch_ext_set_pos(z->batch, index, &pos)) return false;
+    if (i == n - 1 && !llama_batch_ext_set_output_logits(z->batch, index, true)) return false;
+  }
+  if (llama_process(z->ctx, LLAMA_PROCESS_TYPE_DECODE, z->batch) != 0) return false;
+  memcpy(z->cached + z->n_cached, tokens, n * sizeof *tokens);
+  z->n_cached += n;
+  return true;
+}
+
+static llama_token most_likely(struct zenz *z) {
+  const float *logits = llama_get_logits_ith(z->ctx, -1);
+  int32_t n = llama_vocab_n_tokens(z->vocab);
+  llama_token best = 0;
+  for (llama_token t = 1; t < n; t++)
+    if (logits[t] > logits[best]) best = t;
+  return best;
+}
+
+// prompt (NUL 終端) の続きを貪欲に生成して out に書き、バイト数を返す。失敗したら負の ERR_*
+MOONBIT_FFI_EXPORT
+int32_t mushin_zenz_generate(struct zenz *z, const uint8_t *prompt, uint8_t *out,
+                             int32_t out_cap) {
+  int32_t n = tokenize(z, (const char *)prompt, z->tokens[0], 0, true);
+  if (n < 0) return n;
+  int32_t kept = reuse_cache(z, n);
+  const llama_token *next = z->tokens[0] + kept;
+  int32_t n_next = n - kept;
+  llama_token token;
+  int32_t written = 0;
+  // 変換結果が読みを含むプロンプトより長くなるのは、同じ語を繰り返す異常な生成
+  for (int32_t generated = 0; generated <= n; generated++) {
+    if (z->n_cached + n_next > z->n_ctx) return ERR_CONTEXT_FULL;
+    if (!feed(z, next, n_next)) {
+      clear_cache(z);
+      return ERR_INFERENCE;
+    }
+    token = most_likely(z);
+    if (llama_vocab_is_eog(z->vocab, token)) return written;
+    int32_t len =
+        llama_token_to_piece(z->vocab, token, (char *)out + written, out_cap - written, 0, true);
+    if (len < 0) return ERR_RUNAWAY;
+    // 0xEE で始まるのは zenz の制御文字 (U+EE00〜) だけ。読みを変換し終えると、EOG の代わりに
+    // U+EE08 (変換済みの読みの終わりを示す区切り) を出力し、読みに無い続きを生成し始めることがある
+    if (len > 0 && out[written] == 0xEE) return written;
+    written += len;
+    next = &token;
+    n_next = 1;
+  }
+  return ERR_RUNAWAY;
 }
 
 MOONBIT_FFI_EXPORT

@@ -40,10 +40,22 @@ Nix と [MoonBit](https://www.moonbitlang.com/download) が必要です。
 nix develop -c ./install.sh ~/.local
 ```
 
-英字のまま出力する単語は [data/english.txt](data/english.txt) に 1 行 1 語で書きます。ローマ字としても読めて、日本語の文に英字で書くことがほとんど無い語 (`bar`・`my`) は、日本語の変換を妨げるので入れません。
+英字のまま出力する単語は `data/english/` に 1 行 1 語で書きます。同じ綴りは、3 つの表を通して 1 回だけ書けます。
+
+- `names.txt`: 製品・サービス・企業・言語・コマンドの名前 (`GitHub`・`npm`)
+- `acronyms.txt`: 名前以外の略語 (`API`・`SaaS`)
+- `words.txt`: 名前でも略語でもない語 (`commit`・`meeting`)
+
+ローマ字としても読める 2〜4 文字の語のうち、日本語の文に英字で書くことがほとんど無い語 (`bar`・`my`) や、よく使う日本語と同じ綴りの語 (`demo` = でも、`site` = して) は、日本語の変換を妨げるので入れません。
+
+大文字で始まる綴りは、表に無くても英字のまま出力します。
 
 `ibus-daemon` の環境変数 `IBUS_COMPONENT_PATH` に、`~/.local/share/ibus/component` と
 `/usr/share/ibus/component` を `:` 区切りで設定します。
+
+### エンジンの切り替え
+
+環境変数 `MUSHIN_ENGINE` に `lattice` (既定) か `zenz` を指定します。インストールした mushin では `~/.config/environment.d/mushin.conf` に書き、ログインし直します。開発中は `MUSHIN_ENGINE=zenz ./dev.sh --convert` のように指定します。
 
 ## 構成
 
@@ -53,20 +65,25 @@ nix develop -c ./install.sh ~/.local
 IBus ───────────────┐
 fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/mushin ─┬─ server ────── core ─┬─ engine
                                              │                      └─ preprocess
-                                             └─ engine_lattice ─┬─ engine
-                                                                ├─ dictionary
-                                                                └─ zenz
+                                             └─ engines ─┬─ engine_lattice ─┬─ dictionary
+                                                         │                  ├─ romaji
+                                                         │                  └─ zenz
+                                                         └─ engine_zenz ────┬─ romaji
+                                                                            └─ zenz
 ```
 
 - `engine`: 変換エンジンの trait。エンジンは `preprocess` を通した打鍵を受け取り、ローマ字の解釈や日英分割も担当します。
 - `core`: 入力の状態マシン。UI とエンジンの実装を知りません。
 - `preprocess`: `->` を `→`、`.` を `。` にするなど、記号の置き換えです。結果をエンジンに渡します。
 - `server`: UI の実装。[PROTOCOL.md](PROTOCOL.md) の D-Bus プロトコルで、キーを受け取って表示と確定を送ります。
-- `engine_lattice`: エンジンの実装。打鍵の各位置から始まる日本語の語と英単語をつなぎ、コストの低い 8 文を zenz に採点させます。
+- `engines`: 環境変数 `MUSHIN_ENGINE` で、使うエンジンの実装を選びます。
+- `engine_lattice`: エンジンの実装 (既定)。打鍵の各位置から始まる日本語の語と英単語をつなぎ、コストの低い 8 文を zenz に採点させます。
+- `engine_zenz`: エンジンの実装。読みを zenz に渡し、生成した文字列をそのまま変換結果にします。英単語は区別しません。
 - `dictionary`: 辞書のファイルの作成 (`cmd/build_dictionary`) と読み込み。
-- `zenz`: libllama で zenz を呼び出します。
+- `zenz`: libllama で zenz を呼び出し、文の採点と、読みからの変換結果の生成をします。
+- `romaji`: ローマ字をかなとして解釈します。
 - `fcitx5`: PROTOCOL.md のクライアントになる、fcitx5 のアドオン。
-- `cmd/mushin`: 使う実装を選ぶ場所。エンジンを差し替えるときは、`Engine` を実装してここを変更します。
+- `cmd/mushin`: 起動するプログラム。
 
 `e2e/run.sh` は、rpm をビルドしてコンテナに入れ、仮想の画面で GUI アプリに打鍵するテストです (podman が必要です)。
 

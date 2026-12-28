@@ -18,7 +18,9 @@ fn main {
         words,
         connections: text("\{mozc}/connection_single_column.txt"),
         parts: text("\{mozc}/id.def"),
-        english: text("\{data}/english.txt"),
+        english: ["words", "names", "acronyms"].map(name => {
+          text("\{data}/english/\{name}.txt")
+        }),
         excluded: text("\{data}/excluded-readings.tsv"),
       }),
     )

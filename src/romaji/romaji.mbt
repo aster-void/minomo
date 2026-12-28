@@ -225,7 +225,7 @@ fn is_vowel(c : Char) -> Bool {
 
 ///|
 /// 1 回の解釈で進む記号の数と、できるかな
-priv struct Kana {
+pub struct Kana {
   length : Int32
   kana : String
 }
@@ -236,7 +236,7 @@ priv struct Kana {
 /// - `n` は、続きが母音・`y` にならないとき「ん」になる。`nn` の後が母音なら (`konnichiha`)、
 ///   「ん」が `nn` の場合と `n` の場合の両方を返し、どちらにするかは変換に任せる。
 /// - `-` は、かなになる文字の直後なら長音になる。
-fn units(symbols : ArrayView[Char], at : Int32) -> Array[Kana] {
+pub fn units(symbols : ArrayView[Char], at : Int32) -> Array[Kana] {
   let c = symbols[at]
   let next = symbols.get(at + 1)
   let units = []
@@ -279,7 +279,7 @@ fn is_kana(c : Char) -> Bool {
 
 ///|
 /// 変換せずに、かなにする。ローマ字として解釈できない文字はそのまま残す。
-fn to_kana(symbols : ArrayView[Char]) -> String {
+pub fn to_kana(symbols : ArrayView[Char]) -> String {
   let out = StringBuilder()
   let mut at = 0
   while at < symbols.length() {

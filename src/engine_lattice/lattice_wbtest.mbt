@@ -13,7 +13,7 @@ fn dictionary(words : Array[String]) -> @dictionary.Dictionary raise {
         #|5 記号,アルファベット,*,*,*,*,*
         #|6 記号,一般,*,*,*,*,*
       ),
-      english: "Zenn",
+      english: ["Zenn\nopen\npuzzle"],
       excluded: "",
     }),
   )
@@ -33,6 +33,13 @@ test "search" {
   assert_eq(texts("ZENNno")[0], "Zennの")
   assert_eq(texts("konnichiha")[0], "こんにちは")
   assert_eq(texts("rennai"), ["恋愛", "連ない"])
+  // 小文字だけの語は、打鍵の大文字を残す
+  assert_eq(texts("openno")[0], "openの")
+  assert_eq(texts("Openno")[0], "Openの")
+  assert_eq(texts("Puz→eno")[0], "puzzleの")
+  // 大文字で始まる綴りは、一覧に無くても英字のまま残す
+  assert_eq(texts("Fireshipno")[0], "Fireshipの")
+  assert_eq(texts("nonoFireship")[0], "ののFireship")
   // 辞書に無い文字も失わない
   assert_eq(texts("5do→k")[0], "5度→k")
   assert_eq(texts("ぬ")[0], "ぬ")

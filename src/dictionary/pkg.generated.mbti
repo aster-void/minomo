@@ -32,7 +32,7 @@ pub(all) struct Sources {
   words : Array[String]
   connections : String
   parts : String
-  english : String
+  english : Array[String]
   excluded : String
 }
 

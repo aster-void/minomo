@@ -1,6 +1,7 @@
 import {
   "aster-void/mushin/dictionary",
   "aster-void/mushin/engine",
+  "aster-void/mushin/romaji",
   "aster-void/mushin/zenz",
 }
 

@@ -37,6 +37,13 @@ const UNLISTED_KANA_COST : Int32 = 12000
 const UNLISTED_SYMBOL_COST : Int32 = 3000
 
 ///|
+/// 一覧に無い、大文字で始まる綴りのコスト。一覧の語より高くし、短い綴りの後に日本語が続く読みと比べられるように長さに比例させる。
+const CAPITALIZED_COST : Int32 = 4000
+
+///|
+const CAPITALIZED_LETTER_COST : Int32 = 900
+
+///|
 fn unlisted(
   dictionary : @dictionary.Dictionary,
   symbols : ArrayView[Char],
@@ -49,7 +56,7 @@ fn unlisted(
     english: false,
   }
   let c = symbols[at]
-  let edges = units(symbols, at).map(unit => {
+  let edges = @romaji.units(symbols, at).map(unit => {
     edge(unit.length, unit.kana, parts.noun, UNLISTED_KANA_COST)
   })
   edges.push(
@@ -60,6 +67,22 @@ fn unlisted(
       _ => edge(1, c.to_string(), parts.symbol, UNLISTED_SYMBOL_COST)
     },
   )
+  if c.is_ascii_uppercase() {
+    for length = 2
+        at + length <= symbols.length() &&
+       symbols[at + length - 1].is_ascii_alphabetic()
+        length = length + 1 {
+      edges.push({
+        ..edge(
+          length,
+          String::from_array(symbols[at:at + length]),
+          parts.noun,
+          CAPITALIZED_COST + CAPITALIZED_LETTER_COST * length,
+        ),
+        english: true,
+      })
+    }
+  }
   edges
 }
 
@@ -77,7 +100,7 @@ fn edges(
       edges.push({ end: position, token, english: false, })
     }
     if position < symbols.length() {
-      for unit in units(symbols, position) {
+      for unit in @romaji.units(symbols, position) {
         if advance_all(dictionary, prefix, unit.kana) is Some(next) {
           stack.push((position + unit.length, next))
         }
@@ -87,7 +110,8 @@ fn edges(
   let mut prefix = dictionary.english()
   for end = at; prefix is Some(p); end = end + 1 {
     for token in dictionary.tokens(p) {
-      edges.push({ end, token, english: true, })
+      let surface = as_typed(token.surface, symbols[at:end])
+      edges.push({ end, token: { ..token, surface, }, english: true, })
     }
     prefix = if end < symbols.length() {
       dictionary.advance(p, symbols[end].to_ascii_lowercase())
@@ -96,6 +120,21 @@ fn edges(
     }
   }
   edges
+}
+
+///|
+/// 小文字だけの語は、大文字で打鍵された文字を大文字にする (`Open`)。大文字を含む語の表記は、打鍵によらず一覧のとおり。
+/// `puzzle` の `zl` のように、打鍵が記号に置き換わる語は、文字が対応しないので一覧のとおりにする。
+fn as_typed(surface : String, typed : ArrayView[Char]) -> String {
+  if surface.length() != typed.length() ||
+    surface.iter().any(c => c.is_ascii_uppercase()) {
+    return surface
+  }
+  let out = StringBuilder()
+  for i, c in surface.to_array() {
+    out.write_char(if typed[i].is_ascii_uppercase() { typed[i] } else { c })
+  }
+  out.to_string()
 }
 
 ///|
