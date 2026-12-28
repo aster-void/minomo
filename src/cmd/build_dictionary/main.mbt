@@ -1,16 +1,51 @@
 ///|
-/// Mozc の辞書と data/ の一覧から、mushin が実行時に読む辞書を作る。
+/// Mozc と Meltype の辞書と data/ の一覧から、mushin が実行時に読む辞書を作る。
 fn main {
   try {
-    guard @env.args() is [_, mozc, data, out] else {
+    guard @env.args() is [_, mozc, data, out, .. meltype] && meltype is [_, ..] else {
       fail(
-        "usage: build_dictionary <Mozc の data/dictionary_oss> <data> <出力>",
+        "usage: build_dictionary <Mozc の data/dictionary_oss> <data> <出力> <Meltype の dictionaries/words/*.txt>",
       )
     }
-    let text = path => @utf8.decode(@dictionary.read_file(path))
+    let parts = @mozc.parts(text("\{mozc}/id.def"))
     let words = []
     for i in 0..<10 {
-      words.push(text("\{mozc}/dictionary0\{i}.txt"))
+      words.append(@mozc.words(text("\{mozc}/dictionary0\{i}.txt")))
+    }
+    let known = Set::from_iter(
+      words.iter().map(w => (w.reading, w.token.surface)),
+    )
+    let files = []
+    for path in meltype {
+      files.push(text(path))
+    }
+    let meltype = @meltype.parse(files, parts)
+    // Mozc にある語は、Mozc のコストを使う
+    words.append(
+      meltype.words.filter(w => !known.contains((w.reading, w.token.surface))),
+    )
+    let english = []
+    for name in ["words", "names", "acronyms"] {
+      english.append(list(text("\{data}/english/\{name}.txt")))
+    }
+    // 大文字と小文字だけが違う語 (`art` と `ART`) は、data/ の表記を使う
+    let listed : Map[String, String] = Map([])
+    for word in english {
+      listed[word.to_lower()] = word
+    }
+    for word in meltype.english {
+      match listed.get(word.to_lower()) {
+        None => english.push(word)
+        Some(other) if other != word => ()
+        Some(_) => fail("Meltype の辞書にある英単語: \{word}")
+      }
+    }
+    let excluded = []
+    for line in list(text("\{data}/excluded-readings.tsv")) {
+      guard line.split_once("\t") is Some((reading, surface)) else {
+        fail("excluded-readings.tsv: \{line}")
+      }
+      excluded.push((reading.to_owned(), surface.to_owned()))
     }
     let plugins = @enabled.plugins()
     @dictionary.write_file(
@@ -18,12 +53,12 @@ fn main {
       @dictionary.build(
         {
           words,
-          connections: text("\{mozc}/connection_single_column.txt"),
-          parts: text("\{mozc}/id.def"),
-          english: ["words", "names", "acronyms"].map(name => {
-            text("\{data}/english/\{name}.txt")
-          }),
-          excluded: text("\{data}/excluded-readings.tsv"),
+          connections: @mozc.connections(
+            text("\{mozc}/connection_single_column.txt"),
+          ),
+          parts,
+          english,
+          excluded,
         },
         symbols => @plugins.preprocess(plugins, symbols),
       ),
@@ -31,4 +66,19 @@ fn main {
   } catch {
     error => abort("build_dictionary: \{Repr(error)}")
   }
+}
+
+///|
+fn text(path : String) -> String raise {
+  @utf8.decode(@dictionary.read_file(path))
+}
+
+///|
+/// data/ の一覧の、空行と注釈を除いた行
+fn list(text : String) -> Array[String] {
+  text
+  .split("\n")
+  .filter(line => line != "" && !line.has_prefix("#"))
+  .map(line => line.to_owned())
+  .to_array()
 }

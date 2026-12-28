@@ -1,7 +1,7 @@
 # mushin (無心)
 
 IBus・fcitx5 用のミニマルな日本語入力です。
-[Mozc](https://github.com/google/mozc) の辞書と英単語の一覧で変換の候補を作り、[zenz](https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf) で選びます (`githubdepushsuru` → GitHub で push する)。
+[Mozc](https://github.com/google/mozc) と [Meltype](https://github.com/meltype/Meltype) の辞書・英単語の一覧で変換の候補を作り、[zenz](https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf) で選びます (`githubdepushsuru` → GitHub で push する)。
 学習・ユーザー辞書・設定はありません。
 
 | 状態 | キー | 動作 |
@@ -48,7 +48,13 @@ Nix と [MoonBit](https://www.moonbitlang.com/download) が必要です。
 nix develop -c ./install.sh ~/.local
 ```
 
-英字のまま出力する単語は `data/english/` に 1 行 1 語で書きます。同じ綴りは、3 つの表を通して 1 回だけ書けます。
+日本語の語は、Meltype の [`dictionaries/words/`](https://github.com/meltype/Meltype/tree/main/dictionaries/words) に追加し、`flake.nix` と `packaging/mushin.spec` の Meltype のコミットを更新します。次の語は取り込みません。
+
+- 動詞・形容詞
+- 略称の読み (`SHORTENED`)・誤読 (`MISSPELLED`)・`VARIANT`
+- Mozc の辞書にある、読みと表記の組
+
+英字のまま出力する単語は、Meltype の辞書の綴り (`SPELLING`) からも取り込みます。Meltype に無い単語と、ローマ字としても読める単語は、`data/english/` に 1 行 1 語で書きます。同じ綴りは、3 つの表を通して 1 回だけ書けます。大文字・小文字が Meltype と違うときは、`data/english/` の表記を使います。
 
 - `names.txt`: 製品・サービス・企業・言語・コマンドの名前 (`GitHub`・`npm`)
 - `acronyms.txt`: 名前以外の略語 (`API`・`SaaS`)
@@ -93,7 +99,7 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/mushin ─┬─ server ─�
 - `engines`: 環境変数 `MUSHIN_ENGINE` で、使うエンジンの実装を選びます。
 - `engine_lattice`: エンジンの実装 (既定)。打鍵の各位置から始まる日本語の語と英単語をつなぎ、コストの低い 8 文を zenz に採点させます。
 - `engine_zenz`: エンジンの実装。読みを zenz に渡し、生成した文字列をそのまま変換結果にします。英単語は区別しません。
-- `dictionary`: 辞書のファイルの作成 (`cmd/build_dictionary`) と読み込み。
+- `dictionary`: 辞書のファイルの作成 (`cmd/build_dictionary`) と読み込み。取得元の書式は `dictionary/mozc` と `dictionary/meltype` が読みます。
 - `zenz`: libllama で zenz を呼び出し、文の採点と、読みからの変換結果の生成をします。
 - `romaji`: ローマ字をかなとして解釈します。
 - `fcitx5`: PROTOCOL.md のクライアントになる、fcitx5 のアドオン。
@@ -109,4 +115,5 @@ mushin は GPL-3.0-or-later です。rpm には次のものを同梱します。
 - [zenz-v3.2-small](https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf) (Miwa Keita、CC BY-SA 4.0)
 - [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT)
 - [Mozc](https://github.com/google/mozc) の辞書 (BSD-3-Clause。IPAdic と沖縄辞書を含む)
+- [Meltype](https://github.com/meltype/Meltype) の辞書 (GPL-3.0-or-later・CC BY-SA 4.0 ほか。ファイルごとの出典とライセンスは、rpm の `LICENSE.meltype-dictionary` にある)
 - [shaderc](https://github.com/google/shaderc) (Apache-2.0) と、その依存の [glslang](https://github.com/KhronosGroup/glslang) (BSD-3-Clause ほか)・[SPIRV-Tools](https://github.com/KhronosGroup/SPIRV-Tools) (Apache-2.0)・[SPIRV-Headers](https://github.com/KhronosGroup/SPIRV-Headers) (MIT)

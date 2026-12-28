@@ -29,8 +29,8 @@ cases=(
 )
 # 候補窓は IBus だけが表示する
 ibus_cases=(
-  'a  <Candidates>' '[あ|*亜|有|在|a]亜'
-  'a <Down><Candidates>' '[あ|*亜|有|在|a]亜'
+  'a  <Candidates>' '[あ|*亜|ア|有|在|a]亜'
+  'a <Down><Candidates>' '[あ|*亜|ア|有|在|a]亜'
   'a <BS><Candidates>' '[]あ'
   'a <FocusOut><Candidates>' 'あ[]'
 )

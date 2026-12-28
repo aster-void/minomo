@@ -1,0 +1,6 @@
+import {
+  "aster-void/mushin/dictionary",
+  "aster-void/mushin/romaji",
+}
+
+supported_targets = "+native"

@@ -1,0 +1,6 @@
+import {
+  "aster-void/mushin/dictionary",
+  "moonbitlang/core/string",
+}
+
+supported_targets = "+native"

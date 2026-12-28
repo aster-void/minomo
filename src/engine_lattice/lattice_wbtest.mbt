@@ -1,21 +1,39 @@
 ///|
-fn dictionary(words : Array[String]) -> @dictionary.Dictionary raise {
+fn word(
+  reading : String,
+  cost : Int32,
+  surface : String,
+  left~ : Int32 = 1,
+  right~ : Int32 = 1,
+) -> @dictionary.Word {
+  {
+    reading,
+    token: {
+      left: PartOfSpeech(left),
+      right: PartOfSpeech(right),
+      cost,
+      surface,
+    },
+  }
+}
+
+///|
+fn dictionary(words : Array[@dictionary.Word]) -> @dictionary.Dictionary raise {
   @dictionary.Dictionary::parse(
     @dictionary.build(
       {
-        words: [words.join("\n")],
-        connections: "7\n\{"0\n".repeat(49)}",
-        parts: (
-          #|0 BOS/EOS,*,*,*,*,*,*
-          #|1 名詞,一般,*,*,*,*,*
-          #|2 名詞,固有名詞,一般,*,*,*,*
-          #|3 名詞,サ変接続,*,*,*,*,*
-          #|4 名詞,数,アラビア数字,*,*,*,*
-          #|5 記号,アルファベット,*,*,*,*,*
-          #|6 記号,一般,*,*,*,*,*
-        ),
-        english: ["Zenn\nopen\nquizlet"],
-        excluded: "",
+        words,
+        connections: { size: 7, costs: Array::make(49, 0), },
+        parts: {
+          "名詞,一般,*,*,*,*,*": PartOfSpeech(1),
+          "名詞,固有名詞,一般,*,*,*,*": PartOfSpeech(2),
+          "名詞,サ変接続,*,*,*,*,*": PartOfSpeech(3),
+          "名詞,数,アラビア数字,*,*,*,*": PartOfSpeech(4),
+          "記号,アルファベット,*,*,*,*,*": PartOfSpeech(5),
+          "記号,一般,*,*,*,*,*": PartOfSpeech(6),
+        },
+        english: ["Zenn", "open", "quizlet"],
+        excluded: [],
       },
       symbols => symbols.replace(old="zl", new="→"),
     ),
@@ -25,8 +43,12 @@ fn dictionary(words : Array[String]) -> @dictionary.Dictionary raise {
 ///|
 test "search" {
   let dictionary = dictionary([
-    "ぜん\t1\t1\t5000\t善", "の\t1\t1\t10\tの", "こんにちは\t1\t1\t100\tこんにちは",
-    "れんあい\t1\t1\t100\t恋愛", "れんない\t1\t1\t200\t連ない", "ど\t1\t1\t10\t度",
+    word("ぜん", 5000, "善"),
+    word("の", 10, "の"),
+    word("こんにちは", 100, "こんにちは"),
+    word("れんあい", 100, "恋愛"),
+    word("れんない", 200, "連ない"),
+    word("ど", 10, "度"),
   ])
   let texts = (symbols : String) => {
     Search::new(dictionary).run(symbols.to_array(), 2).map(p => p.text)
@@ -58,9 +80,15 @@ test "search" {
 ///|
 test "途中結果を引き継いでも、最初から探索した結果と一致する" {
   let dictionary = dictionary([
-    "ぜん\t1\t1\t5000\t善", "の\t1\t1\t10\tの", "こんにちは\t1\t1\t100\tこんにちは",
-    "れんあい\t1\t1\t100\t恋愛", "れんない\t1\t1\t200\t連ない", "れん\t2\t3\t50\t連",
-    "きって\t1\t2\t100\t切手", "き\t2\t1\t90\t木", "って\t3\t1\t30\tって",
+    word("ぜん", 5000, "善"),
+    word("の", 10, "の"),
+    word("こんにちは", 100, "こんにちは"),
+    word("れんあい", 100, "恋愛"),
+    word("れんない", 200, "連ない"),
+    word("れん", 50, "連", left=2, right=3),
+    word("きって", 100, "切手", right=2),
+    word("き", 90, "木", left=2),
+    word("って", 30, "って", left=3),
   ])
   let search = Search::new(dictionary)
   let check = (symbols : String) => {

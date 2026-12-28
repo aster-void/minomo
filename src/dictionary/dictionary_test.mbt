@@ -4,21 +4,39 @@ fn build(sources : @dictionary.Sources) -> Bytes raise {
 }
 
 ///|
-fn sources(words : Array[String]) -> @dictionary.Sources {
+fn word(
+  reading : String,
+  left : Int32,
+  right : Int32,
+  cost : Int32,
+  surface : String,
+) -> @dictionary.Word {
   {
-    words: [words.join("\n")],
-    connections: "7\n\{Array::makei(49, i => "\{i * 10}").join("\n")}\n",
-    parts: (
-      #|0 BOS/EOS,*,*,*,*,*,*
-      #|1 名詞,一般,*,*,*,*,*
-      #|2 名詞,固有名詞,一般,*,*,*,*
-      #|3 名詞,サ変接続,*,*,*,*,*
-      #|4 名詞,数,アラビア数字,*,*,*,*
-      #|5 記号,アルファベット,*,*,*,*,*
-      #|6 記号,一般,*,*,*,*,*
-    ),
-    english: ["GitHub\n", "Node.js\n"],
-    excluded: "# 注釈\nぜん\t前\n",
+    reading,
+    token: {
+      left: PartOfSpeech(left),
+      right: PartOfSpeech(right),
+      cost,
+      surface,
+    },
+  }
+}
+
+///|
+fn sources(words : Array[@dictionary.Word]) -> @dictionary.Sources {
+  {
+    words,
+    connections: { size: 7, costs: Array::makei(49, i => i * 10), },
+    parts: {
+      "名詞,一般,*,*,*,*,*": PartOfSpeech(1),
+      "名詞,固有名詞,一般,*,*,*,*": PartOfSpeech(2),
+      "名詞,サ変接続,*,*,*,*,*": PartOfSpeech(3),
+      "名詞,数,アラビア数字,*,*,*,*": PartOfSpeech(4),
+      "記号,アルファベット,*,*,*,*,*": PartOfSpeech(5),
+      "記号,一般,*,*,*,*,*": PartOfSpeech(6),
+    },
+    english: ["GitHub", "Node.js"],
+    excluded: [("ぜん", "前")],
   }
 }
 
@@ -44,8 +62,12 @@ test "build した辞書を引く" {
   let dictionary = @dictionary.Dictionary::parse(
     build(
       sources([
-        "かんじ\t1\t2\t300\t漢字", "かん\t1\t1\t200\t缶", "ぜん\t1\t1\t1\t前",
-        "ぜん\t1\t1\t5\t善", "かんじ\t1\t1\t100\t感じ", "A\t1\t1\t1\tA",
+        word("かんじ", 1, 2, 300, "漢字"),
+        word("かん", 1, 1, 200, "缶"),
+        word("ぜん", 1, 1, 1, "前"),
+        word("ぜん", 1, 1, 5, "善"),
+        word("かんじ", 1, 1, 100, "感じ"),
+        word("A", 1, 1, 1, "A"),
       ]),
     ),
   )
@@ -79,7 +101,7 @@ test "同じ綴りの英単語を拒否する" {
 
 ///|
 test "途中で切れたファイルを拒否する" {
-  let bytes = build(sources(["かん\t1\t1\t200\t缶"]))
+  let bytes = build(sources([word("かん", 1, 1, 200, "缶")]))
   for length in [0, 10, 40, bytes.length() - 1] {
     let rejected = try
       @dictionary.Dictionary::parse(bytes[:length].to_owned())

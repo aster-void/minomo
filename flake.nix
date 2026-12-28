@@ -17,6 +17,12 @@
         rev = "83e3c2bc7dd937cdfaeefc12dffce68a1e4a58bb";
         hash = "sha256-A8TSftQsE1YAROBDuE3WXpjgkeu4OJ1LlWRKIrfwUlI=";
       };
+      meltype = pkgs.fetchFromGitHub {
+        owner = "meltype";
+        repo = "Meltype";
+        rev = "f644e72f1c8092fd87220b4c085fe30f5d539927";
+        hash = "sha256-KyFuk0QdtziguwnZUasXVbVfuSRPXwFw1GCdncnAYnI=";
+      };
     in
     {
       # MoonBit は nixpkgs に無いので含まない
@@ -26,6 +32,7 @@
         packages = with pkgs; [ dbus ibus fcitx5 cmake pkg-config systemdLibs ];
         MUSHIN_MODEL = model;
         MUSHIN_MOZC = "${mozc}/src/data/dictionary_oss";
+        MUSHIN_MELTYPE = "${meltype}/dictionaries/words";
       };
     };
 }

@@ -226,7 +226,6 @@ chicken
 child
 chocolate
 choice
-Christmas
 chunk
 church
 cinema
@@ -457,7 +456,6 @@ dollar
 domain
 donate
 door
-dotfiles
 double
 doubt
 downgrade
@@ -556,7 +554,6 @@ experimental
 expert
 expire
 explicit
-explorer
 export
 expose
 expression
@@ -1063,7 +1060,6 @@ modern
 modifier
 modify
 module
-Monday
 money
 monitor
 monolith
@@ -1251,7 +1247,6 @@ picnic
 picture
 pillow
 pilot
-ping
 pink
 pipe
 pipeline
@@ -2100,7 +2095,6 @@ workflow
 workload
 workout
 workspace
-worktree
 world
 worry
 worst

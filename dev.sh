@@ -10,7 +10,7 @@ bin=$PWD/_build/native/release/build/aster-void/mushin/cmd
 export MUSHIN_DICTIONARY=$PWD/_build/dictionary
 # 並列に実行した dev.sh が、書きかけの辞書を読まないようにする
 dictionary=$(mktemp "$MUSHIN_DICTIONARY.XXXXXX")
-"$bin/build_dictionary/build_dictionary.exe" "$MUSHIN_MOZC" data "$dictionary"
+"$bin/build_dictionary/build_dictionary.exe" "$MUSHIN_MOZC" data "$dictionary" "$MUSHIN_MELTYPE"/*.txt
 mv "$dictionary" "$MUSHIN_DICTIONARY"
 if [ "${1:-}" != --type-chars ]; then
   exec "$bin/dev/dev.exe" "$@"
