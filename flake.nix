@@ -11,6 +11,12 @@
         url = "https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf/resolve/c67e03e07d215c869f591b274c1631170d3e11fe/ggml-model-Q5_K_M.gguf";
         sha256 = "29c223d4c23327b80fd13ebb5ab2555057a46317997d5da391584ffbef0db673";
       };
+      mozc = pkgs.fetchFromGitHub {
+        owner = "google";
+        repo = "mozc";
+        rev = "83e3c2bc7dd937cdfaeefc12dffce68a1e4a58bb";
+        hash = "sha256-A8TSftQsE1YAROBDuE3WXpjgkeu4OJ1LlWRKIrfwUlI=";
+      };
     in
     {
       # MoonBit は nixpkgs に無いので含まない
@@ -19,6 +25,7 @@
         # dev.sh が使う
         packages = with pkgs; [ dbus ibus fcitx5 cmake pkg-config systemdLibs ];
         MUSHIN_MODEL = model;
+        MUSHIN_MOZC = "${mozc}/src/data/dictionary_oss";
       };
     };
 }

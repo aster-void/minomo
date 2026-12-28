@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/mushin/romaji"
+
+// Values
+pub fn to_kana(ArrayView[Char]) -> String
+
+pub fn units(ArrayView[Char], Int32) -> Array[Kana]
+
+// Errors
+
+// Types and methods
+pub struct Kana {
+  length : Int32
+  kana : String
+}
+
+// Type aliases
+
+// Traits

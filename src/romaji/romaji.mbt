@@ -1,11 +1,4 @@
 ///|
-/// ローマ字の解釈結果。`pending` は、続きの打鍵でかなが決まる末尾 (`k`・`sh`)。
-priv struct Reading {
-  kana : String
-  pending : String
-}
-
-///|
 let table : Map[String, String] = {
   "a": "あ",
   "i": "い",
@@ -220,22 +213,63 @@ let table : Map[String, String] = {
 }
 
 ///|
-/// `table` のキーの真の接頭辞すべて。
-let prefixes : Set[String] = {
-  let set = Set([])
-  for key in table.keys() {
-    let chars = key.to_array()
-    for n in 1..<chars.length() {
-      set.insert(String::from_array(chars[:n]))
-    }
-  }
-  set
-}
-
-///|
 /// 促音になる子音。`nn` は「ん」。
 fn doubles(c : Char) -> Bool {
   c is ('b'..<='d' | 'f'..<='h' | 'j'..<='m' | 'p'..<='t' | 'v'..<='z')
+}
+
+///|
+fn is_vowel(c : Char) -> Bool {
+  c is ('a' | 'i' | 'u' | 'e' | 'o')
+}
+
+///|
+/// 1 回の解釈で進む記号の数と、できるかな
+pub struct Kana {
+  length : Int32
+  kana : String
+}
+
+///|
+/// 記号列の `at` 文字目から始まるかなの解釈すべて。長いものから並ぶ。ローマ字として解釈できなければ空。
+///
+/// - `n` は、続きが母音・`y` にならないとき「ん」になる。`nn` の後が母音なら (`konnichiha`)、
+///   「ん」が `nn` の場合と `n` の場合の両方を返し、どちらにするかは変換に任せる。
+/// - `-` は、かなになる文字の直後なら長音になる。
+pub fn units(symbols : ArrayView[Char], at : Int32) -> Array[Kana] {
+  let c = symbols[at]
+  let next = symbols.get(at + 1)
+  let units = []
+  for length = 4; length > 0; length = length - 1 {
+    if at + length <= symbols.length() &&
+      table.get(String::from_array(symbols[at:at + length])) is Some(kana) {
+      units.push({ length, kana, })
+    }
+  }
+  let single = match (c, next) {
+    ('n', None) => Some("ん")
+    ('n', Some('n')) =>
+      if symbols.get(at + 2) is Some(after) && is_vowel(after) {
+        Some("ん")
+      } else {
+        None
+      }
+    ('n', Some(d)) if !is_vowel(d) && d != 'y' && d != '\'' => Some("ん")
+    (_, Some(d)) if c == d && doubles(c) => Some("っ")
+    ('-', _) if at > 0 &&
+      (
+        is_vowel(symbols[at - 1]) ||
+        symbols[at - 1] == 'n' ||
+        is_kana(symbols[at - 1])
+      ) => Some("ー")
+    _ if is_kana(c) || c is ('ー' | '、' | '。' | '・') =>
+      Some(c.to_string())
+    _ => None
+  }
+  if single is Some(kana) {
+    units.push({ length: 1, kana, })
+  }
+  units
 }
 
 ///|
@@ -244,57 +278,21 @@ fn is_kana(c : Char) -> Bool {
 }
 
 ///|
-/// `-` は、かなの直後なら長音にする。
-/// ローマ字として解釈できない文字は、そのまま `kana` に含める。
-/// 末尾の `n` は「ん」にする。ライブ変換の結果はそのまま確定されうるので、`hon` を「ほn」のまま残せない。
-fn read(raw : String) -> Reading {
-  let kana : Array[Char] = []
-  let mut pending = ""
-  for c in raw {
-    let mut next = "\{pending}\{c}"
-    // next が何の接頭辞でもないとき、先頭の 1 文字を確定して残りを解釈し直す
-    while next != "" && !table.contains(next) && !prefixes.contains(next) {
-      let chars = next.to_array()
-      let head = chars[0]
-      kana.push(
-        if head == 'n' && chars.length() > 1 {
-          'ん'
-        } else if chars.length() > 1 && head == chars[1] && doubles(head) {
-          'っ'
-        } else if head == '-' && kana.last() is Some(last) && is_kana(last) {
-          'ー'
-        } else {
-          head
-        },
-      )
-      next = String::from_array(chars[1:])
-    }
-    match table.get(next) {
-      Some(k) => {
-        kana.append(k.to_array())
-        pending = ""
+/// 変換せずに、かなにする。ローマ字として解釈できない文字はそのまま残す。
+pub fn to_kana(symbols : ArrayView[Char]) -> String {
+  let out = StringBuilder()
+  let mut at = 0
+  while at < symbols.length() {
+    match units(symbols, at) {
+      [{ length, kana, }, ..] => {
+        out.write_string(kana)
+        at += length
       }
-      None => pending = next
+      [] => {
+        out.write_char(symbols[at])
+        at += 1
+      }
     }
   }
-  if pending == "n" {
-    kana.push('ん')
-    pending = ""
-  }
-  { kana: String::from_array(kana), pending, }
-}
-
-///|
-fn to_katakana(hiragana : String) -> String {
-  String::from_array(
-    hiragana
-    .to_array()
-    .map(c => {
-      if c is ('ぁ'..<='ゖ') {
-        (c.to_int() + 0x60).unsafe_to_char()
-      } else {
-        c
-      }
-    }),
-  )
+  out.to_string()
 }

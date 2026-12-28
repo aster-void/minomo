@@ -1,10 +1,7 @@
 import {
   "aster-void/mushin/engine",
-  "moonbitlang/core/encoding/utf8",
+  "aster-void/mushin/romaji",
+  "aster-void/mushin/zenz",
 }
 
 supported_targets = "+native"
-
-options(
-  "native-stub": [ "llama.c" ],
-)

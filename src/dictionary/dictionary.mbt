@@ -1,0 +1,225 @@
+///|
+/// 品詞。Mozc の id.def の番号で、連接表の行と列を指す。
+#derive(Eq, Hash)
+pub(all) struct PartOfSpeech(Int32)
+
+///|
+/// 文頭と文末
+pub let boundary : PartOfSpeech = PartOfSpeech(0)
+
+///|
+/// `left` は左の語、`right` は右の語との連接に使う品詞。
+pub(all) struct Token {
+  left : PartOfSpeech
+  right : PartOfSpeech
+  cost : Int32
+  surface : String
+}
+
+///|
+/// 辞書に無い文字の品詞
+pub(all) struct Unlisted {
+  noun : PartOfSpeech
+  number : PartOfSpeech
+  letter : PartOfSpeech
+  symbol : PartOfSpeech
+}
+
+///|
+/// 辞書。`build` が作るファイルの中身をそのまま持ち、引くたびに読む。
+///
+/// ファイルは次の順に並ぶ (リトルエンディアン、文字列は UTF-16)。
+/// - `magic`・見出しの数・語の数・品詞の数・`Unlisted` の 4 つ (各 u32)
+/// - 見出しの文字列の開始位置と、見出しの最初の語の番号 (各 u32 が見出しの数 + 1 個)
+/// - 語の表記の開始位置 (u32 が語の数 + 1 個)
+/// - 語の左品詞・右品詞・コスト (各 u16)
+/// - 連接表 (u16 が品詞の数の 2 乗個)
+/// - 見出しの文字列 (コード単位の昇順)
+/// - 語の表記
+struct Dictionary {
+  bytes : Bytes
+  keys : Int32
+  parts : Int32
+  unlisted : Unlisted
+  key_offsets : Int32
+  first_tokens : Int32
+  surface_offsets : Int32
+  tokens : Int32
+  connections : Int32
+  key_text : Int32
+  surface_text : Int32
+}
+
+///|
+const MAGIC : Int32 = 0x314E484D
+
+///|
+const HEADER : Int32 = 32
+
+///|
+fn u16(bytes : Bytes, at : Int32) -> Int32 {
+  bytes[at].to_int() | (bytes[at + 1].to_int() << 8)
+}
+
+///|
+fn u32(bytes : Bytes, at : Int32) -> Int32 {
+  u16(bytes, at) | (u16(bytes, at + 2) << 16)
+}
+
+///|
+pub fn Dictionary::load(path : String) -> Dictionary raise {
+  Dictionary::parse(read_file(path)) catch {
+    _ => fail("辞書のファイルが壊れている: \{path}")
+  }
+}
+
+///|
+/// `build` の出力を読む。
+pub fn Dictionary::parse(bytes : Bytes) -> Dictionary raise {
+  guard bytes.length() >= HEADER && u32(bytes, 0) == MAGIC else {
+    fail("辞書のファイルでない")
+  }
+  let keys = u32(bytes, 4)
+  let count = u32(bytes, 8)
+  let parts = u32(bytes, 12)
+  let key_offsets = HEADER
+  let first_tokens = key_offsets + (keys + 1) * 4
+  let surface_offsets = first_tokens + (keys + 1) * 4
+  let tokens = surface_offsets + (count + 1) * 4
+  let connections = tokens + count * 6
+  let key_text = connections + parts * parts * 2
+  guard key_text <= bytes.length() else { fail("途中で切れている") }
+  let surface_text = key_text + u32(bytes, first_tokens - 4) * 2
+  guard surface_text + u32(bytes, tokens - 4) * 2 == bytes.length() else {
+    fail("途中で切れている")
+  }
+  {
+    bytes,
+    keys,
+    parts,
+    unlisted: {
+      noun: PartOfSpeech(u32(bytes, 16)),
+      number: PartOfSpeech(u32(bytes, 20)),
+      letter: PartOfSpeech(u32(bytes, 24)),
+      symbol: PartOfSpeech(u32(bytes, 28)),
+    },
+    key_offsets,
+    first_tokens,
+    surface_offsets,
+    tokens,
+    connections,
+    key_text,
+    surface_text,
+  }
+}
+
+///|
+pub fn Dictionary::unlisted(self : Dictionary) -> Unlisted {
+  self.unlisted
+}
+
+///|
+/// 隣り合う 2 語の連接コスト
+pub fn Dictionary::connection(
+  self : Dictionary,
+  left : PartOfSpeech,
+  right : PartOfSpeech,
+) -> Int32 {
+  u16(self.bytes, self.connections + (left.0 * self.parts + right.0) * 2)
+}
+
+///|
+/// 先頭の `depth` 文字が同じ見出しの範囲 `[start, end)`
+struct Prefix {
+  start : Int32
+  end : Int32
+  depth : Int32
+}
+
+///|
+/// 日本語の語の見出し (ひらがな) を先頭から引く。
+pub fn Dictionary::japanese(self : Dictionary) -> Prefix {
+  { start: 0, end: self.keys, depth: 0, }
+}
+
+///|
+/// 英単語の見出しの先頭に付け、日本語の語の見出しと区別する文字
+const ENGLISH : Char = '\u{1}'
+
+///|
+/// 英単語の見出し (`english_key`) を先頭から引く。
+pub fn Dictionary::english(self : Dictionary) -> Prefix? {
+  self.advance(self.japanese(), ENGLISH)
+}
+
+///|
+/// 見出しの `depth` 番目のコード単位。見出しがそこで終わっていれば -1。
+fn Dictionary::unit_at(self : Dictionary, key : Int32, depth : Int32) -> Int32 {
+  let at = u32(self.bytes, self.key_offsets + key * 4) + depth
+  if at < u32(self.bytes, self.key_offsets + key * 4 + 4) {
+    u16(self.bytes, self.key_text + at * 2)
+  } else {
+    -1
+  }
+}
+
+///|
+/// `[start, end)` で、`depth` 番目のコード単位が `unit` 以上になる最初の見出し
+fn Dictionary::lower_bound(
+  self : Dictionary,
+  prefix : Prefix,
+  unit : Int32,
+) -> Int32 {
+  let mut low = prefix.start
+  let mut high = prefix.end
+  while low < high {
+    let middle = low + (high - low) / 2
+    if self.unit_at(middle, prefix.depth) < unit {
+      low = middle + 1
+    } else {
+      high = middle
+    }
+  }
+  low
+}
+
+///|
+/// 1 文字進める。続く見出しが無ければ None。BMP の外の文字は見出しに無い。
+pub fn Dictionary::advance(
+  self : Dictionary,
+  prefix : Prefix,
+  c : Char,
+) -> Prefix? {
+  let unit = c.to_int()
+  let start = self.lower_bound(prefix, unit)
+  if start == prefix.end || self.unit_at(start, prefix.depth) != unit {
+    return None
+  }
+  let end = self.lower_bound({ ..prefix, start, }, unit + 1)
+  Some({ start, end, depth: prefix.depth + 1, })
+}
+
+///|
+/// 見出しがちょうど `prefix` の語
+pub fn Dictionary::tokens(self : Dictionary, prefix : Prefix) -> Array[Token] {
+  if prefix.depth == 0 || self.unit_at(prefix.start, prefix.depth) != -1 {
+    return []
+  }
+  let first = u32(self.bytes, self.first_tokens + prefix.start * 4)
+  let end = u32(self.bytes, self.first_tokens + prefix.start * 4 + 4)
+  Array::makei(end - first, i => {
+    let token = first + i
+    let at = self.tokens + token * 6
+    let from = u32(self.bytes, self.surface_offsets + token * 4)
+    let to = u32(self.bytes, self.surface_offsets + token * 4 + 4)
+    {
+      left: PartOfSpeech(u16(self.bytes, at)),
+      right: PartOfSpeech(u16(self.bytes, at + 2)),
+      cost: u16(self.bytes, at + 4),
+      surface: self.bytes.to_unchecked_string(
+        offset=self.surface_text + from * 2,
+        len=(to - from) * 2,
+      ),
+    }
+  })
+}

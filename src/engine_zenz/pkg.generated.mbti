@@ -10,9 +10,9 @@ import {
 // Errors
 
 // Types and methods
-type Zenz
-pub fn Zenz::load(String) -> Self raise @engine.EngineError
-pub impl @engine.Engine for Zenz
+type Generative
+pub fn Generative::load(model~ : String) -> Self raise
+pub impl @engine.Engine for Generative
 
 // Type aliases
 
