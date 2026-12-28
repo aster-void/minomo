@@ -1,14 +1,21 @@
 ARG FEDORA
 FROM registry.fedoraproject.org/fedora:${FEDORA} AS build
-RUN dnf install -y --setopt=install_weak_deps=False rpm-build rpmdevtools 'dnf-command(builddep)'
+RUN dnf install -y --setopt=install_weak_deps=False ccache rpm-build rpmdevtools 'dnf-command(builddep)'
 WORKDIR /build
 COPY packaging/mushin.spec .
 RUN dnf builddep -y --setopt=install_weak_deps=False mushin.spec
-RUN spectool -g -s 1,2,3,4,5,6,7,8,9,10,11 mushin.spec
+# spectool はダウンロードに失敗しても 0 で終わる。失敗した層がキャッシュされないように、ファイルの有無を確かめる
+RUN spectool -g -s 1,2,3,4,5,6,7,8,9,10,11 mushin.spec && \
+    rpmspec -q --srpm --queryformat '[%{SOURCE}\n]' mushin.spec | grep -v '^mushin-' | xargs ls -l
 COPY dist/mushin-*.tar.gz .
 # mock と同じく、宣言していないソースのダウンロードに依存しないことを確かめる
-RUN --network=none rpmbuild -ba mushin.spec \
+# 本体だけを変えてもこの層全体を実行し直すので、llama.cpp と shaderc のコンパイル結果を ccache で引き継ぐ
+# モデルは圧縮しても小さくならないので、圧縮は速いレベルにする
+RUN --network=none --mount=type=cache,target=/ccache \
+    CCACHE_DIR=/ccache CMAKE_C_COMPILER_LAUNCHER=ccache CMAKE_CXX_COMPILER_LAUNCHER=ccache \
+    rpmbuild -ba mushin.spec \
       --define "_sourcedir /build" --define "_builddir /build" \
+      --define "_binary_payload w3.zstdio" --define "_source_payload w3.zstdio" \
       --define "_rpmdir /out" --define "_srcrpmdir /out"
 
 FROM scratch
