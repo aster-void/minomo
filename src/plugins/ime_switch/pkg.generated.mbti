@@ -3,6 +3,7 @@ package "aster-void/mushin/plugins/ime_switch"
 
 import {
   "aster-void/mushin/core",
+  "aster-void/mushin/engine",
   "aster-void/mushin/plugins",
 }
 

@@ -1,27 +1,16 @@
 ///|
-/// `from` から `to` までの文字を、`offset` だけ後ろの文字にする。
-fn shift(text : String, from : Char, to : Char, offset : Int32) -> String {
+fn katakana(text : String) -> String {
   String::from_array(
     text
     .to_array()
     .map(c => {
-      if c >= from && c <= to {
-        (c.to_int() + offset).unsafe_to_char()
+      if c is ('ぁ'..<='ゖ') {
+        (c.to_int() + 0x60).unsafe_to_char()
       } else {
         c
       }
     }),
   )
-}
-
-///|
-fn katakana(text : String) -> String {
-  shift(text, 'ぁ', 'ゖ', 0x60)
-}
-
-///|
-fn full_width(text : String) -> String {
-  shift(text, '!', '~', 0xfee0)
 }
 
 ///|

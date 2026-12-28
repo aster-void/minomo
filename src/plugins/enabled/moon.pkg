@@ -1,5 +1,6 @@
 import {
   "aster-void/mushin/plugins",
+  "aster-void/mushin/plugins/candidate_keys",
   "aster-void/mushin/plugins/ime_switch",
   "aster-void/mushin/plugins/spacing",
   "aster-void/mushin/plugins/symbols",

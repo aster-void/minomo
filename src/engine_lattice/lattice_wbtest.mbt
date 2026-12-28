@@ -43,6 +43,12 @@ test "search" {
   // 大文字で始まる綴りは、一覧に無くても英字のまま残す
   assert_eq(texts("Fireshipno")[0], "Fireshipの")
   assert_eq(texts("nonoFireship")[0], "ののFireship")
+  let readings = (symbols : String) => {
+    search(dictionary, symbols.to_array(), 2).map(p => p.reading)
+  }
+  assert_eq(readings("zennno"), ["Zennの", "ぜんの"])
+  assert_eq(readings("nonoFireship")[0], "ののFireship")
+  assert_eq(readings("5do→k")[0], "5ど→k")
   // 辞書に無い文字も失わない
   assert_eq(texts("5do→k")[0], "5度→k")
   assert_eq(texts("ぬ")[0], "ぬ")

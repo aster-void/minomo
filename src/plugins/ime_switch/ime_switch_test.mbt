@@ -5,11 +5,18 @@ fn press(
   keyval : Int32,
   key : @core.Key,
   after~ : @core.State = Empty,
-) -> (@core.Key, Bool) {
+) -> (@core.Key, Bool) raise @engine.EngineError {
   let mut received = key
   let step = @plugins.Plugin::on_key(
     ime,
-    { keyval, modifiers: 0, key, raw: None, },
+    {
+      keyval,
+      modifiers: 0,
+      key,
+      raw: None,
+      selection: None,
+      reading: raw => raw,
+    },
     next=event => {
       received = event.key
       { state: after, handled: false, commit: None, error: None, }

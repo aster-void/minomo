@@ -5,6 +5,11 @@ priv struct Echo {
 }
 
 ///|
+impl @engine.Engine for Echo with fn reading(_, input) {
+  input.symbols
+}
+
+///|
 impl @engine.Engine for Echo with fn live(_, input) {
   input.symbols
 }
@@ -24,6 +29,7 @@ test "エンジンの入力と変換結果を、有効なプラグインで加�
   let echo = Echo::{ accepted: [], }
   let engine = @plugins.plug(echo, @enabled.plugins())
   let input : @engine.Input = { left: "API", symbols: "重さ/=10kg,", }
+  assert_eq(engine.reading(input), " 重さ≠10 kg、")
   assert_eq(engine.live(input), " 重さ≠10 kg、")
   assert_eq(engine.convert(input), {
     first: " 重さ≠10 kg、",

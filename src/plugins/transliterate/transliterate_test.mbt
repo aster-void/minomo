@@ -1,11 +1,22 @@
 ///|
 /// `core` に届くキー
-fn press(keyval : Int32, raw : String?, modifiers~ : Int32 = 0) -> @core.Key {
+fn press(
+  keyval : Int32,
+  raw : String?,
+  modifiers~ : Int32 = 0,
+) -> @core.Key raise @engine.EngineError {
   let mut received : @core.Key = Other
   ignore(
     @plugins.Plugin::on_key(
       @transliterate.Transliterate::{ },
-      { keyval, modifiers, key: Other, raw, },
+      {
+        keyval,
+        modifiers,
+        key: Other,
+        raw,
+        selection: None,
+        reading: raw => "<\{raw}>",
+      },
       next=event => {
         received = event.key
         { state: Empty, handled: true, commit: None, error: None, }
@@ -21,7 +32,7 @@ test "F6〜F10 は未確定文字列を置き換える" {
   assert_eq(press(0xffc3, raw), Replace("ゔぁーがぱっく,V"))
   assert_eq(press(0xffc4, raw), Replace("ヴァーガパック,V"))
   assert_eq(press(0xffc5, raw), Replace("ｳﾞｧｰｶﾞﾊﾟｯｸ,V"))
-  assert_eq(press(0xffc6, raw), Replace("ｖａ－ｇａｐａｋｋｕ，Ｖ"))
+  assert_eq(press(0xffc6, raw), Replace("<va-gapakku,V>"))
   assert_eq(press(0xffc7, raw), Replace("va-gapakku,V"))
   assert_eq(press(0xffc8, raw), Other)
 }

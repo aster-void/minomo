@@ -49,8 +49,7 @@ BuildRequires: python3
 
 %global common_description %{expand:
 mushin is an input method that converts romaji to Japanese with the dictionary
-of Mozc and the zenz language model. It has no learning, user dictionary, settings, or candidate
-window.}
+of Mozc and the zenz language model. It has no learning, user dictionary, or settings.}
 
 %description %{common_description}
 

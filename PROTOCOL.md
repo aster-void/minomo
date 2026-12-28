@@ -30,6 +30,7 @@ mushin は、IBus のエンジンのインターフェースと同じ形のメ�
 | `CommitText` | `v` | 確定する文字列 |
 | `UpdatePreeditText` | `vubu` | 未確定文字列、カーソル、表示するか、`1` (フォーカスが外れたらクライアントが確定する) |
 | `UpdateAuxiliaryText` | `vb` | エラーの表示。空文字列なら消す |
+| `UpdateLookupTable` | `vb` | 候補の一覧 (IBusLookupTable)、表示するか。`mushin --ibus` だけが送る |
 
 文字列の `v` は IBusText (`(sa{sv}sv)` の 3 番目が本文) です。
 

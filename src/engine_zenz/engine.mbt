@@ -110,6 +110,12 @@ fn Generative::generate(
 }
 
 ///|
+/// 英単語を区別しないので、すべてかなにする。
+pub impl @engine.Engine for Generative with fn reading(_, input) {
+  @romaji.to_kana(input.symbols.to_array())
+}
+
+///|
 pub impl @engine.Engine for Generative with fn live(self, input) {
   let kana = @romaji.to_kana(input.symbols.to_array()).to_array()
   let (reading, pending) = split_pending(kana)

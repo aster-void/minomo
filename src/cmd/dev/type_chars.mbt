@@ -10,6 +10,8 @@ let special_keys : Array[(String, Int32, Int32)] = [
   ("<BS>", 0xFF08, 0),
   ("<Esc>", 0xFF1B, 0),
   ("<Left>", 0xFF51, 0),
+  ("<Up>", 0xFF52, 0),
+  ("<Down>", 0xFF54, 0),
   ("<Henkan>", 0xFF23, 0),
   ("<Muhenkan>", 0xFF22, 0),
   ("<F6>", 0xFFC3, 0),
@@ -29,6 +31,8 @@ priv struct Client {
   // 打鍵中の行の結果
   mut committed : String
   mut preedit : String
+  /// 候補窓の内容。選択中の候補の前に `*` を付ける
+  mut candidates : String
   errors : Array[String]
 }
 
@@ -60,6 +64,7 @@ fn Client::connect(framework : Framework, address : String) -> Client raise {
     serial: 2,
     committed: "",
     preedit: "",
+    candidates: "",
     errors: [],
   }
   ignore(check(@dbus.hello(client.conn)))
@@ -100,8 +105,8 @@ fn Client::create_context(self : Client) -> String raise {
   }
   let context = reply.string()
   match self.framework {
-    // IBUS_CAP_PREEDIT_TEXT | IBUS_CAP_AUXILIARY_TEXT | IBUS_CAP_FOCUS | IBUS_CAP_SURROUNDING_TEXT
-    IBus => self.notify(context, "SetCapabilities", "u", e => e.u32(0b101011))
+    // IBUS_CAP_PREEDIT_TEXT | IBUS_CAP_AUXILIARY_TEXT | IBUS_CAP_LOOKUP_TABLE | IBUS_CAP_FOCUS | IBUS_CAP_SURROUNDING_TEXT
+    IBus => self.notify(context, "SetCapabilities", "u", e => e.u32(0b101111))
     // Preedit | FormattedPreedit | SurroundingText
     Fcitx5 =>
       self.notify(context, "SetCapability", "t", e => {
@@ -134,6 +139,7 @@ fn Client::type_line(
 ) -> Output raise {
   self.committed = ""
   self.preedit = ""
+  self.candidates = ""
   self.errors.clear()
   let context = self.create_context()
   if left != "" {
@@ -155,6 +161,11 @@ fn Client::type_line(
     if rest.strip_prefix("<FocusOut>") is Some(next) {
       self.notify(context, "FocusOut", "", _ => ())
       self.notify(context, "FocusIn", "", _ => ())
+      rest = next
+      continue
+    }
+    if rest.strip_prefix("<Candidates>") is Some(next) {
+      self.committed = "\{self.committed}[\{self.candidates}]"
       rest = next
       continue
     }
@@ -292,6 +303,10 @@ fn Client::receive(self : Client) -> (@dbus.Message, @dbus.HeaderFields) raise {
       ignore(body.u32()) // カーソル位置
       self.preedit = if body.bool() { text } else { "" }
     }
+    Some("UpdateLookupTable") => {
+      let text = read_candidates(body)
+      self.candidates = if body.bool() { text } else { "" }
+    }
     // fcitx5
     Some("CommitString") => self.committed = "\{self.committed}\{body.string()}"
     Some("UpdateFormattedPreedit") => {
@@ -315,6 +330,28 @@ fn Client::receive(self : Client) -> (@dbus.Message, @dbus.HeaderFields) raise {
     _ => ()
   }
   (message, fields)
+}
+
+///|
+/// IBusLookupTable の候補を `|` でつなぐ。
+fn read_candidates(d : @dbus.Decoder) -> String raise {
+  let signature = d.signature()
+  guard signature == "(sa{sv}uubbiavav)" else {
+    fail("IBusLookupTable の署名が違う: \{signature}")
+  }
+  d.align(8)
+  d.skip("sa{sv}u")
+  let index = d.u32()
+  d.skip("bbi")
+  let length = d.u32()
+  let end = d.pos + length
+  let texts = []
+  while d.pos < end {
+    let mark = if texts.length() == index { "*" } else { "" }
+    texts.push("\{mark}\{@server.read_text(d)}")
+  }
+  d.skip("av") // 番号
+  texts.join("|")
 }
 
 ///|

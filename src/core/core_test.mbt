@@ -14,6 +14,11 @@ fn Fake::call(self : Fake, name : String) -> Unit raise @engine.EngineError {
 }
 
 ///|
+impl @engine.Engine for Fake with fn reading(_, input) {
+  input.symbols
+}
+
+///|
 impl @engine.Engine for Fake with fn live(self, input) {
   self.call("live \{input.left}|\{input.symbols}")
   "<\{input.symbols}>"
@@ -127,6 +132,24 @@ test "変換の取り消しと打鍵の削除" {
   ignore(s.press(Escape))
   assert_eq(s.state, Empty)
   assert_eq(s.committed.to_string(), "")
+}
+
+///|
+test "Select は変換中の候補を選ぶ" {
+  let s = Session::new()
+  assert_false(s.press(Select(0)).handled)
+  s.type_("ka")
+  ignore(s.press(Select(1)))
+  assert_eq(s.state, Composing(raw="ka", live=None))
+  ignore(s.press(Space))
+  // 候補は 1ka・2ka・ka
+  for case in [(2, 2), (3, 2), (-1, 2), (1, 1)] {
+    ignore(s.press(Select(case.0)))
+    guard @core.view(s.state) is Converted(_, index~) else { fail("変換中") }
+    assert_eq(index, case.1)
+  }
+  ignore(s.press(Enter))
+  assert_eq(s.committed.to_string(), "2ka")
 }
 
 ///|

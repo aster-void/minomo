@@ -31,6 +31,11 @@ fn Plugged::postprocess(self : Plugged, left : String, text : String) -> String 
 }
 
 ///|
+impl @engine.Engine for Plugged with fn reading(self, input) {
+  self.postprocess(input.left, self.engine.reading(self.preprocess(input)))
+}
+
+///|
 impl @engine.Engine for Plugged with fn live(self, input) {
   self.postprocess(input.left, self.engine.live(self.preprocess(input)))
 }

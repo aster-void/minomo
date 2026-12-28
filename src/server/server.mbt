@@ -246,6 +246,7 @@ fn Server::dispatch(
     }
     // 未確定の文字列は、クライアントが確定する (PREEDIT_COMMIT)
     (".Engine", "FocusOut") | (".Engine", "Reset") | (".Engine", "Disable") => {
+      self.update_candidates(context, Empty)
       context.state = Empty
       context.left = ""
       Empty
@@ -257,11 +258,21 @@ fn Server::dispatch(
     | (".Engine", "PropertyActivate")
     | (".Engine", "PropertyShow")
     | (".Engine", "PropertyHide")
-    | (".Engine", "CandidateClicked")
     | (".Engine", "PageUp")
     | (".Engine", "PageDown")
     | (".Engine", "CursorUp")
     | (".Engine", "CursorDown") => Empty
+    // 番号は、表示中のページの中で数える。候補は 1 ページにすべて表示している
+    (".Engine", "CandidateClicked") => {
+      let step = @core.handle(
+        context.state,
+        self.engine,
+        context.left,
+        Select(args.u32()),
+      )
+      self.update(context, step.state, step.error)
+      Empty
+    }
     (".Service", "Destroy") => {
       self.contexts.remove(path)
       self.dirty = None
@@ -300,14 +311,27 @@ fn Server::press(
   guard read_key(keyval, modifiers) is Some(key) && !context.secret else {
     return false
   }
-  let core : (@plugins.KeyEvent) -> @core.Step = event => {
+  let core : (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError = event => {
     @core.handle(context.state, self.engine, context.left, event.key)
   }
   // 先頭の要素を最も外側にする
   let handler = self.plugins.rev_fold(init=core, (next, plugin) => {
     event => plugin.on_key(event, next~)
   })
-  let step = handler({ keyval, modifiers, key, raw: context.state.raw(), })
+  let step = handler({
+    keyval,
+    modifiers,
+    key,
+    raw: context.state.raw(),
+    selection: candidates(context.state).map(c => {
+      index: c.1,
+      count: c.0.length(),
+    }),
+    reading: symbols => self.engine.reading({ left: context.left, symbols, }),
+  }) catch {
+    error =>
+      { state: context.state, handled: true, commit: None, error: Some(error), }
+  }
   if step.commit is Some(text) {
     self.emit(context, "CommitText", "v", e => write_text(e, text))
   }
@@ -335,6 +359,7 @@ fn Server::update(
 ) -> Unit raise ServerError {
   let before = @core.view(context.state)
   let after = @core.view(state)
+  self.update_candidates(context, state)
   context.state = state
   if before != after {
     let (text, underline) = match after {
@@ -361,6 +386,32 @@ fn Server::update(
     })
   }
   context.error_shown = error is Some(_)
+}
+
+///|
+/// 選べる候補と、選択中の候補の番号
+fn candidates(state : @core.State) -> (@engine.Candidates, Int32)? {
+  match @core.view(state) {
+    Converted(candidates, index~) if candidates.length() > 1 =>
+      Some((candidates, index))
+    _ => None
+  }
+}
+
+///|
+/// 次の状態 `state` で候補窓の内容が変わるなら送る。`fcitx5/` は候補窓に対応していない。
+fn Server::update_candidates(
+  self : Server,
+  context : Context,
+  state : @core.State,
+) -> Unit raise ServerError {
+  let after = candidates(state)
+  guard self.bus is IBus && candidates(context.state) != after else { return }
+  let (candidates, index) = after.unwrap_or(({ first: "", rest: [], }, 0))
+  self.emit(context, "UpdateLookupTable", "vb", e => {
+    write_candidates(e, candidates, index)
+    e.bool(after is Some(_))
+  })
 }
 
 ///|

@@ -5,7 +5,12 @@ pub(open) trait Plugin {
   fn preprocess(Self, symbols : String) -> String = _
   /// `core.handle` を包む。配列の先頭のプラグインが最も外側になる。修飾キー単独のキーとパスワード欄のキーは届かない。
   /// `next` は内側の層を呼ぶ。状態を進めずに `Step` を返すだけなので、2 回呼ぶと前の `Step` の確定が失われる。
-  fn on_key(Self, KeyEvent, next~ : (KeyEvent) -> @core.Step) -> @core.Step = _
+  /// 失敗したら、状態を変えずにエラーを表示する。
+  fn on_key(
+    Self,
+    KeyEvent,
+    next~ : (KeyEvent) -> @core.Step raise @engine.EngineError,
+  ) -> @core.Step raise @engine.EngineError = _
   /// 変換結果を、表示・確定する文字列に加工する。配列の先頭のプラグインから適用する。打鍵のままの候補には適用しない。
   fn postprocess(Self, left~ : String, text : String) -> String = _
 }
@@ -49,4 +54,16 @@ pub(all) struct KeyEvent {
   key : @core.Key
   /// 未確定文字列の打鍵。未確定文字列が無ければ None
   raw : String?
+  /// 選べる候補が 2 つ以上なければ None
+  selection : Selection?
+  /// 打鍵を、日本語はかな、英単語は英字のままにして読む。エンジンを呼ぶので、使うときだけ呼び出す。
+  reading : (String) -> String raise @engine.EngineError
+}
+
+///|
+/// 変換中の候補の選択
+pub(all) struct Selection {
+  index : Int32
+  /// 候補の数
+  count : Int32
 }

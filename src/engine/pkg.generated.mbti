@@ -32,6 +32,7 @@ pub(all) struct Input {
 
 // Traits
 pub(open) trait Engine {
+  fn reading(Self, Input) -> String raise EngineError
   fn live(Self, Input) -> String raise EngineError
   fn convert(Self, Input) -> Candidates raise EngineError
   fn accepted(Self, Input, String) -> Unit raise EngineError

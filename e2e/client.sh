@@ -14,19 +14,31 @@ cases=(
   'nihongo<Esc>abc<Henkan>' '日本語<Esc>abc'
   'korehapendesu<Muhenkan>abc<Henkan>kana' 'これはペンですabcかな'
   'korehapendesu<F7>' 'コレハペンデス'
+  'a <Down><Down><Up>' '亜'                              # あ・亜・有・在・a から選ぶ
+  'a <Up>' 'a'
+  'a<Down>' 'あ<Down>'
+  'puzzledesu<F9>' 'puzzle です'
+  'korehapendesu<F9>' 'これはぺんです'
   '<F7>a' '<F7>あ'
   'puzzledesu' 'puzzle です'                              # 英単語の中の zl を → にしない
 )
-input='' expected=''
-for ((i = 0; i < ${#cases[@]}; i += 2)); do
-  input+=${cases[i]}$'\n'
-  expected+="${cases[i]} => ${cases[i + 1]}"$'\n'
-done
+# 候補窓は IBus だけが表示する
+ibus_cases=(
+  'a  <Candidates>' '[あ|*亜|有|在|a]亜'
+  'a <Down><Candidates>' '[あ|*亜|有|在|a]亜'
+  'a <BS><Candidates>' '[]あ'
+  'a <FocusOut><Candidates>' 'あ[]'
+)
 
-# check <名前> [dev.sh の引数]
+# check <名前> <ケースの配列の名前> [dev.sh の引数]
 check() {
-  local actual
-  if ! actual=$(./dev.sh --type-chars "${@:2}" <<<"${input%$'\n'}"); then
+  local -n selected=$2
+  local input='' expected='' actual i
+  for ((i = 0; i < ${#selected[@]}; i += 2)); do
+    input+=${selected[i]}$'\n'
+    expected+="${selected[i]} => ${selected[i + 1]}"$'\n'
+  done
+  if ! actual=$(./dev.sh --type-chars "${@:3}" <<<"${input%$'\n'}"); then
     echo "FAIL $1: dev.sh が失敗した"
     return 1
   fi
@@ -38,9 +50,10 @@ check() {
   fi
 }
 
-check ibus &
+all_cases=("${cases[@]}" "${ibus_cases[@]}")
+check ibus all_cases &
 ibus=$!
 status=0
-check fcitx5 --fcitx5 || status=1
+check fcitx5 cases --fcitx5 || status=1
 wait "$ibus" || status=1
 exit "$status"

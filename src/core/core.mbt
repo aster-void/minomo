@@ -49,6 +49,8 @@ pub(all) enum Key {
   Escape
   /// 未確定文字列の表示を置き換える。続く Enter などで、この文字列を確定する。
   Replace(String)
+  /// 変換中に、指定した番号の候補を選ぶ。範囲外の番号と、変換中以外では何もしない。
+  Select(Int32)
   /// 矢印・Ctrl との組み合わせなど、mushin が解釈しないキー。修飾キー単独は UI が除外する。
   Other
 }
@@ -170,7 +172,7 @@ pub fn handle(
   match (state, key) {
     (Empty, Char(c)) =>
       Step::keep(Composing(raw=c.to_string(), live=None), handled=true)
-    (Empty, Space | Enter | Backspace | Escape | Replace(_) | Other) =>
+    (Empty, Space | Enter | Backspace | Escape | Replace(_) | Select(_) | Other) =>
       Step::keep(Empty, handled=false)
     (Composing(raw~, live~), Char(c)) =>
       Step::keep(Composing(raw="\{raw}\{c}", live~), handled=true)
@@ -178,6 +180,11 @@ pub fn handle(
       Step::keep(Replaced({ left, raw, }, text), handled=true)
     (Converted(source, _, ..) | Replaced(source, _), Replace(text)) =>
       Step::keep(Replaced(source, text), handled=true)
+    (Converted(source, candidates, ..), Select(index)) if index >= 0 &&
+      index < candidates.length() =>
+      Step::keep(Converted(source, candidates, index~), handled=true)
+    (Composing(..) | Converted(_) | Replaced(_), Select(_)) =>
+      Step::keep(state, handled=true)
     (Composing(raw~, ..), Space) => convert(state, engine, { left, raw, })
     (Replaced(source, _), Space) => convert(state, engine, source)
     (Composing(raw~, live~), Backspace) => {

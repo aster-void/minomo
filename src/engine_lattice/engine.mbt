@@ -30,36 +30,40 @@ const ENGLISH_BONUS : Double = 4
 fn Lattice::rank(
   self : Lattice,
   input : @engine.Input,
-) -> Array[String] raise @engine.EngineError {
+) -> Array[Path] raise @engine.EngineError {
   let paths = search(self.dictionary, input.symbols.to_array(), CANDIDATES)
-  let texts = paths.map(path => path.text)
-  if texts.length() <= 1 {
-    return texts
+  if paths.length() <= 1 {
+    return paths
   }
-  let scores = self.zenz.score(input.left, texts) catch {
+  let scores = self.zenz.score(input.left, paths.map(path => path.text)) catch {
     // zenz の文脈長に収まらない長文は、ラティスの順のまま返す
-    TooLong => return texts
+    TooLong => return paths
     error => raise EngineError("zenz: \{error}")
   }
   let ranked = paths.mapi((i, path) => {
     let score = scores[i] -
       path.cost.to_double() * COST_WEIGHT +
       path.english.to_double() * ENGLISH_BONUS
-    (score, path.text)
+    (score, path)
   })
   ranked.sort_by((a, b) => b.0.compare(a.0))
   ranked.map(r => r.1)
 }
 
 ///|
+pub impl @engine.Engine for Lattice with fn reading(self, input) {
+  self.rank(input).get(0).map_or("", path => path.reading)
+}
+
+///|
 pub impl @engine.Engine for Lattice with fn live(self, input) {
-  self.rank(input).get(0).unwrap_or("")
+  self.rank(input).get(0).map_or("", path => path.text)
 }
 
 ///|
 pub impl @engine.Engine for Lattice with fn convert(self, input) {
   let kana = @romaji.to_kana(input.symbols.to_array())
-  match self.rank(input) {
+  match self.rank(input).map(path => path.text) {
     [first, .. rest] =>
       {
         first,

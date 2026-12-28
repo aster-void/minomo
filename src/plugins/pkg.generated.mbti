@@ -23,6 +23,13 @@ pub(all) struct KeyEvent {
   modifiers : Int32
   key : @core.Key
   raw : String?
+  selection : Selection?
+  reading : (String) -> String raise @engine.EngineError
+}
+
+pub(all) struct Selection {
+  index : Int32
+  count : Int32
 }
 
 // Type aliases
@@ -30,6 +37,6 @@ pub(all) struct KeyEvent {
 // Traits
 pub(open) trait Plugin {
   fn preprocess(Self, String) -> String = _
-  fn on_key(Self, KeyEvent, next~ : (KeyEvent) -> @core.Step) -> @core.Step = _
+  fn on_key(Self, KeyEvent, next~ : (KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError = _
   fn postprocess(Self, left~ : String, String) -> String = _
 }

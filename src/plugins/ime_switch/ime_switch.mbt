@@ -28,8 +28,8 @@ fn ImeSwitch::switch(
   self : ImeSwitch,
   open : Bool,
   event : @plugins.KeyEvent,
-  next : (@plugins.KeyEvent) -> @core.Step,
-) -> @core.Step {
+  next : (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError,
+) -> @core.Step raise @engine.EngineError {
   let step = next({ ..event, key: Other, })
   if step.state is Empty {
     self.open = open

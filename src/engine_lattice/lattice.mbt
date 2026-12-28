@@ -5,6 +5,8 @@ priv struct Path {
   /// 最後の語の右品詞
   right : @dictionary.PartOfSpeech
   text : String
+  /// 日本語の語はかな、英単語は `text` と同じ表記
+  reading : String
   /// 含む英単語の数
   english : Int32
 }
@@ -14,6 +16,7 @@ priv struct Path {
 priv struct Edge {
   end : Int32
   token : @dictionary.Token
+  reading : String
   english : Bool
 }
 
@@ -53,6 +56,7 @@ fn unlisted(
   let edge = (length, surface, part, cost) => {
     end: at + length,
     token: { left: part, right: part, cost, surface, },
+    reading: surface,
     english: false,
   }
   let c = symbols[at]
@@ -94,15 +98,15 @@ fn edges(
   at : Int32,
 ) -> Array[Edge] {
   let edges = unlisted(dictionary, symbols, at)
-  let stack = [(at, dictionary.japanese())]
-  while stack.pop() is Some((position, prefix)) {
+  let stack = [(at, dictionary.japanese(), "")]
+  while stack.pop() is Some((position, prefix, reading)) {
     for token in dictionary.tokens(prefix) {
-      edges.push({ end: position, token, english: false, })
+      edges.push({ end: position, token, reading, english: false, })
     }
     if position < symbols.length() {
       for unit in @romaji.units(symbols, position) {
         if advance_all(dictionary, prefix, unit.kana) is Some(next) {
-          stack.push((position + unit.length, next))
+          stack.push((position + unit.length, next, "\{reading}\{unit.kana}"))
         }
       }
     }
@@ -111,7 +115,12 @@ fn edges(
   for end = at; prefix is Some(p); end = end + 1 {
     for token in dictionary.tokens(p) {
       let surface = as_typed(token.surface, symbols[at:end])
-      edges.push({ end, token: { ..token, surface, }, english: true, })
+      edges.push({
+        end,
+        token: { ..token, surface, },
+        reading: surface,
+        english: true,
+      })
     }
     prefix = if end < symbols.length() {
       dictionary.advance(p, symbols[end].to_ascii_lowercase())
@@ -198,6 +207,7 @@ fn search(
     cost: 0,
     right: @dictionary.boundary,
     text: "",
+    reading: "",
     english: 0,
   })
   for at in 0..<symbols.length() {
@@ -224,6 +234,7 @@ fn search(
           cost: path.cost + cost,
           right,
           text: "\{path.text}\{surface}",
+          reading: "\{path.reading}\{edge.reading}",
           english: path.english + (if edge.english { 1 } else { 0 }),
         })
       }

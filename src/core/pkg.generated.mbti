@@ -24,6 +24,7 @@ pub(all) enum Key {
   Backspace
   Escape
   Replace(String)
+  Select(Int32)
   Other
 }
 

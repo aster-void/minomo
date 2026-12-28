@@ -2,15 +2,16 @@
 
 IBus・fcitx5 用のミニマルな日本語入力です。
 [Mozc](https://github.com/google/mozc) の辞書と英単語の一覧で変換の候補を作り、[zenz](https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf) で選びます (`githubdepushsuru` → GitHub で push する)。
-学習・ユーザー辞書・設定・候補一覧はありません。
+学習・ユーザー辞書・設定はありません。
 
 | 状態 | キー | 動作 |
 |---|---|---|
 | 入力中 | 文字 | ライブ変換 |
-| 入力中 | Space | 変換 (続けて押すと、ほかの候補・ひらがな・打鍵のままの順に切り替わる) |
+| 入力中 | Space | 変換 (続けて押すと、ほかの候補・ひらがな・打鍵のままの順に切り替わる)。IBus では候補の一覧を表示する |
 | 入力中 | Enter | 表示している変換結果を確定 |
 | 入力中 | Backspace | 打鍵を 1 文字削除 (`kyou` → `kyo`) |
-| 入力中・変換中 | F6 / F7 / F8 / F9 / F10 | かな / カタカナ / 半角カタカナ / 全角ローマ字 / ローマ字に置き換える (Enter で確定) |
+| 入力中・変換中 | F6 / F7 / F8 / F9 / F10 | かな / カタカナ / 半角カタカナ / 英単語を残したかな (`puzzledesu` → `puzzle です`) / ローマ字に置き換える (Enter で確定) |
+| 変換中 | ↓ / ↑ | 次の候補 / 前の候補 |
 | 変換中 | Enter / 次の文字 | 確定 |
 | 変換中 | Backspace | 入力中に戻る |
 | すべて | Esc | 確定してからアプリに渡し、直接入力に切り替える (全入力欄で共有) |
@@ -83,6 +84,7 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/mushin ─┬─ server ─�
   - `plugins/enabled`: 有効にするプラグインの配列。使わないプラグインは、ここから外してビルドします。
   - `plugins/ime_switch`: 無変換・変換・Esc キーで直接入力と切り替えます。
   - `plugins/transliterate`: F6〜F10 で文字種を置き換えます。
+  - `plugins/candidate_keys`: ↓・↑ キーで候補を選びます。
   - `plugins/symbols`: `->` を `→`、`.` を `。` にするなど、記号を置き換えます。
   - `plugins/spacing`: 日本語と英数字の間・数字と単位の間にスペースを入れます (`10kgの荷物` → `10 kg の荷物`)。
 - `server`: UI の実装。[PROTOCOL.md](PROTOCOL.md) の D-Bus プロトコルで、キーを受け取って表示と確定を送ります。

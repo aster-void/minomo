@@ -31,6 +31,37 @@ pub fn write_text(e : @dbus.Encoder, text : String, underline? : Int32) -> Unit 
 }
 
 ///|
+/// IBusLookupTable のシリアライズ形式。全部の候補を 1 ページに表示する。
+fn write_candidates(
+  e : @dbus.Encoder,
+  candidates : @engine.Candidates,
+  index : Int32,
+) -> Unit {
+  e.variant_with("(sa{sv}uubbiavav)", e => {
+    e.struct_with(e => {
+      e.string("IBusLookupTable")
+      e.array_with(8, _ => ())
+      e.u32(candidates.length()) // ページの大きさ
+      e.u32(index)
+      e.bool(true) // 選択中の候補を強調する
+      e.bool(true) // 最後の候補の次は先頭
+      e.i32(1) // IBUS_ORIENTATION_VERTICAL
+      e.array_with(1, e => {
+        for i in 0..<candidates.length() {
+          write_text(e, candidates.at(i))
+        }
+      })
+      // 空にすると番号が表示されるが、数字キーでは候補を選べない
+      e.array_with(1, e => {
+        for _ in 0..<candidates.length() {
+          write_text(e, " ")
+        }
+      })
+    })
+  })
+}
+
+///|
 pub fn read_text(d : @dbus.Decoder) -> String raise @dbus.DecodeError {
   let signature = d.signature()
   guard signature == "(sa{sv}sv)" else {

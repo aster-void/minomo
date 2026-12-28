@@ -1,0 +1,10 @@
+import {
+  "aster-void/mushin/plugins",
+}
+
+import {
+  "aster-void/mushin/core",
+  "aster-void/mushin/engine",
+} for "test"
+
+supported_targets = "+native"
