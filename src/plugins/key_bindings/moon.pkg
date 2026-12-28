@@ -1,10 +1,7 @@
 import {
-  "aster-void/mushin/plugins",
-}
-
-import {
   "aster-void/mushin/core",
   "aster-void/mushin/engine",
-} for "test"
+  "aster-void/mushin/plugins",
+}
 
 supported_targets = "+native"

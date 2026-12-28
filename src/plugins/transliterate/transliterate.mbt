@@ -1,27 +1,32 @@
 ///|
-/// 修飾キーなしの F6〜F10 で、未確定文字列をかな・カタカナ・半角カタカナ・英単語を残したかな・打鍵のままに置き換える。
-/// F6〜F8 のかなは、打鍵をそのままローマ字として読んだもの。F9 のかなは、エンジンの読み。
-pub(all) struct Transliterate {}
+/// 打鍵をそのままローマ字として読んだかなに置き換える。
+pub let hiragana : @key_bindings.Action = event => {
+  event.raw.map(raw => Replace(@romaji.to_kana(raw.to_array())))
+}
 
 ///|
-pub impl @plugins.Plugin for Transliterate with fn on_key(_, event, next~) {
-  guard event.raw is Some(raw) &&
-    (event.modifiers & (@plugins.SHIFT_MASK | @plugins.SHORTCUT_MASK)) == 0 else {
-    return next(event)
+pub let katakana : @key_bindings.Action = event => {
+  event.raw.map(raw => Replace(to_katakana(@romaji.to_kana(raw.to_array()))))
+}
+
+///|
+pub let half_width_katakana : @key_bindings.Action = event => {
+  event.raw.map(raw => {
+    Replace(to_half_width(to_katakana(@romaji.to_kana(raw.to_array()))))
+  })
+}
+
+///|
+/// 英単語を残したかな。英単語の区別はエンジンが行う。
+pub let reading : @key_bindings.Action = event => {
+  match event.raw {
+    Some(raw) => Some(Replace((event.reading)(raw)))
+    None => None
   }
-  let kana = () => @romaji.to_kana(raw.to_array())
-  let text = match event.keyval {
-    // F6
-    0xffc3 => kana()
-    // F7
-    0xffc4 => katakana(kana())
-    // F8
-    0xffc5 => half_katakana(katakana(kana()))
-    // F9
-    0xffc6 => (event.reading)(raw)
-    // F10
-    0xffc7 => raw
-    _ => return next(event)
-  }
-  next({ ..event, key: Replace(text), })
+}
+
+///|
+/// 打鍵のまま
+pub let as_typed : @key_bindings.Action = event => {
+  event.raw.map(raw => Replace(raw))
 }

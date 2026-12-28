@@ -1,5 +1,5 @@
 ///|
-fn katakana(text : String) -> String {
+fn to_katakana(text : String) -> String {
   String::from_array(
     text
     .to_array()
@@ -37,7 +37,7 @@ let half_widths : Map[Char, String] = {
 
 ///|
 /// 半角の無い文字はそのまま残す。
-fn half_katakana(text : String) -> String {
+fn to_half_width(text : String) -> String {
   let out = StringBuilder()
   for c in text {
     match half_widths.get(c) {

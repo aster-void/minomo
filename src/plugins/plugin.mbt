@@ -36,6 +36,10 @@ impl Plugin with fn postprocess(_, left~, text) {
 pub const SHIFT_MASK : Int32 = 1
 
 ///|
+/// IBus の Control
+pub const CONTROL_MASK : Int32 = 1 << 2
+
+///|
 /// IBus の Control, Mod1 (Alt), Mod4, Super, Hyper, Meta
 pub const SHORTCUT_MASK : Int32 = (1 << 2) |
   (1 << 3) |

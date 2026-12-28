@@ -7,6 +7,8 @@ import {
 }
 
 // Values
+pub const CONTROL_MASK : Int32 = 4
+
 pub const SHIFT_MASK : Int32 = 1
 
 pub const SHORTCUT_MASK : Int32 = 469762124

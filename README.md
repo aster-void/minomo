@@ -11,6 +11,7 @@ IBus・fcitx5 用のミニマルな日本語入力です。
 | 入力中 | Enter | 表示している変換結果を確定 |
 | 入力中 | Backspace | 打鍵を 1 文字削除 (`kyou` → `kyo`) |
 | 入力中・変換中 | F6 / F7 / F8 / F9 / F10 | かな / カタカナ / 半角カタカナ / 英単語を残したかな (`puzzledesu` → `puzzle です`) / ローマ字に置き換える (Enter で確定) |
+| 入力中・変換中 | Ctrl+H / Ctrl+M / Ctrl+[ | Backspace / Enter / Esc と同じ |
 | 変換中 | ↓ / ↑ | 次の候補 / 前の候補 |
 | 変換中 | Enter / 次の文字 | 確定 |
 | 変換中 | Backspace | 入力中に戻る |
@@ -81,10 +82,10 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/mushin ─┬─ server ─�
 - `engine`: 変換エンジンの trait。エンジンは、プラグインが加工した打鍵を受け取り、ローマ字の解釈や日英分割も担当します。
 - `core`: 入力の状態マシン。UI とエンジンの実装を知りません。
 - `plugins`: プラグインの trait。打鍵の加工 (`preprocess`)・キー処理 (`on_key`)・変換結果の加工 (`postprocess`) のうち、必要なものを実装します。
-  - `plugins/enabled`: 有効にするプラグインの配列。使わないプラグインは、ここから外してビルドします。
+  - `plugins/enabled`: 有効にするプラグインと、キーの割り当て。使わないプラグインは、ここから外してビルドします。
   - `plugins/ime_switch`: 無変換・変換・Esc キーで直接入力と切り替えます。
-  - `plugins/transliterate`: F6〜F10 で文字種を置き換えます。
-  - `plugins/candidate_keys`: ↓・↑ キーで候補を選びます。
+  - `plugins/key_bindings`: `plugins/enabled` で指定したキーに、動作を割り当てます (`("C-h", delete_before_cursor)`)。動作は、イベントを受け取って `core` に渡すキーを返す関数で、どのパッケージからでも追加できます。
+  - `plugins/transliterate`: かな・カタカナなどに置き換える動作。
   - `plugins/symbols`: `->` を `→`、`.` を `。` にするなど、記号を置き換えます。
   - `plugins/spacing`: 日本語と英数字の間・数字と単位の間にスペースを入れます (`10kgの荷物` → `10 kg の荷物`)。
 - `server`: UI の実装。[PROTOCOL.md](PROTOCOL.md) の D-Bus プロトコルで、キーを受け取って表示と確定を送ります。

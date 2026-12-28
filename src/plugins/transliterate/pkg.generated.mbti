@@ -8,13 +8,19 @@ import {
 }
 
 // Values
+pub fn as_typed(@plugins.KeyEvent) -> @core.Key? raise @engine.EngineError
+
+pub fn half_width_katakana(@plugins.KeyEvent) -> @core.Key? raise @engine.EngineError
+
+pub fn hiragana(@plugins.KeyEvent) -> @core.Key? raise @engine.EngineError
+
+pub fn katakana(@plugins.KeyEvent) -> @core.Key? raise @engine.EngineError
+
+pub fn reading(@plugins.KeyEvent) -> @core.Key? raise @engine.EngineError
 
 // Errors
 
 // Types and methods
-pub(all) struct Transliterate {
-}
-pub impl @plugins.Plugin for Transliterate
 
 // Type aliases
 

@@ -1,11 +1,10 @@
 import {
-  "aster-void/mushin/plugins",
+  "aster-void/mushin/plugins/key_bindings",
   "aster-void/mushin/romaji",
 }
 
 import {
-  "aster-void/mushin/core",
-  "aster-void/mushin/engine",
+  "aster-void/mushin/plugins",
 } for "test"
 
 supported_targets = "+native"

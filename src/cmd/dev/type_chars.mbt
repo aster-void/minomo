@@ -20,6 +20,9 @@ let special_keys : Array[(String, Int32, Int32)] = [
   ("<F9>", 0xFFC6, 0),
   ("<F10>", 0xFFC7, 0),
   ("<C-a>", 'a'.to_int(), 1 << 2),
+  ("<C-h>", 'h'.to_int(), 1 << 2),
+  ("<C-m>", 'm'.to_int(), 1 << 2),
+  ("<C-[>", '['.to_int(), 1 << 2),
 ]
 
 ///|

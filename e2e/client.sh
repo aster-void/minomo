@@ -12,6 +12,9 @@ cases=(
   'kyouha<FocusOut>korehapendesu' '今日はこれはペンです'
   'kyouu<BS>' '今日'
   'nihongo<Esc>abc<Henkan>' '日本語<Esc>abc'
+  'kyouu<C-h>' '今日'
+  '<C-h>kyou<C-m><C-m>' '<C-h>今日<C-m>'                   # 未確定文字列が無ければアプリに渡す
+  'nihongo<C-[>abc<Henkan>' '日本語<C-[>abc'
   'korehapendesu<Muhenkan>abc<Henkan>kana' 'これはペンですabcかな'
   'korehapendesu<F7>' 'コレハペンデス'
   'a <Down><Down><Up>' '亜'                              # あ・亜・有・在・a から選ぶ
