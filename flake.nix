@@ -23,6 +23,10 @@
         rev = "f644e72f1c8092fd87220b4c085fe30f5d539927";
         hash = "sha256-KyFuk0QdtziguwnZUasXVbVfuSRPXwFw1GCdncnAYnI=";
       };
+      edict2 = pkgs.fetchurl {
+        url = "https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-edict2/8fe8f7918baf513c3d7e243807dfcda2d5c30139/mozcdic-ut-edict2.txt.bz2";
+        sha256 = "1e62cb480101cbcc5a84ba981b370909e9f43973c1b7c6063c04a12eccd72530";
+      };
     in
     {
       # MoonBit は nixpkgs に無いので含まない
@@ -33,6 +37,7 @@
         MUSHIN_MODEL = model;
         MUSHIN_MOZC = "${mozc}/src/data/dictionary_oss";
         MUSHIN_MELTYPE = "${meltype}/dictionaries/words";
+        MUSHIN_EDICT2 = pkgs.runCommand "mozcdic-ut-edict2.txt" { } "bunzip2 < ${edict2} > $out";
       };
     };
 }

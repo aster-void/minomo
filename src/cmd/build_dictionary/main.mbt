@@ -1,10 +1,11 @@
 ///|
-/// Mozc と Meltype の辞書と data/ の一覧から、mushin が実行時に読む辞書を作る。
+/// Mozc・Meltype・EDICT2 の辞書と data/ の一覧から、mushin が実行時に読む辞書を作る。
 fn main {
   try {
-    guard @env.args() is [_, mozc, data, out, .. meltype] && meltype is [_, ..] else {
+    guard @env.args() is [_, mozc, edict2, data, out, .. meltype] &&
+      meltype is [_, ..] else {
       fail(
-        "usage: build_dictionary <Mozc の data/dictionary_oss> <data> <出力> <Meltype の dictionaries/words/*.txt>",
+        "usage: build_dictionary <Mozc の data/dictionary_oss> <Mozc-UT の EDICT2> <data> <出力> <Meltype の dictionaries/words/*.txt>",
       )
     }
     let parts = @mozc.parts(text("\{mozc}/id.def"))
@@ -12,18 +13,22 @@ fn main {
     for i in 0..<10 {
       words.append(@mozc.words(text("\{mozc}/dictionary0\{i}.txt")))
     }
-    let known = Set::from_iter(
-      words.iter().map(w => (w.reading, w.token.surface)),
-    )
     let files = []
     for path in meltype {
       files.push(text(path))
     }
     let meltype = @meltype.parse(files, parts)
-    // Mozc にある語は、Mozc のコストを使う
-    words.append(
-      meltype.words.filter(w => !known.contains((w.reading, w.token.surface))),
+    // 同じ語が複数の辞書にあれば、先の辞書のコストを使う
+    let known = Set::from_iter(
+      words.iter().map(w => (w.reading, w.token.surface)),
     )
+    for source in [meltype.words, @mozc_ut.words(text(edict2), parts)] {
+      for word in source {
+        if known.insert_and_check((word.reading, word.token.surface)) {
+          words.push(word)
+        }
+      }
+    }
     let english = []
     for name in ["words", "names", "acronyms"] {
       english.append(list(text("\{data}/english/\{name}.txt")))

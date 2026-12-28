@@ -2,6 +2,7 @@
 %global llama 1.2.0
 %global mozc 83e3c2bc7dd937cdfaeefc12dffce68a1e4a58bb
 %global meltype f644e72f1c8092fd87220b4c085fe30f5d539927
+%global edict2 8fe8f7918baf513c3d7e243807dfcda2d5c30139
 %global zenz c67e03e07d215c869f591b274c1631170d3e11fe
 # llama.cpp の ggml/src/ggml-vulkan/cmake/shaderc/sources.json と揃える
 %global shaderc b64fd42c4a2a9d501c47aca5d3571f7673a5e9cc
@@ -22,7 +23,7 @@ Name: mushin
 Version: 0.1.0
 Release: 1%{?dist}
 Summary: Minimal Japanese input method
-# mushin AND zenz のモデル AND llama.cpp・SPIRV-Headers AND Mozc の辞書 AND shaderc・SPIRV-Tools AND glslang AND Meltype の辞書 (GPL-3.0-or-later・CC-BY-SA-4.0 のほか)
+# mushin AND zenz のモデル AND llama.cpp・SPIRV-Headers AND Mozc の辞書 AND shaderc・SPIRV-Tools AND glslang AND Meltype の辞書 (GPL-3.0-or-later・CC-BY-SA-4.0 のほか) AND EDICT2 (CC-BY-SA-4.0)
 License: GPL-3.0-or-later AND CC-BY-SA-4.0 AND MIT AND BSD-3-Clause AND NAIST-2003 AND Apache-2.0 AND BSD-2-Clause AND GPL-3.0-or-later WITH Bison-exception-2.2 AND GPL-2.0-or-later AND CC-BY-4.0 AND CC0-1.0 AND Unicode-3.0
 URL: https://github.com/aster-void/mushin
 ExclusiveArch: x86_64
@@ -39,7 +40,9 @@ Source7: https://codeload.github.com/KhronosGroup/glslang/tar.gz/%{glslang}#/gls
 Source8: https://codeload.github.com/KhronosGroup/SPIRV-Tools/tar.gz/%{spirv_tools}#/spirv-tools.tar.gz
 Source9: https://codeload.github.com/KhronosGroup/SPIRV-Headers/tar.gz/%{spirv_headers}#/spirv-headers.tar.gz
 Source10: https://github.com/meltype/Meltype/archive/%{meltype}.tar.gz#/meltype.tar.gz
+Source11: https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-edict2/%{edict2}/mozcdic-ut-edict2.txt.bz2
 
+BuildRequires: bzip2
 BuildRequires: cmake
 BuildRequires: gcc
 BuildRequires: gcc-c++
@@ -51,8 +54,8 @@ BuildRequires: python3
 
 %global common_description %{expand:
 mushin is an input method that converts romaji to Japanese with the dictionary
-of Mozc, the word lists of Meltype, and the zenz language model. It has no
-learning, user dictionary, or settings.}
+of Mozc, the word lists of Meltype, EDICT2, and the zenz language model. It has
+no learning, user dictionary, or settings.}
 
 %description %{common_description}
 
@@ -93,12 +96,14 @@ b0f73c2f50df5f24e78fae6d04f1e95131c65ea3ea13fd8998a317a5d632a51f  %{SOURCE6}
 82c62146083fd558735a3171cf97cfc47903ca7d368482e87f94bd44883c0f00  %{SOURCE8}
 392f4801409aad9c4f1b77745f179952fd6264e4c8bd0fc1bc45dfa6807bf6d0  %{SOURCE9}
 167ad0266776c52f0300b8b1be6eb3f4731d9445101c0625b7e8414936295e1e  %{SOURCE10}
+1e62cb480101cbcc5a84ba981b370909e9f43973c1b7c6063c04a12eccd72530  %{SOURCE11}
 EOF
 %setup -q -a 1
 grep -qx 'version = "%{version}"' moon.mod
 mkdir moonbit mozc meltype
 tar xf %{SOURCE5} -C mozc --strip-components=1 mozc-%{mozc}/LICENSE mozc-%{mozc}/src/data/dictionary_oss
 tar xf %{SOURCE10} -C meltype --strip-components=1 Meltype-%{meltype}/THIRD-PARTY-NOTICES.md Meltype-%{meltype}/dictionaries/words
+bzip2 -dc %{SOURCE11} > mozcdic-ut-edict2.txt
 tar xf %{SOURCE3} -C moonbit
 tar xf %{SOURCE4} -C moonbit/lib
 # アーカイブの中のファイルには実行権限が無い
@@ -134,6 +139,7 @@ export LD_RUN_PATH=%{_libexecdir}/mushin
 export MUSHIN_MODEL=%{SOURCE2}
 export MUSHIN_MOZC=$PWD/mozc/src/data/dictionary_oss
 export MUSHIN_MELTYPE=$PWD/meltype/dictionaries/words
+export MUSHIN_EDICT2=$PWD/mozcdic-ut-edict2.txt
 DESTDIR=%{buildroot} ./install.sh %{_prefix}
 DESTDIR=%{buildroot} cmake --install fcitx5-build
 cp -a llama/bin/lib*.so* %{buildroot}%{_libexecdir}/mushin/
@@ -143,13 +149,14 @@ cp mozc/src/data/dictionary_oss/README.txt LICENSE.mozc-dictionary
 cp meltype/THIRD-PARTY-NOTICES.md LICENSE.meltype-notices
 # 出典とライセンスは、辞書のファイルごとに先頭のコメントにある
 (cd meltype/dictionaries/words && awk 'FNR == 1 { header = 1; print "== " FILENAME } !/^#/ { header = 0 } header' *.txt) > LICENSE.meltype-dictionary
+cp packaging/LICENSE.edict2 .
 cp shaderc/LICENSE LICENSE.shaderc
 cp shaderc/third_party/glslang/LICENSE.txt LICENSE.glslang
 cp shaderc/third_party/spirv-tools/LICENSE LICENSE.spirv-tools
 cp shaderc/third_party/spirv-headers/LICENSE LICENSE.spirv-headers
 
 %files core
-%license LICENSE LICENSE.llama.cpp LICENSE.mozc LICENSE.mozc-dictionary LICENSE.meltype-notices LICENSE.meltype-dictionary LICENSE.shaderc LICENSE.glslang LICENSE.spirv-tools LICENSE.spirv-headers
+%license LICENSE LICENSE.llama.cpp LICENSE.mozc LICENSE.mozc-dictionary LICENSE.meltype-notices LICENSE.meltype-dictionary LICENSE.edict2 LICENSE.shaderc LICENSE.glslang LICENSE.spirv-tools LICENSE.spirv-headers
 %doc README.md
 %{_libexecdir}/mushin
 %exclude %{_libexecdir}/mushin/ibus-engine-mushin

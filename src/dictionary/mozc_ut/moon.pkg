@@ -1,0 +1,5 @@
+import {
+  "aster-void/mushin/dictionary",
+}
+
+supported_targets = "+native"

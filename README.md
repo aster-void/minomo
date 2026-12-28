@@ -1,7 +1,7 @@
 # mushin (無心)
 
 IBus・fcitx5 用のミニマルな日本語入力です。
-[Mozc](https://github.com/google/mozc) と [Meltype](https://github.com/meltype/Meltype) の辞書・英単語の一覧で変換の候補を作り、[zenz](https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf) で選びます (`githubdepushsuru` → GitHub で push する)。
+[Mozc](https://github.com/google/mozc)・[Meltype](https://github.com/meltype/Meltype)・[EDICT2](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project) の辞書と英単語の一覧で変換の候補を作り、[zenz](https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf) で選びます (`githubdepushsuru` → GitHub で push する)。
 学習・ユーザー辞書・設定はありません。
 
 | 状態 | キー | 動作 |
@@ -99,7 +99,7 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/mushin ─┬─ server ─�
 - `engines`: 環境変数 `MUSHIN_ENGINE` で、使うエンジンの実装を選びます。
 - `engine_lattice`: エンジンの実装 (既定)。打鍵の各位置から始まる日本語の語と英単語をつなぎ、コストの低い 8 文を zenz に採点させます。
 - `engine_zenz`: エンジンの実装。読みを zenz に渡し、生成した文字列をそのまま変換結果にします。英単語は区別しません。
-- `dictionary`: 辞書のファイルの作成 (`cmd/build_dictionary`) と読み込み。取得元の書式は `dictionary/mozc` と `dictionary/meltype` が読みます。
+- `dictionary`: 辞書のファイルの作成 (`cmd/build_dictionary`) と読み込み。取得元の書式は `dictionary/mozc`・`dictionary/meltype`・`dictionary/mozc_ut` が読みます。
 - `zenz`: libllama で zenz を呼び出し、文の採点と、読みからの変換結果の生成をします。
 - `romaji`: ローマ字をかなとして解釈します。
 - `fcitx5`: PROTOCOL.md のクライアントになる、fcitx5 のアドオン。
@@ -116,4 +116,5 @@ mushin は GPL-3.0-or-later です。rpm には次のものを同梱します。
 - [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT)
 - [Mozc](https://github.com/google/mozc) の辞書 (BSD-3-Clause。IPAdic と沖縄辞書を含む)
 - [Meltype](https://github.com/meltype/Meltype) の辞書 (GPL-3.0-or-later・CC BY-SA 4.0 ほか。ファイルごとの出典とライセンスは、rpm の `LICENSE.meltype-dictionary` にある)
+- [EDICT2](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project) を Mozc の辞書の形にした [mozcdic-ut-edict2](https://github.com/utuhiro78/mozcdic-ut-edict2) (Electronic Dictionary Research and Development Group、CC BY-SA 4.0)
 - [shaderc](https://github.com/google/shaderc) (Apache-2.0) と、その依存の [glslang](https://github.com/KhronosGroup/glslang) (BSD-3-Clause ほか)・[SPIRV-Tools](https://github.com/KhronosGroup/SPIRV-Tools) (Apache-2.0)・[SPIRV-Headers](https://github.com/KhronosGroup/SPIRV-Headers) (MIT)
