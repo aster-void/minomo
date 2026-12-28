@@ -1,5 +1,4 @@
 import {
-  "aster-void/mushin/engine",
   "moonbitlang/core/encoding/utf8",
 }
 

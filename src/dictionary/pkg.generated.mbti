@@ -1,0 +1,55 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/mushin/dictionary"
+
+// Values
+pub let boundary : PartOfSpeech
+
+pub fn build(Sources) -> Bytes raise
+
+pub fn read_file(String) -> Bytes raise
+
+pub fn write_file(String, Bytes) -> Unit raise
+
+// Errors
+
+// Types and methods
+type Dictionary
+pub fn Dictionary::advance(Self, Prefix, Char) -> Prefix?
+pub fn Dictionary::connection(Self, PartOfSpeech, PartOfSpeech) -> Int32
+pub fn Dictionary::english(Self) -> Prefix?
+pub fn Dictionary::japanese(Self) -> Prefix
+pub fn Dictionary::load(String) -> Self raise
+pub fn Dictionary::parse(Bytes) -> Self raise
+pub fn Dictionary::tokens(Self, Prefix) -> Array[Token]
+pub fn Dictionary::unlisted(Self) -> Unlisted
+
+#derive(Eq, Hash)
+pub(all) struct PartOfSpeech(Int32)
+
+type Prefix
+
+pub(all) struct Sources {
+  words : Array[String]
+  connections : String
+  parts : String
+  english : String
+  excluded : String
+}
+
+pub(all) struct Token {
+  left : PartOfSpeech
+  right : PartOfSpeech
+  cost : Int32
+  surface : String
+}
+
+pub(all) struct Unlisted {
+  noun : PartOfSpeech
+  number : PartOfSpeech
+  letter : PartOfSpeech
+  symbol : PartOfSpeech
+}
+
+// Type aliases
+
+// Traits

@@ -1,0 +1,11 @@
+import {
+  "aster-void/mushin/preprocess",
+  "moonbitlang/core/encoding/utf8",
+  "moonbitlang/core/string",
+}
+
+supported_targets = "+native"
+
+options(
+  "native-stub": [ "file.c" ],
+)

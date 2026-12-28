@@ -1,5 +1,5 @@
 import {
-  "aster-void/mushin/engine_zenz",
+  "aster-void/mushin/engine_lattice",
   "aster-void/mushin/server",
   "moonbitlang/core/env",
 }

@@ -34,7 +34,10 @@ async fn main {
     }
     (left, raw) => client.type_line(left, raw)
   } else {
-    let engine = @engine_zenz.Zenz::load(env("MUSHIN_MODEL"))
+    let engine = @engine_lattice.Lattice::load(
+      dictionary=env("MUSHIN_DICTIONARY"),
+      model=env("MUSHIN_MODEL"),
+    )
     (left, raw) => convert(engine, left, raw)
   }
   let mut failed = false
