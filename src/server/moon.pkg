@@ -1,6 +1,7 @@
 import {
   "aster-void/mushin/core",
   "aster-void/mushin/engine",
+  "aster-void/mushin/middleware",
   "conglinyizhi/moondbus/src" @dbus,
   "moonbitlang/core/cmp",
 }

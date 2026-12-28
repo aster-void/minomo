@@ -1,12 +1,21 @@
 ///|
-/// UI とエンジンの実装を選ぶ唯一の場所。
+/// UI・エンジン・middleware の実装を選ぶ唯一の場所。
 fn main {
   try {
     let engine = @engine_zenz.Zenz::load(env("MUSHIN_MODEL"))
+    let middlewares : Array[&@middleware.Middleware] = [
+      @ime_switch.ImeSwitch::new(),
+    ]
     match @env.args() {
       [_] =>
-        @server.run(engine, Session, address=env("DBUS_SESSION_BUS_ADDRESS"))
-      [_, "--ibus"] => @server.run(engine, IBus, address=env("IBUS_ADDRESS"))
+        @server.run(
+          engine,
+          middlewares,
+          Session,
+          address=env("DBUS_SESSION_BUS_ADDRESS"),
+        )
+      [_, "--ibus"] =>
+        @server.run(engine, middlewares, IBus, address=env("IBUS_ADDRESS"))
       _ => fail("usage: mushin [--ibus]")
     }
   } catch {

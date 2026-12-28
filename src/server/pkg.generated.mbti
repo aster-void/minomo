@@ -3,6 +3,7 @@ package "aster-void/mushin/server"
 
 import {
   "aster-void/mushin/engine",
+  "aster-void/mushin/middleware",
   "conglinyizhi/moondbus/src",
   "moonbitlang/core/debug",
 }
@@ -10,7 +11,7 @@ import {
 // Values
 pub fn read_text(@src.Decoder) -> String raise @src.DecodeError
 
-pub fn run(&@engine.Engine, Bus, address~ : String) -> Unit raise ServerError
+pub fn run(&@engine.Engine, Array[&@middleware.Middleware], Bus, address~ : String) -> Unit raise ServerError
 
 pub fn write_text(@src.Encoder, String, underline? : Int32) -> Unit
 

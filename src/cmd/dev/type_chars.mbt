@@ -10,6 +10,8 @@ let special_keys : Array[(String, Int32, Int32)] = [
   ("<BS>", 0xFF08, 0),
   ("<Esc>", 0xFF1B, 0),
   ("<Left>", 0xFF51, 0),
+  ("<Henkan>", 0xFF23, 0),
+  ("<Muhenkan>", 0xFF22, 0),
   ("<C-a>", 'a'.to_int(), 1 << 2),
 ]
 

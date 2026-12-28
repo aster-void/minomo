@@ -1,0 +1,6 @@
+import {
+  "aster-void/mushin/core",
+  "aster-void/mushin/middleware",
+}
+
+supported_targets = "+native"

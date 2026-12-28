@@ -46,6 +46,7 @@ priv struct Context {
 priv struct Server {
   conn : @dbus.Connection
   engine : &@engine.Engine
+  middlewares : Array[&@middleware.Middleware]
   bus : Bus
   contexts : Map[String, Context]
   mut created : Int32
@@ -58,6 +59,7 @@ priv struct Server {
 /// 接続が切れるまで、PROTOCOL.md のプロトコルで要求を処理する。
 pub fn run(
   engine : &@engine.Engine,
+  middlewares : Array[&@middleware.Middleware],
   bus : Bus,
   address~ : String,
 ) -> Unit raise ServerError {
@@ -69,6 +71,7 @@ pub fn run(
   let server = {
     conn,
     engine,
+    middlewares,
     bus,
     contexts: Map([]),
     created: 0,
@@ -233,7 +236,7 @@ fn Server::dispatch(
     (".Engine", "ProcessKeyEvent") => {
       let keyval = args.u32()
       ignore(args.u32()) // keycode
-      let handled = self.press(context, read_key(keyval, args.u32()))
+      let handled = self.press(context, keyval, args.u32())
       Value("b", e => e.bool(handled))
     }
     (".Engine", "SetSurroundingText") => {
@@ -291,10 +294,20 @@ fn Server::dispatch(
 fn Server::press(
   self : Server,
   context : Context,
-  key : @core.Key?,
+  keyval : Int32,
+  modifiers : Int32,
 ) -> Bool raise ServerError {
-  guard key is Some(key) && !context.secret else { return false }
-  let step = @core.handle(context.state, self.engine, context.left, key)
+  guard read_key(keyval, modifiers) is Some(key) && !context.secret else {
+    return false
+  }
+  let core : (@middleware.KeyEvent) -> @core.Step = event => {
+    @core.handle(context.state, self.engine, context.left, event.key)
+  }
+  // 先頭の要素を最も外側にする
+  let handler = self.middlewares.rev_fold(init=core, (next, middleware) => {
+    event => middleware.on_key(event, next~)
+  })
+  let step = handler({ keyval, modifiers, key, })
   if step.commit is Some(text) {
     self.emit(context, "CommitText", "v", e => write_text(e, text))
   }

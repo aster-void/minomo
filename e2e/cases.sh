@@ -93,6 +93,13 @@ switch_input_method() {
   type_text abc
   use mushin
 }
+ime_switch() {
+  type_text korehapendesu
+  key Muhenkan
+  type_text abc
+  key Henkan
+  type_text korehapendesu
+}
 move_focus() {
   type_text kyouha
   settle
@@ -111,6 +118,7 @@ case_ "ライブ変換" entry "これはペンです" live
 case_ "左文脈" entry "川にかかる橋" left_context
 case_ "変換後のキーをアプリに渡す順序" entry "今日あは" pass_key
 case_ "入力メソッドを切り替えると確定する" entry "これはペンですabc" switch_input_method
+case_ "無変換で確定して直接入力にし、変換で戻す" entry "これはペンですabcこれはペンです" ime_switch
 if [ "$DISPLAY_SERVER" = x11 ]; then
   # Wayland では、フォーカスが外れた後の確定を sway が受け取らず、未確定文字列が消える (fcitx5-anthy も同じ)
   case_ "フォーカスが外れると確定する" entry "今日はこれはペンです" move_focus
