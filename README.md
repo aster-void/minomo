@@ -55,7 +55,7 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/mushin ─┬─ server ─�
 
 - `engine`: 変換エンジンの trait。エンジンは `preprocess` を通した打鍵を受け取り、ローマ字の解釈や日英分割も担当します。
 - `core`: 入力の状態マシン。UI とエンジンの実装を知りません。
-- `preprocess`: `->` を `→` にするなど、打鍵をエンジンに渡す前の置き換えです。
+- `preprocess`: `->` を `→`、`.` を `。` にするなど、記号の置き換えです。結果をエンジンに渡します。
 - `server`: UI の実装。[PROTOCOL.md](PROTOCOL.md) の D-Bus プロトコルで、キーを受け取って表示と確定を送ります。
 - `engine_zenz`: エンジンの実装。
 - `fcitx5`: PROTOCOL.md のクライアントになる、fcitx5 のアドオン。
