@@ -1,0 +1,11 @@
+ARG FEDORA
+FROM registry.fedoraproject.org/fedora:${FEDORA}
+RUN dnf install -y --setopt=install_weak_deps=False \
+      dbus-daemon google-noto-sans-cjk-fonts zenity \
+      fcitx5-gtk4 ibus-gtk4 \
+      xorg-x11-server-Xvfb openbox xdotool xterm ImageMagick \
+      sway wtype grim libcap
+# コンテナには cap_sys_nice が無いので、capability つきの実行ファイルは起動できない
+RUN setcap -r /usr/bin/sway
+COPY dist/x86_64/*.rpm /rpm/
+RUN dnf install -y --setopt=install_weak_deps=False /rpm/*.rpm

@@ -8,7 +8,7 @@ cd "$(dirname "$0")/.."
 name="mushin-$(sed -n 's/^version = "\(.*\)"$/\1/p' moon.mod)"
 rm -rf dist
 mkdir dist
-git ls-files -z --recurse-submodules |
+git ls-files -z --recurse-submodules -- ':!e2e' |
   tar --create --gzip --null --files-from=- --transform="s|^|$name/|" --file="dist/$name.tar.gz"
 
 podman build --file packaging/Containerfile --build-arg FEDORA="${1:-44}" --output dist .
