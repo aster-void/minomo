@@ -1,0 +1,21 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/mushin/plugins/english_sentence"
+
+import {
+  "aster-void/mushin/core",
+  "aster-void/mushin/engine",
+  "aster-void/mushin/plugins",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub(all) struct EnglishSentence {
+}
+pub impl @plugins.Plugin for EnglishSentence
+
+// Type aliases
+
+// Traits

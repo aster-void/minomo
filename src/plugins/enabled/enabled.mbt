@@ -22,6 +22,7 @@ pub fn plugins() -> Array[&@plugins.Plugin] {
       ("F10", @transliterate.as_typed),
     ]),
     ime_switch,
+    @english_sentence.EnglishSentence::{ },
     // Punctuation は `/=` の `/` なども置き換えるので、Ligature を先に適用する
     @symbols.Ligature::{ },
     @symbols.Punctuation::{ },

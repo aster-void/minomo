@@ -29,6 +29,9 @@ cases=(
   'korehapendesu<F9>' 'これはぺんです'
   '<F7>a' '<F7>あ'
   './srcwohiraku' './src を開く'
+  'I<S-Space>have a pen.' 'I have a pen.'                 # 空白を含む打鍵は変換しない
+  'make<S-Space>it<BS><BS><BS>' '負け'
+  'googlewotukau <S-Space>it works' 'Google を使う it works'
   'puzzledesu' 'puzzle です'                              # 英単語の中の zl を → にしない
 )
 # 候補窓は IBus だけが表示する

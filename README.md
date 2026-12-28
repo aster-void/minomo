@@ -8,6 +8,7 @@ IBus・fcitx5 用のミニマルな日本語入力です。
 |---|---|---|
 | 入力中 | 文字 | ライブ変換 |
 | 入力中 | Space | 変換 (続けて押すと、ほかの候補・ひらがな・打鍵のままの順に切り替わる)。IBus では候補の一覧を表示する |
+| 入力中 | Shift+Space | 空白を入力し、確定するまでの打鍵を変換しない (`I have a pen.`)。2 つ目からの空白は Space で入力する |
 | 入力中 | Enter | 表示している変換結果を確定 |
 | 入力中 | Backspace | かな 1 つ・英字 1 文字を削除 (`きょう` → `きょ` → 空、`google` → `googl`) |
 | 入力中・変換中 | F6 / F7 / F8 / F9 / F10 | かな / カタカナ / 半角カタカナ / 英単語を残したかな (`puzzledesu` → `puzzle です`) / ローマ字に置き換える (Enter で確定) |
@@ -97,8 +98,9 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/mushin ─┬─ server ─�
 
 - `engine`: 変換エンジンの trait。エンジンは、プラグインが加工した打鍵を受け取り、ローマ字の解釈や日英分割も担当します。
 - `core`: 入力の状態マシン。UI とエンジンの実装を知りません。
-- `plugins`: プラグインの trait。打鍵の加工 (`preprocess`)・キー処理 (`on_key`)・変換結果の加工 (`postprocess`) のうち、必要なものを実装します。
+- `plugins`: プラグインの trait。打鍵の加工 (`preprocess`)・変換しない打鍵の判定 (`is_literal`)・キー処理 (`on_key`)・変換結果の加工 (`postprocess`) のうち、必要なものを実装します。
   - `plugins/enabled`: 有効にするプラグインと、キーの割り当て。使わないプラグインは、ここから外してビルドします。
+  - `plugins/english_sentence`: 空白を含む打鍵を英語の文とみなし、変換せずに確定します。
   - `plugins/ime_switch`: 直接入力と切り替えます。切り替える動作は、`plugins/key_bindings` でキーに割り当てます。
   - `plugins/key_bindings`: `plugins/enabled` で指定したキーに、動作を割り当てます (`("C-h", delete_before_cursor)`)。動作は、プラグインの `on_key` と同じ形の関数で、どのパッケージからでも追加できます。
   - `plugins/transliterate`: かな・カタカナなどに置き換える動作。

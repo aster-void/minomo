@@ -3,6 +3,8 @@
 pub(open) trait Plugin {
   /// 打鍵を、エンジンに渡す記号列に加工する。配列の先頭のプラグインから適用する。
   fn preprocess(Self, symbols : String) -> String = _
+  /// 打鍵を加工も変換もせずに表示・確定するか。どれか 1 つのプラグインが true を返せばよい。
+  fn is_literal(Self, symbols : String) -> Bool = _
   /// `core.handle` を包む。配列の先頭のプラグインが最も外側になる。修飾キー単独のキーとパスワード欄のキーは届かない。
   /// `next` は内側の層を呼ぶ。状態を進めずに `Step` を返すだけなので、2 回呼ぶと前の `Step` の確定が失われる。
   /// 失敗したら、状態を変えずにエラーを表示する。
@@ -18,6 +20,12 @@ pub(open) trait Plugin {
 ///|
 impl Plugin with fn preprocess(_, symbols) {
   symbols
+}
+
+///|
+impl Plugin with fn is_literal(_, symbols) {
+  ignore(symbols)
+  false
 }
 
 ///|

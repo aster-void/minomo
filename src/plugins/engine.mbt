@@ -53,12 +53,24 @@ fn Plugged::postprocess(self : Plugged, left : String, text : String) -> String 
 }
 
 ///|
+fn Plugged::is_literal(self : Plugged, input : @engine.Input) -> Bool {
+  self.plugins.any(plugin => plugin.is_literal(input.symbols))
+}
+
+///|
 impl @engine.Engine for Plugged with fn reading(self, input) {
+  if self.is_literal(input) {
+    return input.symbols
+  }
   self.postprocess(input.left, self.engine.reading(self.preprocess(input)))
 }
 
 ///|
 impl @engine.Engine for Plugged with fn live(self, input) {
+  if self.is_literal(input) {
+    let length = input.symbols.char_length()
+    return { text: input.symbols, ends: Array::makei(length, i => i + 1), }
+  }
   let symbols = preprocess(self.plugins, input.symbols)
   let { text, ends, } = self.engine.live({ ..input, symbols, })
   {
@@ -69,6 +81,9 @@ impl @engine.Engine for Plugged with fn live(self, input) {
 
 ///|
 impl @engine.Engine for Plugged with fn convert(self, input) {
+  if self.is_literal(input) {
+    return { first: input.symbols, rest: [], }
+  }
   let { first, rest, } = self.engine.convert(self.preprocess(input))
   {
     first: self.postprocess(input.left, first),
@@ -78,5 +93,8 @@ impl @engine.Engine for Plugged with fn convert(self, input) {
 
 ///|
 impl @engine.Engine for Plugged with fn accepted(self, input, output) {
+  if self.is_literal(input) {
+    return
+  }
   self.engine.accepted(self.preprocess(input), output)
 }
