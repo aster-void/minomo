@@ -13,8 +13,9 @@ mkdir dist/e2e
 status=0
 for target in "fcitx5 x11" "fcitx5 wayland" "ibus x11"; do
   echo "== $target"
+  # label=disable: SELinux が、マウントしたディレクトリの読み書きを拒否する
   # shellcheck disable=SC2086
-  podman run --rm --network=none --volume "$PWD/e2e:/e2e:ro" --volume "$PWD/dist/e2e:/out" \
+  podman run --rm --network=none --security-opt label=disable --volume "$PWD/e2e:/e2e:ro" --volume "$PWD/dist/e2e:/out" \
     "$image" /e2e/session.sh $target || status=1
 done
 exit "$status"

@@ -59,6 +59,8 @@ EOS
     IBUS_ADDRESS=$(ibus address)
     export IBUS_ADDRESS'
 fi
+# 省略時に nix の dbus が読む /etc/dbus-1/session.conf は、NixOS 以外では空のことがある
+dbus_conf=$(dirname "$(dirname "$(command -v dbus-run-session)")")/share/dbus-1/session.conf
 # dbus-daemon のログだけを捨てる
-dbus-run-session -- bash -c "set -e; exec 2>&3; $start"'
+dbus-run-session --config-file="$dbus_conf" -- bash -c "set -e; exec 2>&3; $start"'
   "$@"' _ "$bin/dev/dev.exe" "$@" 3>&2 2>/dev/null
