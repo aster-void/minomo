@@ -5,6 +5,11 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
+if git submodule status --recursive | grep '^-' >&2; then
+  echo 'サブモジュールが初期化されていません: git submodule update --init --recursive' >&2
+  exit 1
+fi
+
 name="mushin-$(sed -n 's/^version = "\(.*\)"$/\1/p' moon.mod)"
 rm -rf dist
 mkdir dist
