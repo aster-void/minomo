@@ -23,7 +23,8 @@ const COST_WEIGHT : Double = 0.6 / 500
 
 ///|
 /// 英単語 1 語への加点。zenz は、英字で書いた語の確率を低く見積もる。
-const ENGLISH_BONUS : Double = 4
+/// 2.5〜4 では正解が変わらない。下げると `radio` がラヂオに、上げるとペンが `pen` になる。計算誤差で順位が変わらないように、両端から離す。
+const ENGLISH_BONUS : Double = 3
 
 ///|
 /// 変換結果を良い順に返す。
