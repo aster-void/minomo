@@ -19,11 +19,15 @@ enum {
 // 1 回に採点できる文の数
 #define MAX_TEXTS 8
 
-// 文の集まりを、共通の書き出しをまとめた木にしたときの節
-struct node {
-  int32_t parent; // 根は -1
-  llama_token token;
-  int32_t index; // バッチの中の位置
+// KV キャッシュの系列。採点は前回の系列から次の系列へ書き出しを引き継ぐので、2 回分を持つ
+#define MAX_SEQS (2 * MAX_TEXTS)
+
+struct seq {
+  // KV キャッシュに入っているトークン列
+  llama_token *tokens;
+  int32_t n;
+  // それぞれのトークンの、直前までに続く対数確率。計算していなければ NaN
+  double *scores;
 };
 
 struct zenz {
@@ -32,13 +36,14 @@ struct zenz {
   const struct llama_vocab *vocab;
   struct llama_batch_ext *batch;
   int32_t n_ctx;
-  // KV キャッシュの全系列の先頭にあるトークン列。採点なら、前回のすべての文に共通した書き出し
-  llama_token *cached;
-  int32_t n_cached;
-  // cached のうちプロンプトの長さ。残りは、直前に生成した変換結果
+  struct seq seqs[MAX_SEQS];
+  // 前回の採点に使った系列の先頭。0 か MAX_TEXTS。生成は、この系列だけを使う
+  int32_t first;
+  // 直前に生成したときの、プロンプトの長さ。系列の残りは変換結果
   int32_t n_prompt;
   llama_token *tokens[MAX_TEXTS];
-  struct node *nodes;
+  // 文ごとの、バッチの中の位置
+  int32_t *indices[MAX_TEXTS];
 };
 
 static void log_errors(enum ggml_log_level level, const char *text, void *data) {
@@ -72,7 +77,7 @@ struct zenz *mushin_zenz_load(const uint8_t *path) {
   // 増やすほど CPU 時間の合計が増える。1 → 2 → 4 で、推論時間は 1 → 0.6 → 0.4 倍、CPU 時間は 1 → 1.2 → 1.6 倍 (Ryzen 7 7735HS で実測)
   cparams.n_threads = 2;
   cparams.n_threads_batch = 2;
-  cparams.n_seq_max = MAX_TEXTS;
+  cparams.n_seq_max = MAX_SEQS;
   // 候補に共通するトークンの KV を共有する
   cparams.kv_unified = true;
   struct llama_context *ctx = llama_init_from_model(model, cparams);
@@ -88,12 +93,17 @@ struct zenz *mushin_zenz_load(const uint8_t *path) {
   z->vocab = llama_model_get_vocab(model);
   z->batch = llama_batch_ext_init(ctx);
   z->n_ctx = llama_n_ctx(ctx);
-  z->cached = malloc(z->n_ctx * sizeof *z->cached);
-  z->nodes = malloc(z->n_ctx * sizeof *z->nodes);
-  for (int i = 0; i < MAX_TEXTS; i++) z->tokens[i] = malloc(z->n_ctx * sizeof **z->tokens);
-  if (!z->batch || !z->cached || !z->nodes) abort();
-  for (int i = 0; i < MAX_TEXTS; i++)
-    if (!z->tokens[i]) abort();
+  if (!z->batch) abort();
+  for (int i = 0; i < MAX_TEXTS; i++) {
+    z->tokens[i] = malloc(z->n_ctx * sizeof **z->tokens);
+    z->indices[i] = malloc(z->n_ctx * sizeof **z->indices);
+    if (!z->tokens[i] || !z->indices[i]) abort();
+  }
+  for (int s = 0; s < MAX_SEQS; s++) {
+    z->seqs[s].tokens = malloc(z->n_ctx * sizeof *z->seqs[s].tokens);
+    z->seqs[s].scores = malloc(z->n_ctx * sizeof *z->seqs[s].scores);
+    if (!z->seqs[s].tokens || !z->seqs[s].scores) abort();
+  }
   return z;
 }
 
@@ -108,24 +118,20 @@ static int32_t tokenize(struct zenz *z, const char *text, llama_token *tokens, i
 
 static void clear_cache(struct zenz *z) {
   llama_memory_clear(llama_get_memory(z->ctx), true);
-  z->n_cached = 0;
+  for (int s = 0; s < MAX_SEQS; s++) z->seqs[s].n = 0;
   z->n_prompt = 0;
 }
 
-// n_cached より後ろには、採点した文の、共通でない部分が残っていることがある
-static bool truncate_cache(struct zenz *z, int32_t n) {
-  if (!llama_memory_seq_rm(llama_get_memory(z->ctx), -1, n, -1)) return false;
-  z->n_cached = n;
+static bool truncate_seq(struct zenz *z, int32_t s, int32_t n) {
+  if (!llama_memory_seq_rm(llama_get_memory(z->ctx), s, n, -1)) return false;
+  z->seqs[s].n = n;
   return true;
 }
 
-// KV キャッシュから tokens[0] の先頭 n 個と一致しない部分を除き、残した数を返す。
-// 続きの logits を得るため、最後のトークンは必ず計算し直す
-static int32_t reuse_cache(struct zenz *z, int32_t n) {
-  int32_t kept = 0;
-  while (kept < n - 1 && kept < z->n_cached && z->cached[kept] == z->tokens[0][kept]) kept++;
-  if (!truncate_cache(z, kept)) clear_cache(z);
-  return z->n_cached;
+static int32_t common_length(const llama_token *a, int32_t n_a, const llama_token *b, int32_t n_b) {
+  int32_t n = 0;
+  while (n < n_a && n < n_b && a[n] == b[n]) n++;
+  return n;
 }
 
 static double log_probability(struct zenz *z, int32_t index, llama_token token) {
@@ -158,79 +164,124 @@ int32_t mushin_zenz_score(struct zenz *z, const uint8_t *prompt, const uint8_t *
     text += strlen(text) + 1;
   }
 
-  int32_t common = lengths[0];
-  for (int i = 1; i < count; i++) {
-    int32_t same = 0;
-    while (same < common && same < lengths[i] && z->tokens[i][same] == z->tokens[0][same]) same++;
-    common = same;
+  // 書き出しが同じ文は、分かれる所まで 1 つのトークンを共有する
+  int32_t shared[MAX_TEXTS][MAX_TEXTS];
+  int32_t longest = 0;
+  int32_t n_cells = 0;
+  for (int i = 0; i < count; i++) {
+    int32_t most = 0;
+    for (int j = 0; j < i; j++) {
+      shared[i][j] = common_length(z->tokens[i], lengths[i], z->tokens[j], lengths[j]);
+      if (shared[i][j] > most) most = shared[i][j];
+    }
+    if (lengths[i] > longest) longest = lengths[i];
+    n_cells += lengths[i] - most;
   }
-  int32_t kept = reuse_cache(z, common);
+  if (n_cells > z->n_ctx) return ERR_CONTEXT_FULL;
+
+  // 打鍵ごとの候補は、前回のいずれかの候補と書き出しの大部分が一致する。最も長く一致する系列から
+  // KV と対数確率を引き継ぎ、残りだけを計算する
+  llama_memory_t memory = llama_get_memory(z->ctx);
+  int32_t previous = z->first;
+  z->first = MAX_TEXTS - previous;
+  z->n_prompt = 0;
+  int32_t kept[MAX_TEXTS];
+  for (int i = 0; i < count; i++) {
+    int32_t source = previous;
+    int32_t same = 0;
+    for (int s = previous; s < previous + MAX_TEXTS; s++) {
+      struct seq *seq = &z->seqs[s];
+      int32_t n = common_length(z->tokens[i], lengths[i], seq->tokens, seq->n);
+      // 前回はプロンプトだった部分には、対数確率が無い
+      for (int32_t p = n_prompt; p < n; p++)
+        if (isnan(seq->scores[p])) n = p;
+      if (n > same) {
+        source = s;
+        same = n;
+      }
+    }
+    struct seq *seq = &z->seqs[z->first + i];
+    memcpy(seq->tokens, z->tokens[i], lengths[i] * sizeof *seq->tokens);
+    memcpy(seq->scores, z->seqs[source].scores, same * sizeof *seq->scores);
+    for (int32_t p = same; p < lengths[i]; p++) seq->scores[p] = NAN;
+    seq->n = lengths[i];
+    // 続きの logits を得るため、引き継ぐ最後のトークンは計算し直す
+    kept[i] = same == lengths[i] || same == 0 ? same : same - 1;
+    if (kept[i] > 0) llama_memory_seq_cp(memory, source, z->first + i, 0, kept[i]);
+  }
+  for (int s = previous; s < previous + MAX_TEXTS; s++) {
+    llama_memory_seq_rm(memory, s, -1, -1);
+    z->seqs[s].n = 0;
+  }
 
   llama_batch_ext_clear(z->batch);
-  int32_t n_nodes = 0;
-  int32_t path[MAX_TEXTS]; // 文ごとの、いま居る節
-  for (int i = 0; i < count; i++) path[i] = -1;
-  for (llama_pos pos = kept;; pos++) {
-    bool more = false;
-    int32_t level = n_nodes; // この位置で足した最初の節
+  bool batched = false;
+  for (llama_pos pos = 0; pos < longest; pos++) {
     for (int i = 0; i < count; i++) {
-      if (pos >= lengths[i]) continue;
-      more = true;
-      llama_token token = z->tokens[i][pos];
-      int32_t found = -1;
-      for (int32_t j = level; j < n_nodes; j++)
-        if (z->nodes[j].parent == path[i] && z->nodes[j].token == token) found = j;
-      if (found < 0) {
-        if (kept + n_nodes >= z->n_ctx) return ERR_CONTEXT_FULL;
-        found = n_nodes++;
-        int32_t index = llama_batch_ext_add_token(z->batch, i, token);
-        if (index < 0 || !llama_batch_ext_set_pos(z->batch, index, &pos)) return ERR_INFERENCE;
-        z->nodes[found] = (struct node){.parent = path[i], .token = token, .index = index};
-        // 共通部分は次回も使うので、今回使わない系列にも入れる
-        if (pos < common)
-          for (int s = count; s < MAX_TEXTS; s++)
-            if (!llama_batch_ext_add_seq(z->batch, index, s)) return ERR_INFERENCE;
-      } else if (!llama_batch_ext_add_seq(z->batch, z->nodes[found].index, i)) {
+      if (pos < kept[i] || pos >= lengths[i]) continue;
+      int32_t index = -1;
+      for (int j = 0; j < i && index < 0; j++)
+        if (shared[i][j] > pos && kept[j] == kept[i]) index = z->indices[j][pos];
+      bool ok = true;
+      if (index < 0) {
+        index = llama_batch_ext_add_token(z->batch, z->first + i, z->tokens[i][pos]);
+        ok = index >= 0 && llama_batch_ext_set_pos(z->batch, index, &pos);
+        batched = true;
+      } else {
+        ok = llama_batch_ext_add_seq(z->batch, index, z->first + i);
+      }
+      if (ok && pos >= n_prompt - 1 && pos < lengths[i] - 1)
+        ok = llama_batch_ext_set_output_logits(z->batch, index, true);
+      if (!ok) {
+        clear_cache(z);
         return ERR_INFERENCE;
       }
-      if (pos >= common - 1 && pos < lengths[i] - 1 &&
-          !llama_batch_ext_set_output_logits(z->batch, z->nodes[found].index, true))
-        return ERR_INFERENCE;
-      path[i] = found;
+      z->indices[i][pos] = index;
     }
-    if (!more) break;
   }
-  if (llama_process(z->ctx, LLAMA_PROCESS_TYPE_DECODE, z->batch) != 0) {
-    clear_cache(z);
-    return ERR_INFERENCE;
+  if (batched) {
+    int32_t result = llama_process(z->ctx, LLAMA_PROCESS_TYPE_DECODE, z->batch);
+    if (result != 0) {
+      clear_cache(z);
+      // 1 は、KV キャッシュに空きが無い。引き継いだ系列どうしで、同じトークンが重複していると起きる
+      return result == 1 ? ERR_CONTEXT_FULL : ERR_INFERENCE;
+    }
   }
-  memcpy(z->cached, z->tokens[0], common * sizeof *z->cached);
-  z->n_cached = common;
-  z->n_prompt = common;
 
-  int32_t n_common = common - kept; // 先頭の n_common 個の節が共通部分
-  for (int i = 0; i < count; i++)
-    for (int32_t j = path[i]; j >= n_common; j = z->nodes[j].parent)
-      scores[i] += log_probability(z, z->nodes[z->nodes[j].parent].index, z->nodes[j].token);
+  int32_t common = lengths[0];
+  for (int i = 1; i < count; i++)
+    if (shared[i][0] < common) common = shared[i][0];
+  for (int i = 0; i < count; i++) {
+    struct seq *seq = &z->seqs[z->first + i];
+    for (int32_t p = n_prompt; p < lengths[i]; p++) {
+      if (isnan(seq->scores[p])) {
+        for (int j = 0; j < i; j++)
+          if (shared[i][j] > p) seq->scores[p] = z->seqs[z->first + j].scores[p];
+        if (isnan(seq->scores[p]))
+          seq->scores[p] = log_probability(z, z->indices[i][p - 1], seq->tokens[p]);
+      }
+      if (p >= common) scores[i] += seq->scores[p];
+    }
+  }
   return 0;
 }
 
-// tokens を KV キャッシュの全系列の末尾に足し、最後の n_logits 個のトークンの logits を計算する
+// tokens を系列 z->first の末尾に足し、最後の n_logits 個のトークンの logits を計算する
 static bool feed(struct zenz *z, const llama_token *tokens, int32_t n, int32_t n_logits) {
+  struct seq *seq = &z->seqs[z->first];
   llama_batch_ext_clear(z->batch);
   for (int32_t i = 0; i < n; i++) {
-    int32_t index = llama_batch_ext_add_token(z->batch, 0, tokens[i]);
+    int32_t index = llama_batch_ext_add_token(z->batch, z->first, tokens[i]);
     if (index < 0) return false;
-    for (int s = 1; s < MAX_TEXTS; s++)
-      if (!llama_batch_ext_add_seq(z->batch, index, s)) return false;
-    llama_pos pos = z->n_cached + i;
+    llama_pos pos = seq->n + i;
     if (!llama_batch_ext_set_pos(z->batch, index, &pos)) return false;
     if (i >= n - n_logits && !llama_batch_ext_set_output_logits(z->batch, index, true))
       return false;
   }
   if (llama_process(z->ctx, LLAMA_PROCESS_TYPE_DECODE, z->batch) != 0) return false;
-  memcpy(z->cached + z->n_cached, tokens, n * sizeof *tokens);
-  z->n_cached += n;
+  memcpy(seq->tokens + seq->n, tokens, n * sizeof *tokens);
+  for (int32_t i = 0; i < n; i++) seq->scores[seq->n + i] = NAN;
+  seq->n += n;
   return true;
 }
 
@@ -253,12 +304,15 @@ int32_t mushin_zenz_generate(struct zenz *z, const uint8_t *prompt, uint8_t *out
 
   // 打鍵ごとの変換結果は、前回の変換結果と先頭の大部分が一致する。前回の変換結果をプロンプトに
   // 続けて一括で計算し、貪欲な生成と一致する所まで採用する (speculative decoding)
-  int32_t n_draft = z->n_cached - z->n_prompt;
+  struct seq *seq = &z->seqs[z->first];
+  int32_t n_draft = seq->n - z->n_prompt;
   if (n_draft > z->n_ctx - n) n_draft = z->n_ctx - n;
-  memcpy(z->tokens[0] + n, z->cached + z->n_prompt, n_draft * sizeof *z->cached);
+  memcpy(z->tokens[0] + n, seq->tokens + z->n_prompt, n_draft * sizeof *seq->tokens);
 
-  int32_t batch_start = reuse_cache(z, n);
-  if (!feed(z, z->tokens[0] + batch_start, n + n_draft - batch_start, n_draft + 1)) {
+  // 続きの logits を得るため、プロンプトの最後のトークンは必ず計算し直す
+  int32_t batch_start = common_length(z->tokens[0], n - 1, seq->tokens, seq->n);
+  if (!truncate_seq(z, z->first, batch_start) ||
+      !feed(z, z->tokens[0] + batch_start, n + n_draft - batch_start, n_draft + 1)) {
     clear_cache(z);
     return ERR_INFERENCE;
   }
@@ -278,11 +332,11 @@ int32_t mushin_zenz_generate(struct zenz *z, const uint8_t *prompt, uint8_t *out
       // U+EE08 (変換済みの読みの終わりを示す区切り) を出力し、読みに無い続きを生成し始めることがある
       finished = len > 0 && out[written] == 0xEE;
     }
-    if (!finished && end < z->n_cached && z->cached[end] == token) {
+    if (!finished && end < seq->n && seq->tokens[end] == token) {
       written += len;
       continue;
     }
-    if (!truncate_cache(z, end)) {
+    if (!truncate_seq(z, z->first, end)) {
       clear_cache(z);
       return ERR_INFERENCE;
     }
