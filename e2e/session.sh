@@ -32,7 +32,8 @@ case $DISPLAY_SERVER in
     export DISPLAY=:9 GDK_BACKEND=x11 GTK_IM_MODULE=$im XMODIFIERS=@im=$im
     Xvfb "$DISPLAY" -screen 0 700x300x24 >/tmp/display.log 2>&1 &
     until xdotool getdisplaygeometry >/dev/null 2>&1; do sleep 0.1; done
-    desktop=(openbox --startup)
+    desktop=(openbox --startup "bash /tmp/desktop.sh")
+    stop="openbox --exit"
     ;;
   wayland)
     export WLR_BACKENDS=headless WLR_LIBINPUT_NO_DEVICES=1 WLR_RENDERER=pixman
@@ -43,24 +44,19 @@ xwayland disable
 exec bash /tmp/desktop.sh
 EOS
     desktop=(sway --config /tmp/sway)
+    stop="swaymsg exit"
     ;;
 esac
-# デスクトップの中で実行し、終了コードをファイルで受け取る
+# デスクトップの中で実行し、終わったらデスクトップを終了する
 cat > /tmp/desktop.sh <<EOS
 $start >/tmp/framework.log 2>&1
 /e2e/cases.sh >/tmp/result 2>&1
 echo \$? >/tmp/status
+$stop
 EOS
-if [ "$DISPLAY_SERVER" = x11 ]; then
-  desktop+=("bash /tmp/desktop.sh")
-fi
-dbus-run-session -- "${desktop[@]}" >/tmp/desktop.log 2>&1 &
-for ((i = 0; i < 1200; i++)); do
-  if [ -s /tmp/status ]; then break; fi
-  sleep 0.1
-done
-if [ -e /tmp/result ]; then cat /tmp/result; fi
-if [ "$(cat /tmp/status 2>/dev/null)" != 0 ]; then
-  tail -n 20 /tmp/desktop.log /tmp/framework.log || true
+timeout 120 dbus-run-session -- "${desktop[@]}" >/tmp/desktop.log 2>&1 || true
+cat /tmp/result
+if [ "$(cat /tmp/status)" != 0 ]; then
+  tail -n 20 /tmp/desktop.log /tmp/framework.log
   exit 1
 fi

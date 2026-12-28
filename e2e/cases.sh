@@ -4,13 +4,13 @@ set -euo pipefail
 
 case $DISPLAY_SERVER in
   x11)
-    window() { xdotool search --onlyvisible --name "^$1\$" >/dev/null 2>&1; }
+    focused() { xdotool getactivewindow getwindowname 2>/dev/null; }
     type_text() { xdotool type --delay 30 "$1"; }
     key() { xdotool key "$1"; }
     screenshot() { import -window root "$1"; }
     ;;
   wayland)
-    window() { swaymsg -t get_tree | grep -q "\"name\": \"$1\""; }
+    focused() { swaymsg -t get_tree | jq -r '.. | objects | select(.focused == true).name'; }
     type_text() { wtype -d 30 "$1"; }
     key() { wtype -k "$1"; }
     screenshot() { grim "$1"; }
@@ -18,27 +18,33 @@ case $DISPLAY_SERVER in
 esac
 case $FRAMEWORK in
   fcitx5)
-    on() { fcitx5-remote -s mushin; }
-    off() { fcitx5-remote -s keyboard-us; }
+    select_() { fcitx5-remote -s "$1"; }
+    selected() { fcitx5-remote -n; }
+    direct=keyboard-us
     ;;
   ibus)
     # layout が default のエンジンでは、切り替えに成功しても 1 で終了する
-    on() { ibus engine mushin || [ "$(ibus engine)" = mushin ]; }
-    off() { ibus engine xkb:us::eng; }
+    select_() { ibus engine "$1" || true; }
+    selected() { ibus engine; }
+    direct=xkb:us::eng
     ;;
 esac
 
-wait_window() {
+# until_ <期待値> <コマンド>: コマンドの出力が期待値になるまで待つ
+until_() {
   for ((i = 0; i < 100; i++)); do
-    if window "$1"; then
-      sleep 1 # フォーカスが移るまで
-      return
-    fi
+    if [ "$("$2")" = "$1" ]; then return; fi
     sleep 0.1
   done
-  echo "ウィンドウ $1 が開かない"
+  echo "$2 が $1 にならない"
   exit 1
 }
+use() {
+  select_ "$1"
+  until_ "$1" selected
+}
+# ライブ変換の表示と、アプリのフレームワークへの接続は、外から完了を検出できない
+settle() { sleep 0.5; }
 
 entry() { exec zenity --entry --title="$1" --text=""; }
 terminal() { xterm -title "$1" -e bash -c 'read -r line; echo "$line" >/tmp/line' && cat /tmp/line; }
@@ -49,20 +55,15 @@ failed=0
 case_() {
   "$2" e2e >/tmp/actual 2>/dev/null &
   local app=$! actual
-  wait_window e2e
-  on
-  sleep 0.5
+  until_ e2e focused
+  settle
+  use mushin
   "$4"
-  sleep 1
+  settle
   screenshot "/out/$FRAMEWORK-$DISPLAY_SERVER-$4.png"
   key Return
-  sleep 0.5
   key Return
-  for ((i = 0; i < 30; i++)); do
-    if ! kill -0 "$app" 2>/dev/null; then break; fi
-    sleep 0.1
-  done
-  kill "$app" 2>/dev/null || true
+  timeout 5 tail --pid="$app" -f /dev/null || kill "$app"
   wait "$app" || true
   actual=$(cat /tmp/actual)
   if [ "$actual" = "$3" ]; then
@@ -77,7 +78,7 @@ live() { type_text korehapendesu; }
 left_context() {
   type_text kawanikakaru
   key Return
-  sleep 0.5
+  settle
   type_text hasi
 }
 pass_key() {
@@ -87,23 +88,22 @@ pass_key() {
 }
 switch_input_method() {
   type_text korehapendesu
-  sleep 0.5
-  off
-  sleep 0.5
+  settle
+  use "$direct"
   type_text abc
-  on
+  use mushin
 }
 move_focus() {
   type_text kyouha
-  sleep 0.5
+  settle
   zenity --entry --title=other --text="" >/dev/null 2>&1 &
   local other=$!
-  wait_window other
+  until_ other focused
   kill "$other"
-  sleep 0.5
-  # 確定済みなら、この打鍵の前に「今日は」が残っている
-  on
-  sleep 0.5
+  until_ e2e focused
+  settle
+  use mushin
+  # 「今日は」が確定していれば、その後に続く
   type_text korehapendesu
 }
 
