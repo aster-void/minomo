@@ -22,7 +22,7 @@ cases=(
   'nihongo<S-Esc>abc<Henkan>' '日本語<S-Esc>abc'
   'kana<Zenkaku_Hankaku>abc<Zenkaku_Hankaku>kana' 'かなabcかな'
   'korehapendesu<F7>' 'コレハペンデス'
-  'a <Down><Down><Up>' '亜'                              # あ・亜・有・在・a から選ぶ
+  'a <Down><Down><Up>' '亜'                              # あ・亜・ア・在・有・a から選ぶ
   'a <Up>' 'a'
   'a<Down>' 'あ<Down>'
   'puzzledesu<F9>' 'puzzle です'
@@ -47,8 +47,8 @@ cases=(
 # 候補窓は IBus だけが表示する
 ibus_cases=(
   '- <Candidates>' '[*-|‐ (ハイフン)|– (en dash、二分ダッシュ)|— (em dash、全角ダッシュ)|― (horizontal bar、水平線)|− (マイナス記号)|ー (長音記号)|〜 (波ダッシュ)|⁻ (上付きマイナス)|₋ (下付き文字 subscript minus)]-'
-  'a  <Candidates>' '[あ|*亜|ア|有|在|a]亜'
-  'a <Down><Candidates>' '[あ|*亜|ア|有|在|a]亜'
+  'a  <Candidates>' '[あ|*亜|ア|在|有|a]亜'
+  'a <Down><Candidates>' '[あ|*亜|ア|在|有|a]亜'
   'a <BS><Candidates>' '[]あ'
   'a <FocusOut><Candidates>' 'あ[]'
 )

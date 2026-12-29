@@ -105,8 +105,8 @@ const SAME_AS_LEFT_COST : Int32 = 800
 const SAME_AS_LEFT_KANA : Int32 = 3
 
 ///|
-/// 右品詞ごとに残す変換の数
-const PATHS_PER_PART : Int32 = 8
+/// 右品詞ごとに残す変換の数。文末が `。` の文は最後の右品詞が 1 種類なので、`CANDIDATES` より少ないと、候補の数もこの数までに減る。
+const PATHS_PER_PART : Int32 = CANDIDATES
 
 ///|
 /// 辞書に無い文字のコスト。小文字の英字は、ほとんどがローマ字の打ち間違いか打ちかけなので、ほかの解釈があれば負けるようにする。

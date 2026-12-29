@@ -14,8 +14,14 @@ pub fn Kurione::load(dictionary~ : String, model~ : String) -> Kurione raise {
 }
 
 ///|
-/// zenz に採点させる候補の数。12 に増やしても正解は増えず、応答だけが遅くなる。
-const CANDIDATES : Int32 = 8
+/// zenz に採点させる候補の最大の数。
+/// `COST_GAP` と合わせて 8 → 16 → 24 個で、6303 問の正解は 5043 → 5069 → 5081 問、応答時間は平均 26 → 26 → 31 ms、p95 は 50 → 65 → 82 ms (Ryzen 7 7735HS で実測。8 個は `COST_GAP` なし)
+const CANDIDATES : Int32 = 16
+
+///|
+/// 1 位の候補とのラティスのコストの差がこれを超える候補は、zenz の点で逆転することがほとんど無いので、採点せずに候補の一覧の後ろに置く。
+/// `CANDIDATES` が 24 個のとき、省かなければ選ばれていた候補を省くのは、6270 回の変換のうち 45 回
+const COST_GAP : Int32 = 2500
 
 ///|
 /// `CANDIDATES` とは別に zenz に採点させる、打ち間違いを直した候補の数。`CANDIDATES` との合計は、llama.c の `MAX_TEXTS` まで。
@@ -47,7 +53,12 @@ fn Kurione::rank(
   unfinished~ : Bool,
 ) -> Array[Path] raise @engine.EngineError {
   let symbols = input.symbols.to_array()
-  let typed = self.search.run(symbols, CANDIDATES, left=input.left, unfinished~)
+  let found = self.search.run(symbols, CANDIDATES, left=input.left, unfinished~)
+  // コストの低い順に並んでいる
+  let scored = found
+    .search_by(path => path.cost - found[0].cost > COST_GAP)
+    .unwrap_or(found.length())
+  let typed = found[:scored].to_owned()
   let corrected = self.search.correct(
     typed,
     CORRECTED_CANDIDATES,
@@ -56,7 +67,7 @@ fn Kurione::rank(
   )
   let paths = [..typed, ..corrected]
   if paths.length() <= 1 {
-    return paths
+    return found
   }
   let words = paths.map(path => path.words.to_array())
   // 打ちかけのローマ字は、その前の変換の点を変えるので採点させない
@@ -69,7 +80,7 @@ fn Kurione::rank(
   })
   let scores = self.zenz.score(input.left, texts) catch {
     // zenz の文脈長に収まらない長文は、ラティスの順のまま返す
-    TooLong => return typed
+    TooLong => return found
     error => raise EngineError("zenz: \{error}")
   }
   let ranked = paths.mapi((i, path) => {
@@ -83,7 +94,10 @@ fn Kurione::rank(
     (scores[i] - path.cost.to_double() * COST_WEIGHT + bonus, path)
   })
   ranked.sort_by((a, b) => b.0.compare(a.0))
-  ranked.map(r => r.1)
+  let rest = found[scored:]
+    .iter()
+    .filter(path => !corrected.iter().any(c => c.text == path.text))
+  [..ranked.map(r => r.1), ..rest]
 }
 
 ///|
