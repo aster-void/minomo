@@ -1,6 +1,7 @@
 # LaTeX のコマンドから `\` を除いたもの<TAB>置き換え後。見えない文字は U+XXXX で書く。最長のコマンドを採る。
 # Julia の latex_symbols.jl (MIT、packaging/LICENSE.julia) から、LaTeX に無い綴り・1 文字のコマンド・結合文字と発音記号を除き、足りないコマンドを足した。
 # 置き換えないコマンド (`left` など) は、短いコマンド (`le`) に一致しないように、そのままの綴りに置き換える。`into` は `\in` と「と」。
+# `ni` は改行の `\n` + い段のかな (`\nihongo`) と、Windows のパス (`C:\Users\nihongo`) のために置き換えない (∋ は `\owns`)。
 AA	Å
 aa	å
 accurrent	⏦
@@ -1107,7 +1108,7 @@ ngtr	≯
 ngtrsim	≵
 nHdownarrow	⇟
 nHuparrow	⇞
-ni	∋
+ni	\ni
 niobar	⋾
 nisd	⋺
 nLeftarrow	⇍
@@ -1241,6 +1242,7 @@ otimeslhrim	⨴
 otimesrhrim	⨵
 overbrace	⏞
 overbracket	⎴
+owns	∋
 parallel	∥
 parallelogram	▱
 parallelogramblack	▰
