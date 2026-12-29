@@ -39,7 +39,7 @@ cases=(
   'kyouha\neqha<BS>&ne;' '今日は≠≠'
   'か゛っこうへいく、' '学校へ行く、'                       # OS のかな配列の keysym
   'か゛<BS>は゜んをたへ゛る' 'パンを食べる'
-  'em-dash <Up><Up>' '—'                                  # 記号の名前。最後の候補は打鍵のまま
+  'em-dash <Up>' '—'                                      # 記号の名前。最後の候補
   'puzzledesu' 'puzzle です'                              # 英単語の中の zl を → にしない
 )
 # 候補窓は IBus だけが表示する
@@ -53,8 +53,8 @@ ibus_cases=(
 
 # 選択中の候補の説明は、fcitx5 の補助テキストに表示する
 fcitx5_cases=(
-  'em-dash <Up><Up><Candidates>' '[em dash、全角ダッシュ]—'
-  'em-dash <Up><Up><Down><Candidates>' '[]em-dash'
+  'em-dash <Up><Candidates>' '[em dash、全角ダッシュ]—'
+  'em-dash <Up><Down><Candidates>' '[]em-dash'
 )
 
 # check <名前> <ケースの配列の名前> [dev.sh の引数]
