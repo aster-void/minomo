@@ -1,0 +1,210 @@
+///|
+/// 入力欄に起きたこと
+#derive(Eq, Debug)
+pub(all) enum Event {
+  Key(@key.Press)
+  /// カーソルの左の文章が変わった
+  Surrounding(String)
+  /// パスワード欄か。パスワード欄では、すべてのキーをアプリに渡す
+  Secret(Bool)
+  /// 候補の一覧の、指定した番号の候補が選ばれた
+  Select(Int32)
+  /// フォーカスが外れた。未確定文字列の確定は、`Connection` かアプリが行う
+  Reset
+}
+
+///|
+#derive(Eq, Debug)
+pub(all) struct Preedit {
+  text : String
+  /// 変換キーを押した後か
+  converted : Bool
+}
+
+///|
+#derive(Eq, Debug)
+pub(all) struct Selected {
+  candidates : @engine.Candidates
+  index : Int32
+}
+
+///|
+/// 入力欄への指示。配列の先頭から順に行う。表示の指示は、変わったときだけ出す。
+#derive(Eq, Debug)
+pub(all) enum Effect {
+  Commit(String)
+  /// 未確定文字列の表示。None なら消す
+  Preedit(Preedit?)
+  /// 選べる候補。2 つ以上なければ None
+  Candidates(Selected?)
+  /// 利用者に伝えるエラー。None なら消す
+  Message(String?)
+  /// `Key` で受け取ったキーをアプリに渡す。無ければ、Minomo が処理したのでアプリに渡さない
+  PassKey
+}
+
+///|
+/// 入力欄 1 つの状態。OS との入出力をしないので、受信を待つ環境 (`@connection.run`) からも、
+/// OS がコールバックで呼ぶ環境からも使える。
+struct Session {
+  engine : &@engine.Engine
+  plugins : Array[&@plugins.Plugin]
+  /// 入力中に、ほかのエラーが無ければ表示する
+  notice : String?
+  mut state : @core.State
+  mut left : String
+  mut secret : Bool
+  mut preedit : Preedit?
+  mut selected : Selected?
+  mut message : String?
+}
+
+///|
+/// `engine` は、`plugins` を適用済みのもの。
+pub fn Session::new(
+  engine : &@engine.Engine,
+  plugins : Array[&@plugins.Plugin],
+  notice? : String,
+) -> Session {
+  {
+    engine,
+    plugins,
+    notice,
+    state: Empty,
+    left: "",
+    secret: false,
+    preedit: None,
+    selected: None,
+    message: None,
+  }
+}
+
+///|
+pub fn Session::handle(self : Session, event : Event) -> Array[Effect] {
+  match event {
+    Key(_) if self.secret => [PassKey]
+    Key(press) => self.press(press)
+    Surrounding(left) => {
+      self.left = left
+      []
+    }
+    Secret(secret) => {
+      self.secret = secret
+      []
+    }
+    Select(index) => {
+      let step = @core.handle(self.state, self.engine, self.left, Select(index))
+      self.update(step.state, step.error)
+    }
+    Reset => {
+      // 未確定文字列の表示は、確定した側が消す
+      self.preedit = None
+      self.left = ""
+      self.update(Empty, None)
+    }
+  }
+}
+
+///|
+/// 未処理の `Event` が無いときに呼ぶ。ライブ変換を行う。
+pub fn Session::idle(self : Session) -> Array[Effect] {
+  try @core.idle(self.state, self.engine, self.left) catch {
+    error => self.update(self.state, Some(error))
+  } noraise {
+    state => self.update(state, None)
+  }
+}
+
+///|
+/// プラグインが置き換える前の、キーの動作
+fn command(press : @key.Press) -> @core.Command {
+  if press.modifiers.control || press.modifiers.other {
+    return Exit
+  }
+  match press.key {
+    Char(c) => Insert(c)
+    Space => Convert
+    Enter => Commit
+    Backspace => DeleteBack
+    Escape => Cancel
+    Up | Down | F(_) | Henkan | Muhenkan | ZenkakuHankaku | Unknown => Exit
+  }
+}
+
+///|
+fn Session::press(self : Session, press : @key.Press) -> Array[Effect] {
+  let core : (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError = event => {
+    @core.handle(self.state, self.engine, self.left, event.command)
+  }
+  // 先頭の要素を最も外側にする
+  let handler = self.plugins.rev_fold(init=core, (next, plugin) => {
+    event => plugin.on_key(event, next~)
+  })
+  let step = handler({
+    press,
+    command: command(press),
+    raw: self.state.raw(),
+    selection: selected(self.state).map(s => {
+      index: s.index,
+      count: s.candidates.length(),
+    }),
+    reading: symbols => self.engine.reading({ left: self.left, symbols, }),
+  }) catch {
+    error =>
+      { state: self.state, handled: true, commit: None, error: Some(error), }
+  }
+  let effects : Array[Effect] = []
+  if step.commit is Some(text) {
+    effects.push(Commit(text))
+  }
+  effects.append(self.update(step.state, step.error))
+  if !step.handled {
+    effects.push(PassKey)
+  }
+  effects
+}
+
+///|
+/// 状態を更新し、表示の差を返す。
+fn Session::update(
+  self : Session,
+  state : @core.State,
+  error : @engine.EngineError?,
+) -> Array[Effect] {
+  self.state = state
+  let preedit : Preedit? = match @core.view(state) {
+    Hidden => None
+    Composing(text) => Some({ text, converted: false, })
+    Converted(candidates, index~) =>
+      Some({ text: candidates.at(index).text, converted: true, })
+  }
+  let selected = selected(state)
+  let message = match error {
+    Some(EngineError(reason)) => Some(reason)
+    None if preedit is Some(_) => self.notice
+    None => None
+  }
+  let effects : Array[Effect] = []
+  if self.selected != selected {
+    self.selected = selected
+    effects.push(Candidates(selected))
+  }
+  if self.preedit != preedit {
+    self.preedit = preedit
+    effects.push(Preedit(preedit))
+  }
+  if self.message != message {
+    self.message = message
+    effects.push(Message(message))
+  }
+  effects
+}
+
+///|
+fn selected(state : @core.State) -> Selected? {
+  match @core.view(state) {
+    Converted(candidates, index~) if candidates.length() > 1 =>
+      Some({ candidates, index, })
+    _ => None
+  }
+}

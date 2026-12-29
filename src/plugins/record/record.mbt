@@ -98,8 +98,7 @@ fn Input::new(now : UInt64) -> Input {
 fn Input::press(self : Input, event : @plugins.KeyEvent, now : UInt64) -> Unit {
   self.keys.push(
     Json::array([
-      Json::number(event.keyval.to_double()),
-      Json::number(event.modifiers.to_double()),
+      Json::string(event.press.name()),
       Json::number((now - self.started).to_double()),
     ]),
   )
@@ -137,7 +136,7 @@ fn Input::is_corrected(self : Input, now : UInt64) -> Bool {
 }
 
 ///|
-/// `keys` は [keysym, 修飾キー, 最初の打鍵からのミリ秒] の配列。`typed` は、削除した打鍵を含まない。
+/// `keys` は [キーの名前, 最初の打鍵からのミリ秒] の配列。`typed` は、削除した打鍵を含まない。
 fn Input::to_line(self : Input, typed : String, committed : String) -> String {
   let line : Map[String, Json] = {
     "at": Json::number(self.started.to_double()),

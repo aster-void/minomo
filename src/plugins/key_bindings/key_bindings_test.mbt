@@ -1,25 +1,24 @@
 ///|
-/// `core` に届くキー
+/// `core` に届く命令
 fn press(
   bindings : Array[(String, @key_bindings.Action)],
-  keyval : Int32,
-  modifiers : Int32,
+  key : @key.Key,
+  modifiers : @key.Modifiers,
   selection? : @plugins.Selection,
-) -> @core.Key raise @engine.EngineError {
-  let mut received : @core.Key = Other
+) -> @core.Command raise @engine.EngineError {
+  let mut received : @core.Command = Exit
   ignore(
     @plugins.Plugin::on_key(
       @key_bindings.KeyBindings::new(bindings),
       {
-        keyval,
-        modifiers,
-        key: Other,
+        press: { key, modifiers, },
+        command: Exit,
         raw: None,
         selection,
         reading: raw => raw,
       },
       next=event => {
-        received = event.key
+        received = event.command
         { state: Empty, handled: true, commit: None, error: None, }
       },
     ),
@@ -35,28 +34,31 @@ test "キーと修飾キーが一致したときだけ置き換える" {
     ("C--", @key_bindings.commit),
     ("S-F12", @key_bindings.commit),
   ]
-  let control = @plugins.CONTROL_MASK
-  let shift = @plugins.SHIFT_MASK
-  assert_eq(press(bindings, 'h'.to_int(), control), Backspace)
-  assert_eq(press(bindings, '['.to_int(), control), Backspace)
-  assert_eq(press(bindings, '-'.to_int(), control), Enter)
-  assert_eq(press(bindings, 0xffc9, shift), Enter)
+  let control = { ..@key.no_modifiers, control: true, }
+  let shift = { ..@key.no_modifiers, shift: true, }
+  assert_eq(press(bindings, Char('h'), control), DeleteBack)
+  assert_eq(press(bindings, Char('['), control), DeleteBack)
+  assert_eq(press(bindings, Char('-'), control), Commit)
+  assert_eq(press(bindings, F(12), shift), Commit)
   // Caps Lock
-  assert_eq(press(bindings, 'H'.to_int(), control | (1 << 1)), Backspace)
-  assert_eq(press(bindings, 'h'.to_int(), 0), Other)
-  assert_eq(press(bindings, 'H'.to_int(), control | shift), Other)
+  assert_eq(press(bindings, Char('H'), control), DeleteBack)
+  assert_eq(press(bindings, Char('h'), @key.no_modifiers), Exit)
+  assert_eq(press(bindings, Char('H'), { ..control, shift: true, }), Exit)
   // Alt
-  assert_eq(press(bindings, 'h'.to_int(), control | (1 << 3)), Other)
-  assert_eq(press(bindings, 'a'.to_int(), control), Other)
+  assert_eq(press(bindings, Char('h'), { ..control, other: true, }), Exit)
+  assert_eq(press(bindings, Char('a'), control), Exit)
 }
 
 ///|
 test "記号は、Shift が必要な配列でも一致する" {
   let bindings = [("C-?", @key_bindings.commit)]
-  let control = @plugins.CONTROL_MASK
-  assert_eq(press(bindings, '?'.to_int(), control | @plugins.SHIFT_MASK), Enter)
-  assert_eq(press(bindings, '?'.to_int(), control), Enter)
-  assert_eq(press(bindings, '?'.to_int(), @plugins.SHIFT_MASK), Other)
+  let control = { ..@key.no_modifiers, control: true, }
+  assert_eq(press(bindings, Char('?'), { ..control, shift: true, }), Commit)
+  assert_eq(press(bindings, Char('?'), control), Commit)
+  assert_eq(
+    press(bindings, Char('?'), { ..@key.no_modifiers, shift: true, }),
+    Exit,
+  )
 }
 
 ///|
@@ -80,28 +82,27 @@ test "panic キーの重複" {
 }
 
 ///|
-test "候補の選択は、端で反対側に回る。候補が無ければ、キーをそのまま渡す" {
+test "候補の選択は、端で反対側に回る。候補が無ければ、命令を変えずに渡す" {
   let bindings = [
     ("Down", @key_bindings.next_candidate),
     ("Up", @key_bindings.previous_candidate),
   ]
-  let down = 0xff54
-  let up = 0xff52
+  let none = @key.no_modifiers
   assert_eq(
-    press(bindings, down, 0, selection={ index: 0, count: 3, }),
+    press(bindings, Down, none, selection={ index: 0, count: 3, }),
     Select(1),
   )
   assert_eq(
-    press(bindings, down, 0, selection={ index: 2, count: 3, }),
+    press(bindings, Down, none, selection={ index: 2, count: 3, }),
     Select(0),
   )
   assert_eq(
-    press(bindings, up, 0, selection={ index: 0, count: 3, }),
+    press(bindings, Up, none, selection={ index: 0, count: 3, }),
     Select(2),
   )
   assert_eq(
-    press(bindings, up, 0, selection={ index: 2, count: 3, }),
+    press(bindings, Up, none, selection={ index: 2, count: 3, }),
     Select(1),
   )
-  assert_eq(press(bindings, down, 0), Other)
+  assert_eq(press(bindings, Down, none), Exit)
 }

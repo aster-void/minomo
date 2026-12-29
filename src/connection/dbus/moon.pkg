@@ -1,8 +1,8 @@
 import {
-  "aster-void/minomo/core",
-  "aster-void/minomo/ctx",
+  "aster-void/minomo/connection",
   "aster-void/minomo/engine",
-  "aster-void/minomo/plugins",
+  "aster-void/minomo/key",
+  "aster-void/minomo/session",
   "conglinyizhi/moondbus/src" @dbus,
   "moonbitlang/core/cmp",
 }

@@ -5,10 +5,10 @@ pub(all) struct EnglishSentence {}
 
 ///|
 pub impl @plugins.Plugin for EnglishSentence with fn on_key(_, event, next~) {
-  let is_space = event.key is Space &&
+  let is_space = event.command is Convert &&
     event.raw is Some(raw) &&
-    (raw.contains(" ") || (event.modifiers & @plugins.SHIFT_MASK) != 0)
-  next(if is_space { { ..event, key: Char(' '), } } else { event })
+    (raw.contains(" ") || event.press.modifiers.shift)
+  next(if is_space { { ..event, command: Insert(' '), } } else { event })
 }
 
 ///|

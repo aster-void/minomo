@@ -52,30 +52,11 @@ impl Plugin with fn candidates(_, raw~, symbols~) {
 }
 
 ///|
-/// IBus の Shift
-pub const SHIFT_MASK : Int32 = 1
-
-///|
-/// IBus の Control
-pub const CONTROL_MASK : Int32 = 1 << 2
-
-///|
-/// IBus の Control, Mod1 (Alt), Mod4, Super, Hyper, Meta
-pub const SHORTCUT_MASK : Int32 = (1 << 2) |
-  (1 << 3) |
-  (1 << 6) |
-  (1 << 26) |
-  (1 << 27) |
-  (1 << 28)
-
-///|
-/// 押されたキー。`core` は `key` だけを見る。
+/// 押されたキーと、入力欄の状態。`core` は `command` だけを見る。
 pub(all) struct KeyEvent {
-  /// X11 の keysym
-  keyval : Int32
-  /// IBus の修飾キーのビット
-  modifiers : Int32
-  key : @core.Key
+  press : @key.Press
+  /// キーの動作。プラグインが置き換える
+  command : @core.Command
   /// 未確定文字列の打鍵。未確定文字列が無ければ None
   raw : String?
   /// 選べる候補が 2 つ以上なければ None

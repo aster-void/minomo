@@ -1,0 +1,5 @@
+import {
+  "aster-void/minomo/session",
+}
+
+supported_targets = "+native"

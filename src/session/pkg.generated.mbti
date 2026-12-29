@@ -1,0 +1,53 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/minomo/session"
+
+import {
+  "aster-void/minomo/engine",
+  "aster-void/minomo/key",
+  "aster-void/minomo/plugins",
+  "moonbitlang/core/debug",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Effect {
+  Commit(String)
+  Preedit(Preedit?)
+  Candidates(Selected?)
+  Message(String?)
+  PassKey
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) enum Event {
+  Key(@key.Press)
+  Surrounding(String)
+  Secret(Bool)
+  Select(Int32)
+  Reset
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Preedit {
+  text : String
+  converted : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Selected {
+  candidates : @engine.Candidates
+  index : Int32
+}
+
+type Session
+pub fn Session::handle(Self, Event) -> Array[Effect]
+pub fn Session::idle(Self) -> Array[Effect]
+pub fn Session::new(&@engine.Engine, Array[&@plugins.Plugin], notice? : String) -> Self
+
+// Type aliases
+
+// Traits

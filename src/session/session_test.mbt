@@ -1,0 +1,120 @@
+///|
+/// `<打鍵>` に変換し、候補が 2 つあるエンジン。打鍵に `!` があれば失敗する。
+priv struct Fake {}
+
+///|
+fn check(input : @engine.Input) -> Unit raise @engine.EngineError {
+  if input.symbols.contains("!") {
+    raise EngineError("broken")
+  }
+}
+
+///|
+impl @engine.Engine for Fake with fn reading(_, input) {
+  input.symbols
+}
+
+///|
+impl @engine.Engine for Fake with fn live(_, input) {
+  check(input)
+  let length = input.symbols.length()
+  {
+    text: "<\{input.left}|\{input.symbols}>",
+    ends: Array::makei(length, i => i + 1),
+  }
+}
+
+///|
+impl @engine.Engine for Fake with fn convert(_, input) {
+  check(input)
+  @engine.Candidates::plain("1\{input.symbols}", ["2\{input.symbols}"])
+}
+
+///|
+impl @engine.Engine for Fake with fn accepted(_, _, _) {
+  ()
+}
+
+///|
+fn session(notice? : String) -> @session.Session {
+  @session.Session::new(Fake::{ }, [], notice?)
+}
+
+///|
+fn press(session : @session.Session, key : @key.Key) -> Array[@session.Effect] {
+  session.handle(Key({ key, modifiers: @key.no_modifiers, }))
+}
+
+///|
+test "確定と表示を指示する" {
+  let s = session()
+  assert_eq(s.handle(Surrounding("左")), [])
+  assert_eq(press(s, Char('a')), [
+    Preedit(Some({ text: "a", converted: false, })),
+  ])
+  assert_eq(s.idle(), [Preedit(Some({ text: "<左|a>", converted: false, }))])
+  assert_eq(s.idle(), [])
+  let candidates = @engine.Candidates::plain("1a", ["2a", "a"])
+  assert_eq(press(s, Space), [
+    Candidates(Some({ candidates, index: 0, })),
+    Preedit(Some({ text: "1a", converted: true, })),
+  ])
+  assert_eq(s.handle(Select(1)), [
+    Candidates(Some({ candidates, index: 1, })),
+    Preedit(Some({ text: "2a", converted: true, })),
+  ])
+  assert_eq(press(s, Unknown), [
+    Commit("2a"),
+    Candidates(None),
+    Preedit(None),
+    PassKey,
+  ])
+  assert_eq(press(s, Enter), [PassKey])
+}
+
+///|
+test "修飾キーとの組み合わせは、確定してからアプリに渡す" {
+  let s = session()
+  ignore(press(s, Char('a')))
+  let modifiers = { ..@key.no_modifiers, control: true, }
+  assert_eq(s.handle(Key({ key: Char('a'), modifiers, })), [
+    Commit("<|a>"),
+    Preedit(None),
+    PassKey,
+  ])
+}
+
+///|
+test "パスワード欄では、キーをアプリに渡す" {
+  let s = session()
+  assert_eq(s.handle(Secret(true)), [])
+  assert_eq(press(s, Char('a')), [PassKey])
+  assert_eq(s.idle(), [])
+}
+
+///|
+test "フォーカスが外れたら、未確定文字列の表示を変えずに破棄する" {
+  let s = session()
+  ignore(press(s, Char('a')))
+  ignore(press(s, Space))
+  assert_eq(s.handle(Reset), [Candidates(None)])
+  assert_eq(press(s, Enter), [PassKey])
+}
+
+///|
+test "エンジンの失敗は、打鍵を残して表示する" {
+  let s = session()
+  ignore(press(s, Char('!')))
+  assert_eq(press(s, Enter), [Message(Some("broken"))])
+  assert_eq(press(s, Backspace), [Preedit(None), Message(None)])
+}
+
+///|
+test "起動時の警告は、入力中だけ表示する" {
+  let s = session(notice="config.toml")
+  assert_eq(press(s, Char('a')), [
+    Preedit(Some({ text: "a", converted: false, })),
+    Message(Some("config.toml")),
+  ])
+  assert_eq(press(s, Enter), [Commit("<|a>"), Preedit(None), Message(None)])
+}

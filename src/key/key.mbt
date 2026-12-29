@@ -1,0 +1,68 @@
+///|
+/// OS に依存しないキー。Shift と配列による違いは `Char` の文字に反映する (`A`・`?`)。
+#derive(Eq, Debug)
+pub(all) enum Key {
+  /// 空白以外の文字。かな配列では、かなと `゛`・`゜`
+  Char(Char)
+  Space
+  Enter
+  Backspace
+  Escape
+  Up
+  Down
+  /// ファンクションキー。1 から始まる
+  F(Int32)
+  Henkan
+  Muhenkan
+  ZenkakuHankaku
+  /// Minomo が区別しないキー (Tab・Home など)
+  Unknown
+}
+
+///|
+#derive(Eq, Debug)
+pub(all) struct Modifiers {
+  shift : Bool
+  control : Bool
+  /// Alt・Super など、文字の入力に使わない修飾キーのどれか
+  other : Bool
+}
+
+///|
+pub let no_modifiers : Modifiers = {
+  shift: false,
+  control: false,
+  other: false,
+}
+
+///|
+/// 押されたキー。修飾キー単独と、キーを離した通知は含まない。
+#derive(Eq, Debug)
+pub(all) struct Press {
+  key : Key
+  modifiers : Modifiers
+}
+
+///|
+/// `C-h`・`S-Esc`・`F7`・`a` の形の表記
+pub fn Press::name(self : Press) -> String {
+  let { key, modifiers, } = self
+  let name = match key {
+    Char(c) => c.to_string()
+    Space => "Space"
+    Enter => "Enter"
+    Backspace => "Backspace"
+    Escape => "Esc"
+    Up => "Up"
+    Down => "Down"
+    F(n) => "F\{n}"
+    Henkan => "Henkan"
+    Muhenkan => "Muhenkan"
+    ZenkakuHankaku => "Zenkaku_Hankaku"
+    Unknown => "Unknown"
+  }
+  let shift = if modifiers.shift && !(key is Char(_)) { "S-" } else { "" }
+  let control = if modifiers.control { "C-" } else { "" }
+  let other = if modifiers.other { "M-" } else { "" }
+  "\{other}\{control}\{shift}\{name}"
+}

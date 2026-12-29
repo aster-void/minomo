@@ -16,7 +16,7 @@ pub impl @plugins.Plugin for ImeSwitch with fn on_key(self, event, next~) {
   if self.open {
     next(event)
   } else {
-    next({ ..event, key: Other, })
+    next({ ..event, command: Exit, })
   }
 }
 
@@ -51,7 +51,7 @@ fn ImeSwitch::switch(
   event : @plugins.KeyEvent,
   next : (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError,
 ) -> @core.Step raise @engine.EngineError {
-  let step = next({ ..event, key: Other, })
+  let step = next({ ..event, command: Exit, })
   if step.state is Empty {
     self.open = open
   }

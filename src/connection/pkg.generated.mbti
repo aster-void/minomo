@@ -1,0 +1,35 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/minomo/connection"
+
+import {
+  "aster-void/minomo/session",
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub fn run(&Connection, open~ : () -> @session.Session) -> Unit raise ConnectionError
+
+// Errors
+#derive(@debug.Debug)
+pub(all) suberror ConnectionError {
+  ConnectionError(String)
+}
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Incoming {
+  Opened(String)
+  Closed(String)
+  Event(String, @session.Event)
+  Disconnected
+}
+
+// Type aliases
+pub type ContextId = String
+
+// Traits
+pub(open) trait Connection {
+  fn receive(Self) -> Incoming raise ConnectionError
+  fn send(Self, String, Array[@session.Effect]) -> Unit raise ConnectionError
+  fn has_pending(Self) -> Bool
+}

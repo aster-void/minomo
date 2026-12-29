@@ -155,7 +155,7 @@ fn Client::type_line(
     }
     self.notify(context, "SetSurroundingText", signature, e => {
       match self.framework {
-        IBus => @server.write_text(e, left)
+        IBus => @minomo_dbus.write_text(e, left)
         Fcitx5 => e.string(left)
       }
       e.u32(left.char_length()) // カーソル
@@ -180,8 +180,8 @@ fn Client::type_line(
       .map(i => special_keys[i])
       .unwrap_or_else(() => {
         let char = rest.get_char(0).unwrap()
-        let keyval = match @server.kana_keys.search(char) {
-          Some(i) => @server.KANA_KEYSYM + i
+        let keyval = match @minomo_dbus.kana_keys.search(char) {
+          Some(i) => @minomo_dbus.KANA_KEYSYM + i
           None => char.to_int()
         }
         (char.to_string(), keyval, 0)
@@ -307,9 +307,9 @@ fn Client::receive(self : Client) -> (@dbus.Message, @dbus.HeaderFields) raise {
   let fields = @dbus.parse_header_fields(raw)
   match fields.member {
     Some("CommitText") =>
-      self.committed = "\{self.committed}\{@server.read_text(body)}"
+      self.committed = "\{self.committed}\{@minomo_dbus.read_text(body)}"
     Some("UpdatePreeditText") => {
-      let text = @server.read_text(body)
+      let text = @minomo_dbus.read_text(body)
       ignore(body.u32()) // カーソル位置
       self.preedit = if body.bool() { text } else { "" }
     }
@@ -330,7 +330,7 @@ fn Client::receive(self : Client) -> (@dbus.Message, @dbus.HeaderFields) raise {
     }
     Some("HidePreeditText") => self.preedit = ""
     Some("UpdateAuxiliaryText") => {
-      let text = @server.read_text(body)
+      let text = @minomo_dbus.read_text(body)
       if body.bool() && !self.errors.contains(text) {
         self.errors.push(text)
       }
@@ -371,7 +371,7 @@ fn read_candidates(d : @dbus.Decoder) -> String raise {
   let texts = []
   while d.pos < end {
     let mark = if texts.length() == index { "*" } else { "" }
-    texts.push("\{mark}\{@server.read_text(d)}")
+    texts.push("\{mark}\{@minomo_dbus.read_text(d)}")
   }
   d.skip("av") // 番号
   texts.join("|")

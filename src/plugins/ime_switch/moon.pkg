@@ -5,4 +5,8 @@ import {
   "aster-void/minomo/plugins/key_bindings",
 }
 
+import {
+  "aster-void/minomo/key",
+} for "test"
+
 supported_targets = "+native"

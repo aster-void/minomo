@@ -1,9 +1,12 @@
 import {
+  "aster-void/minomo/connection",
+  "aster-void/minomo/connection/dbus",
   "aster-void/minomo/ctx",
   "aster-void/minomo/engines",
   "aster-void/minomo/platform/unix",
+  "aster-void/minomo/plugins",
   "aster-void/minomo/plugins/enabled",
-  "aster-void/minomo/server",
+  "aster-void/minomo/session",
   "moonbitlang/core/env",
 }
 

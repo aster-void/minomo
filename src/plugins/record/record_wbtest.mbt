@@ -24,38 +24,39 @@ impl @engine.Engine for Fake with fn accepted(_, _, _) {
 }
 
 ///|
-/// 10 ms おきに `keys` を打ったときに記録する行。Enter で確定する。
+/// 10 ms おきに `commands` を打ったときに記録する行。`Commit` で確定する。
 fn record(
-  keys : Array[@core.Key],
+  commands : Array[@core.Command],
   wait~ : UInt64 = 10,
 ) -> Array[String] raise @engine.EngineError {
   let lines = []
   let mut now : UInt64 = 0
-  let record = Record::{
-    append: line => {
+  let record = Record::new(
+    append=line => {
       lines.push(line)
       true
     },
-    now: () => now,
-    input: None,
-  }
+    now=() => now,
+  )
   let mut state : @core.State = Empty
-  for key in keys {
+  for command in commands {
+    let key : @key.Key = match command {
+      Insert(c) => Char(c)
+      Convert => Space
+      Commit => Enter
+      DeleteBack => Backspace
+      _ => Unknown
+    }
     let step = @plugins.Plugin::on_key(
       record,
       {
-        keyval: if key is Char(c) {
-          c.to_int()
-        } else {
-          0
-        },
-        modifiers: 0,
-        key,
+        press: { key, modifiers: @key.no_modifiers, },
+        command,
         raw: state.raw(),
         selection: None,
         reading: raw => raw,
       },
-      next=event => @core.handle(state, Fake::{ }, "左", event.key),
+      next=event => @core.handle(state, Fake::{ }, "左", event.command),
     )
     state = step.state
     now += wait
@@ -65,23 +66,26 @@ fn record(
 
 ///|
 test "直した入力だけを記録する" {
-  assert_eq(record([Char('a'), Enter]), [])
-  assert_eq(record([Char('a'), Space, Enter]), [])
+  assert_eq(record([Insert('a'), Commit]), [])
+  assert_eq(record([Insert('a'), Convert, Commit]), [])
   inspect(
-    record([Char('a'), Char('b'), Backspace, Enter]).join(""),
+    record([Insert('a'), Insert('b'), DeleteBack, Commit]).join(""),
     content=(
-      #|{"at":0,"left":"左","keys":[[97,0,0],[98,0,10],[0,0,20],[0,0,30]],"typed":"a","committed":"a"}
+      #|{"at":0,"left":"左","keys":[["a",0],["b",10],["Backspace",20],["Enter",30]],"typed":"a","committed":"a"}
       #|
     ),
   )
   inspect(
-    record([Char('a'), Space, Space, Char('b'), Enter]).join(""),
+    record([Insert('a'), Convert, Convert, Insert('b'), Commit]).join(""),
     content=(
-      #|{"at":0,"left":"左","keys":[[97,0,0],[0,0,10],[0,0,20],[98,0,30]],"typed":"a","committed":"2a","candidates":["1a","2a","a"],"selected":1}
+      #|{"at":0,"left":"左","keys":[["a",0],["Space",10],["Space",20],["b",30]],"typed":"a","committed":"2a","candidates":["1a","2a","a"],"selected":1}
       #|
     ),
   )
-  assert_eq(record([Char('a'), Replace("ア"), Enter]).length(), 1)
+  assert_eq(record([Insert('a'), Replace("ア"), Commit]).length(), 1)
   // 確定するまでに時間がかかった
-  assert_eq(record([Char('a'), Space, Enter], wait=HESITATION_MS).length(), 1)
+  assert_eq(
+    record([Insert('a'), Convert, Commit], wait=HESITATION_MS).length(),
+    1,
+  )
 }

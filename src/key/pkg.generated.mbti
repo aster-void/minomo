@@ -1,0 +1,46 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/minomo/key"
+
+import {
+  "moonbitlang/core/debug",
+}
+
+// Values
+pub let no_modifiers : Modifiers
+
+// Errors
+
+// Types and methods
+#derive(Eq, @debug.Debug)
+pub(all) enum Key {
+  Char(Char)
+  Space
+  Enter
+  Backspace
+  Escape
+  Up
+  Down
+  F(Int32)
+  Henkan
+  Muhenkan
+  ZenkakuHankaku
+  Unknown
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Modifiers {
+  shift : Bool
+  control : Bool
+  other : Bool
+}
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Press {
+  key : Key
+  modifiers : Modifiers
+}
+pub fn Press::name(Self) -> String
+
+// Type aliases
+
+// Traits

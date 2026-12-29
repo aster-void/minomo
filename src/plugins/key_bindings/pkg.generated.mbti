@@ -16,7 +16,7 @@ pub fn next_candidate(@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise
 
 pub fn previous_candidate(@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
 
-pub fn replace_key((@plugins.KeyEvent) -> @core.Key? raise @engine.EngineError) -> (@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
+pub fn replace_command((@plugins.KeyEvent) -> @core.Command? raise @engine.EngineError) -> (@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
 
 // Errors
 

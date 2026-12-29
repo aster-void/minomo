@@ -42,23 +42,27 @@ pub fn State::raw(self : State) -> String? {
 }
 
 ///|
+/// 未確定文字列への命令。キーとの対応は、`session` とプラグインが決める。
 #derive(Eq, Debug)
-pub(all) enum Key {
-  Char(Char)
-  Space
-  Enter
-  Backspace
-  Escape
-  /// 未確定文字列の表示を置き換える。続く Enter などで、この文字列を確定する。
+pub(all) enum Command {
+  Insert(Char)
+  /// 変換する。変換中なら、次の候補を選ぶ。
+  Convert
+  Commit
+  /// 入力中なら打鍵を削除し、変換中なら入力中に戻る。
+  DeleteBack
+  /// 入力中なら打鍵を破棄し、変換中なら入力中に戻る。
+  Cancel
+  /// 未確定文字列の表示を置き換える。続く `Commit` などで、この文字列を確定する。
   Replace(String)
   /// 変換中に、指定した番号の候補を選ぶ。範囲外の番号と、変換中以外では何もしない。
   Select(Int32)
-  /// 矢印・Ctrl との組み合わせなど、Minomo が解釈しないキー。修飾キー単独は UI が除外する。
-  Other
+  /// 確定して、押されたキーをアプリに渡す。
+  Exit
 }
 
 ///|
-/// `handled` が false のキーは、`commit` を確定した後にアプリへ渡す。
+/// `handled` が false なら、押されたキーは、`commit` を確定した後にアプリへ渡す。
 /// `error` があっても `commit` は有効 (確定後の `accepted` だけが失敗した場合)。
 #derive(Eq, Debug)
 pub(all) struct Step {
@@ -194,14 +198,22 @@ pub fn handle(
   state : State,
   engine : &@engine.Engine,
   left : String,
-  key : Key,
+  command : Command,
 ) -> Step {
-  match (state, key) {
-    (Empty, Char(c)) =>
+  match (state, command) {
+    (Empty, Insert(c)) =>
       Step::keep(Composing(raw=c.to_string(), live=None), handled=true)
-    (Empty, Space | Enter | Backspace | Escape | Replace(_) | Select(_) | Other) =>
-      Step::keep(Empty, handled=false)
-    (Composing(raw~, live~), Char(c)) =>
+    (
+      Empty,
+      Convert
+      | Commit
+      | DeleteBack
+      | Cancel
+      | Replace(_)
+      | Select(_)
+      | Exit,
+    ) => Step::keep(Empty, handled=false)
+    (Composing(raw~, live~), Insert(c)) =>
       Step::keep(Composing(raw="\{raw}\{c}", live~), handled=true)
     (Composing(raw~, ..), Replace(text)) =>
       Step::keep(Replaced({ left, raw, }, text), handled=true)
@@ -212,12 +224,12 @@ pub fn handle(
       Step::keep(Converted(source, candidates, index~), handled=true)
     (Composing(..) | Converted(_) | Replaced(_), Select(_)) =>
       Step::keep(state, handled=true)
-    (Composing(raw~, ..), Space) => convert(state, engine, { left, raw, })
-    (Replaced(source, _), Space) => convert(state, engine, source)
-    (Composing(raw~, live~), Backspace) =>
+    (Composing(raw~, ..), Convert) => convert(state, engine, { left, raw, })
+    (Replaced(source, _), Convert) => convert(state, engine, source)
+    (Composing(raw~, live~), DeleteBack) =>
       Step::keep(delete_last(engine, left, raw, live), handled=true)
-    (Composing(..), Escape) => Step::keep(Empty, handled=true)
-    (Converted(_) | Replaced(_), Char(c)) =>
+    (Composing(..), Cancel) => Step::keep(Empty, handled=true)
+    (Converted(_) | Replaced(_), Insert(c)) =>
       commit(
         state,
         engine,
@@ -225,16 +237,16 @@ pub fn handle(
         next=Composing(raw=c.to_string(), live=None),
         handled=true,
       )
-    (Converted(source, candidates, index~), Space) =>
+    (Converted(source, candidates, index~), Convert) =>
       Step::keep(
         Converted(source, candidates, index=(index + 1) % candidates.length()),
         handled=true,
       )
-    (Converted(source, _, ..) | Replaced(source, _), Backspace | Escape) =>
+    (Converted(source, _, ..) | Replaced(source, _), DeleteBack | Cancel) =>
       Step::keep(Composing(raw=source.raw, live=None), handled=true)
-    (Composing(..) | Converted(_) | Replaced(_), Enter) =>
+    (Composing(..) | Converted(_) | Replaced(_), Commit) =>
       commit(state, engine, left, next=Empty, handled=true)
-    (Composing(..) | Converted(_) | Replaced(_), Other) =>
+    (Composing(..) | Converted(_) | Replaced(_), Exit) =>
       commit(state, engine, left, next=Empty, handled=false)
   }
 }

@@ -1,12 +1,10 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "aster-void/minomo/server"
+package "aster-void/minomo/connection/dbus"
 
 import {
-  "aster-void/minomo/ctx",
-  "aster-void/minomo/engine",
-  "aster-void/minomo/plugins",
+  "aster-void/minomo/connection",
+  "aster-void/minomo/session",
   "conglinyizhi/moondbus/src",
-  "moonbitlang/core/debug",
 }
 
 // Values
@@ -16,21 +14,19 @@ pub let kana_keys : ReadOnlyArray[Char]
 
 pub fn read_text(@src.Decoder) -> String raise @src.DecodeError
 
-pub fn run(@ctx.Ctx, &@engine.Engine, Array[&@plugins.Plugin], Bus, address~ : String) -> Unit raise ServerError
-
 pub fn write_text(@src.Encoder, String, underline? : Int32) -> Unit
 
 // Errors
-#derive(@debug.Debug)
-pub(all) suberror ServerError {
-  ServerError(String)
-}
 
 // Types and methods
 pub(all) enum Bus {
   Session
   IBus
 }
+
+type DBus
+pub fn DBus::connect(Bus, address~ : String) -> Self raise @connection.ConnectionError
+pub impl @connection.Connection for DBus
 
 // Type aliases
 

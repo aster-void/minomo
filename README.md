@@ -106,8 +106,9 @@ ellipsis = "..."                # … の表記
 
 ```
 IBus ───────────────┐
-fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/minomo ─┬─ server ── plugins ── core ── engine
+fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/minomo ─┬─ connection/dbus ── connection ── session ── plugins ── core ── engine
                                              ├─ plugins/enabled ── plugins/* ── plugins
+                                             ├─ platform/unix ── ctx ── config
                                              └─ engines ─┬─ engine_kurione ────┬─ dictionary
                                                          │                     ├─ romaji
                                                          │                     └─ zenz
@@ -116,7 +117,7 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/minomo ─┬─ server ─�
 ```
 
 - `engine`: 変換エンジンの trait。エンジンは、プラグインが加工した打鍵を受け取り、ローマ字の解釈や日英分割も担当します。
-- `core`: 入力の状態マシン。UI とエンジンの実装を知りません。
+- `core`: 未確定文字列の状態マシン。UI とエンジンの実装を知りません。
 - `plugins`: プラグインの trait。打鍵の加工 (`preprocess`)・変換しない打鍵の判定 (`is_literal`)・キー処理 (`on_key`)・変換結果の加工 (`postprocess`)・候補の追加 (`candidates`) のうち、必要なものを実装します。
   - `plugins/enabled`: 有効にするプラグインと、キーの割り当て。設定から、プラグインに渡す値を選びます。使わないプラグインは、ここから外してビルドします。
   - `plugins/english_sentence`: 空白を含む打鍵を英語の文とみなし、変換せずに確定します。
@@ -128,7 +129,10 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/minomo ─┬─ server ─�
   - `plugins/notation`: LaTeX のコマンド (`\neq`・`\alpha`・`\mathbb{R}`) と HTML の文字参照 (`&ne;`・`&#8800;`) を記号にします。`Latex` と `Html` は別のプラグインです。コマンドの後ろにローマ字を続けて打てます (`\alphatosuru` → αとする)。最長の綴りをコマンドとみなすので、`\inta` は「∫あ」になります。表は `latex.tsv` と `html.tsv` にあり、ビルド時に埋め込みます。
   - `plugins/symbol_names`: 入力全体が記号の読みか英語名なら、その記号を、説明を付けて候補の後ろに加えます。IBus では候補の一覧に (`— (em dash、全角ダッシュ)`)、fcitx5 では選択中の候補の説明を補助テキストに表示します。記号の表は `symbols.tsv` です。
   - `plugins/spacing`: 日本語と英数字の間・数字と単位の間にスペースを入れます (`10kgの荷物` → `10 kg の荷物`)。笑いの `w` (`草ww`) の前後には入れません。
-- `server`: UI の実装。[PROTOCOL.md](PROTOCOL.md) の D-Bus プロトコルで、キーを受け取って表示と確定を送ります。
+- `session`: 入力欄 1 つの状態。キーなどの `Event` を受け取り、確定・表示の `Effect` を返します。OS との入出力をしません。OS がコールバックで呼ぶ環境 (Windows の TSF・macOS の IMKit) に移植するときは、これを直接呼びます。
+- `connection`: 入力欄との通信の trait と、受信を待って `session` に渡すループ。
+  - `connection/dbus`: [PROTOCOL.md](PROTOCOL.md) の D-Bus プロトコル。keysym を OS に依存しないキー (`key`) に変えます。
+  - `connection/headless`: OS を使わない実装。テストに使います。
 - `engines`: 設定の `engine` で、使うエンジンの実装を選びます。
 - `ctx`: OS の機能 (環境変数・時刻・ファイル) と設定をまとめて渡します。OS ごとの実装は `platform/` にあります。
 - `config`: 設定の項目と、config.toml の読み込み。
@@ -138,7 +142,7 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/minomo ─┬─ server ─�
 - `zenz`: libllama で zenz を呼び出し、文の採点と、読みからの変換結果の生成をします。
 - `romaji`: ローマ字をかなとして解釈します。
 - `fcitx5`: PROTOCOL.md のクライアントになる、fcitx5 のアドオン。
-- `cmd/minomo`: UI の実装を選ぶ場所。エンジンを追加するときは、`Engine` を実装して `engines` を変更します。
+- `cmd/minomo`: 接続の実装を選ぶ場所。エンジンを追加するときは、`Engine` を実装して `engines` を変更します。
 
 `regression/*.tsv` は、打鍵と期待する変換結果 (と左文脈) の組です。`cat regression/*.tsv | ./dev.sh --regression` で、結果が違う行だけを出力します。
 `bench/ime-benchmark.py` は、[ime-benchmark-system](https://github.com/Capitata-dev/ime-benchmark-system) の問題を変換し、公開されているほかの IME の結果と並べた正解率の表を出力します。

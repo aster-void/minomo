@@ -1,22 +1,21 @@
 ///|
 let event : @plugins.KeyEvent = {
-  keyval: 0x61,
-  modifiers: 0,
-  key: Char('a'),
+  press: { key: Char('a'), modifiers: @key.no_modifiers, },
+  command: Insert('a'),
   raw: None,
   selection: None,
   reading: raw => raw,
 }
 
 ///|
-/// 動作を実行し、`core` に届くキーと、アプリに渡さないかどうかを返す。
+/// 動作を実行し、`core` に届く命令と、アプリに渡さないかどうかを返す。
 fn run(
   action : @key_bindings.Action,
   after~ : @core.State = Empty,
-) -> (@core.Key, Bool) raise @engine.EngineError {
-  let mut received = event.key
+) -> (@core.Command, Bool) raise @engine.EngineError {
+  let mut received = event.command
   let step = action(event, event => {
-    received = event.key
+    received = event.command
     { state: after, handled: false, commit: None, error: None, }
   })
   (received, step.handled)
@@ -25,28 +24,30 @@ fn run(
 ///|
 /// 文字キーが、変換の対象として `core` に届くか
 fn is_open(ime : @ime_switch.ImeSwitch) -> Bool raise @engine.EngineError {
-  let (key, _) = run((event, next) => @plugins.Plugin::on_key(ime, event, next~))
-  key == Char('a')
+  let (command, _) = run((event, next) => {
+    @plugins.Plugin::on_key(ime, event, next~)
+  })
+  command == Insert('a')
 }
 
 ///|
 test "確定してから切り替える" {
   let ime = @ime_switch.ImeSwitch::new()
   assert_true(is_open(ime))
-  assert_eq(run(ime.turn_off()), (Other, true))
+  assert_eq(run(ime.turn_off()), (Exit, true))
   assert_false(is_open(ime))
-  assert_eq(run(ime.turn_on()), (Other, true))
+  assert_eq(run(ime.turn_on()), (Exit, true))
   assert_true(is_open(ime))
-  assert_eq(run(ime.toggle()), (Other, true))
+  assert_eq(run(ime.toggle()), (Exit, true))
   assert_false(is_open(ime))
-  assert_eq(run(ime.toggle()), (Other, true))
+  assert_eq(run(ime.toggle()), (Exit, true))
   assert_true(is_open(ime))
 }
 
 ///|
 test "leave は、キーをアプリに渡す" {
   let ime = @ime_switch.ImeSwitch::new()
-  assert_eq(run(ime.leave()), (Other, false))
+  assert_eq(run(ime.leave()), (Exit, false))
   assert_false(is_open(ime))
 }
 

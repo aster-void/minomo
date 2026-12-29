@@ -1,0 +1,25 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/minomo/connection/headless"
+
+import {
+  "aster-void/minomo/connection",
+  "aster-void/minomo/session",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub struct Headless {
+  incoming : Array[@connection.Incoming]
+  mut at : Int32
+  busy : Bool
+  sent : Array[(String, Array[@session.Effect])]
+}
+pub fn Headless::new(Array[@connection.Incoming], busy? : Bool) -> Self
+pub impl @connection.Connection for Headless
+
+// Type aliases
+
+// Traits

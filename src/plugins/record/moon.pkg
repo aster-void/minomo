@@ -4,4 +4,8 @@ import {
   "aster-void/minomo/plugins",
 }
 
+import {
+  "aster-void/minomo/key",
+} for "wbtest"
+
 supported_targets = "+native"

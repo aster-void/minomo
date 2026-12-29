@@ -55,8 +55,8 @@ fn Session::new() -> Session {
 }
 
 ///|
-fn Session::press(self : Session, key : @core.Key) -> @core.Step {
-  let step = @core.handle(self.state, self.engine, "L", key)
+fn Session::press(self : Session, command : @core.Command) -> @core.Step {
+  let step = @core.handle(self.state, self.engine, "L", command)
   self.state = step.state
   if step.commit is Some(text) {
     self.committed.write_string(text)
@@ -67,7 +67,7 @@ fn Session::press(self : Session, key : @core.Key) -> @core.Step {
 ///|
 fn Session::type_(self : Session, text : String) -> Unit {
   for c in text {
-    ignore(self.press(Char(c)))
+    ignore(self.press(Insert(c)))
   }
 }
 
@@ -90,13 +90,13 @@ test "追いついていない打鍵は、変換済みの文字列の後ろに�
 }
 
 ///|
-test "Enter は、変換が古いときだけ変換し直して確定する" {
+test "Commit は、変換が古いときだけ変換し直して確定する" {
   let s = Session::new()
   s.type_("ka")
   s.idle()
-  ignore(s.press(Enter))
+  ignore(s.press(Commit))
   s.type_("ki")
-  ignore(s.press(Enter))
+  ignore(s.press(Commit))
   assert_eq(s.committed.to_string(), "<ka><ki>")
   assert_eq(s.state, Empty)
   assert_eq(s.engine.calls, [
@@ -105,16 +105,16 @@ test "Enter は、変換が古いときだけ変換し直して確定する" {
 }
 
 ///|
-test "Space は候補を循環し、次の文字で確定して入力を続ける" {
+test "Convert は候補を循環し、次の文字で確定して入力を続ける" {
   let s = Session::new()
   s.type_("ka")
-  ignore(s.press(Space))
+  ignore(s.press(Convert))
   guard @core.view(s.state) is Converted(_, index=0) else { fail("1 件目") }
-  ignore(s.press(Space))
+  ignore(s.press(Convert))
   guard @core.view(s.state) is Converted(_, index=1) else { fail("2 件目") }
-  ignore(s.press(Space))
-  ignore(s.press(Space))
-  ignore(s.press(Space))
+  ignore(s.press(Convert))
+  ignore(s.press(Convert))
+  ignore(s.press(Convert))
   s.type_("k")
   assert_eq(s.committed.to_string(), "2ka")
   assert_eq(s.state, Composing(raw="k", live=None))
@@ -124,38 +124,38 @@ test "Space は候補を循環し、次の文字で確定して入力を続け�
 test "変換の取り消しと打鍵の削除" {
   let s = Session::new()
   s.type_("ka")
-  ignore(s.press(Space))
-  ignore(s.press(Backspace))
+  ignore(s.press(Convert))
+  ignore(s.press(DeleteBack))
   assert_eq(s.state, Composing(raw="ka", live=None))
-  ignore(s.press(Backspace))
-  ignore(s.press(Backspace))
+  ignore(s.press(DeleteBack))
+  ignore(s.press(DeleteBack))
   assert_eq(s.state, Empty)
-  assert_false(s.press(Backspace).handled)
+  assert_false(s.press(DeleteBack).handled)
   s.type_("ka")
-  ignore(s.press(Escape))
+  ignore(s.press(Cancel))
   assert_eq(s.state, Empty)
   assert_eq(s.committed.to_string(), "")
 }
 
 ///|
-test "Backspace は、エンジンが返した区切りまで削除する。続けて削除する間は変換し直さない" {
+test "DeleteBack は、エンジンが返した区切りまで削除する。続けて削除する間は変換し直さない" {
   let s = Session::new()
   s.type_("kakik")
   s.idle()
-  ignore(s.press(Backspace))
+  ignore(s.press(DeleteBack))
   assert_eq(s.state.raw(), Some("kaki"))
-  ignore(s.press(Backspace))
+  ignore(s.press(DeleteBack))
   assert_eq(s.state.raw(), Some("ka"))
   assert_eq(s.engine.calls, ["live L|kakik"])
   // 追いついていない打鍵があれば、変換してから削除する
   s.type_("ku")
-  ignore(s.press(Backspace))
+  ignore(s.press(DeleteBack))
   assert_eq(s.state.raw(), Some("ka"))
   assert_eq(s.engine.calls, ["live L|kakik", "live L|kaku"])
   // 変換できなければ、打鍵を 1 つ削除する
   s.engine.broken = true
   s.type_("ke")
-  ignore(s.press(Backspace))
+  ignore(s.press(DeleteBack))
   assert_eq(s.state.raw(), Some("kak"))
 }
 
@@ -166,14 +166,14 @@ test "Select は変換中の候補を選ぶ" {
   s.type_("ka")
   ignore(s.press(Select(1)))
   assert_eq(s.state, Composing(raw="ka", live=None))
-  ignore(s.press(Space))
+  ignore(s.press(Convert))
   // 候補は 1ka・2ka・ka
   for case in [(2, 2), (3, 2), (-1, 2), (1, 1)] {
     ignore(s.press(Select(case.0)))
     guard @core.view(s.state) is Converted(_, index~) else { fail("変換中") }
     assert_eq(index, case.1)
   }
-  ignore(s.press(Enter))
+  ignore(s.press(Commit))
   assert_eq(s.committed.to_string(), "2ka")
 }
 
@@ -192,19 +192,19 @@ test "Replace は表示を置き換え、確定・変換・取り消しができ
   assert_eq(s.committed.to_string(), "ｶ")
   assert_eq(s.engine.calls, ["accepted L|ka|ｶ"])
   ignore(s.press(Replace("ｋ")))
-  ignore(s.press(Backspace))
+  ignore(s.press(DeleteBack))
   assert_eq(s.state, Composing(raw="k", live=None))
   ignore(s.press(Replace("ｋ")))
-  ignore(s.press(Space))
+  ignore(s.press(Convert))
   assert_true(s.state is Converted(_, _, index=0))
 }
 
 ///|
-test "解釈しないキーは、確定してからアプリに渡す" {
+test "Exit は、確定してからキーをアプリに渡す" {
   let s = Session::new()
-  assert_false(s.press(Space).handled)
+  assert_false(s.press(Convert).handled)
   s.type_("ka")
-  let step = s.press(Other)
+  let step = s.press(Exit)
   assert_false(step.handled)
   assert_eq(step.commit, Some("<ka>"))
 }
@@ -215,31 +215,31 @@ test "エンジンが失敗しても打鍵を失わない" {
   s.type_("ka")
   let composing = s.state
   s.engine.broken = true
-  for key in ([Space, Enter, Other] : Array[@core.Key]) {
-    let step = s.press(key)
+  for command in ([Convert, Commit, Exit] : Array[@core.Command]) {
+    let step = s.press(command)
     assert_true(step.handled)
     assert_true(step.error is Some(_))
     assert_eq(s.state, composing)
   }
   s.engine.broken = false
-  ignore(s.press(Space))
+  ignore(s.press(Convert))
   s.engine.broken = true
   // accepted の失敗は、確定を取り消さない
-  let step = s.press(Enter)
+  let step = s.press(Commit)
   assert_eq(step.commit, Some("1ka"))
   assert_true(step.error is Some(_))
 }
 
 ///|
-test "最後の候補は打鍵のままにし、Backspace は入力中に戻る" {
+test "最後の候補は打鍵のままにし、DeleteBack は入力中に戻る" {
   let s = Session::new()
   s.type_("a->b")
-  ignore(s.press(Space))
+  ignore(s.press(Convert))
   assert_eq(s.engine.calls, ["convert L|a->b"])
   guard @core.view(s.state) is Converted(candidates, ..) else {
     fail("変換中")
   }
   assert_eq(candidates, @engine.Candidates::plain("1a->b", ["2a->b", "a->b"]))
-  ignore(s.press(Backspace))
+  ignore(s.press(DeleteBack))
   assert_eq(s.state, Composing(raw="a->b", live=None))
 }

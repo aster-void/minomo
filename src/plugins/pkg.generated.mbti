@@ -4,15 +4,10 @@ package "aster-void/minomo/plugins"
 import {
   "aster-void/minomo/core",
   "aster-void/minomo/engine",
+  "aster-void/minomo/key",
 }
 
 // Values
-pub const CONTROL_MASK : Int32 = 4
-
-pub const SHIFT_MASK : Int32 = 1
-
-pub const SHORTCUT_MASK : Int32 = 469762124
-
 pub fn plug(&@engine.Engine, Array[&Plugin]) -> &@engine.Engine
 
 pub fn preprocess(Array[&Plugin], String) -> String
@@ -21,9 +16,8 @@ pub fn preprocess(Array[&Plugin], String) -> String
 
 // Types and methods
 pub(all) struct KeyEvent {
-  keyval : Int32
-  modifiers : Int32
-  key : @core.Key
+  press : @key.Press
+  command : @core.Command
   raw : String?
   selection : Selection?
   reading : (String) -> String raise @engine.EngineError

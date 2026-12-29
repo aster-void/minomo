@@ -1,22 +1,21 @@
 ///|
-/// 動作を実行したときに `core` に届くキー
+/// 動作を実行したときに `core` に届く命令
 fn run(
   action : @key_bindings.Action,
   raw : String?,
-) -> @core.Key raise @engine.EngineError {
-  let mut received : @core.Key = Other
+) -> @core.Command raise @engine.EngineError {
+  let mut received : @core.Command = Exit
   ignore(
     action(
       {
-        keyval: 0,
-        modifiers: 0,
-        key: Other,
+        press: { key: Unknown, modifiers: @key.no_modifiers, },
+        command: Exit,
         raw,
         selection: None,
         reading: raw => "<\{raw}>",
       },
       event => {
-        received = event.key
+        received = event.command
         { state: Empty, handled: true, commit: None, error: None, }
       },
     ),
@@ -40,7 +39,7 @@ test "未確定文字列を置き換える" {
 }
 
 ///|
-test "未確定文字列が無ければ、キーをそのまま渡す" {
-  assert_eq(run(@transliterate.katakana, None), Other)
-  assert_eq(run(@transliterate.reading, None), Other)
+test "未確定文字列が無ければ、命令を変えずに渡す" {
+  assert_eq(run(@transliterate.katakana, None), Exit)
+  assert_eq(run(@transliterate.reading, None), Exit)
 }
