@@ -1,19 +1,4 @@
 ///|
-fn to_katakana(text : String) -> String {
-  String::from_array(
-    text
-    .to_array()
-    .map(c => {
-      if c is ('ぁ'..<='ゖ') {
-        (c.to_int() + 0x60).unsafe_to_char()
-      } else {
-        c
-      }
-    }),
-  )
-}
-
-///|
 let half_widths : Map[Char, String] = {
   let map = Map([])
   let add = (full : String, half : String, mark : String) => {

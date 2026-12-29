@@ -6,13 +6,17 @@ pub let hiragana : @key_bindings.Action = @key_bindings.replace_command(event =>
 
 ///|
 pub let katakana : @key_bindings.Action = @key_bindings.replace_command(event => {
-  event.raw.map(raw => Replace(to_katakana(@romaji.to_kana(raw.to_array()))))
+  event.raw.map(raw => {
+    Replace(@romaji.to_katakana(@romaji.to_kana(raw.to_array())))
+  })
 })
 
 ///|
 pub let half_width_katakana : @key_bindings.Action = @key_bindings.replace_command(event => {
     event.raw.map(raw => {
-      Replace(to_half_width(to_katakana(@romaji.to_kana(raw.to_array()))))
+      Replace(
+        to_half_width(@romaji.to_katakana(@romaji.to_kana(raw.to_array()))),
+      )
     })
   },
 )

@@ -358,3 +358,19 @@ pub fn is_readable(symbols : ArrayView[Char], at : Int32) -> Bool {
     !unit.is_rare && is_readable(symbols, at + unit.length)
   })
 }
+
+///|
+/// ひらがなをカタカナにする。ほかの文字は変えない。
+pub fn to_katakana(text : String) -> String {
+  String::from_array(
+    text
+    .to_array()
+    .map(c => {
+      if c is ('ぁ'..<='ゖ') {
+        (c.to_int() + 0x60).unsafe_to_char()
+      } else {
+        c
+      }
+    }),
+  )
+}

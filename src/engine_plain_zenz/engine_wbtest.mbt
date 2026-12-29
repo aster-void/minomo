@@ -20,11 +20,6 @@ test "split_pending" {
 }
 
 ///|
-test "to_katakana" {
-  assert_eq(to_katakana("らーめんabc、ゔ"), "ラーメンabc、ヴ")
-}
-
-///|
 test "split_symbols は記号の前後で区切る" {
   let split = (kana : String) => {
     split_symbols(kana.to_array()).map(part => {

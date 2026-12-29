@@ -48,3 +48,8 @@ test "is_readable" {
     assert_true(!is_readable(symbols.to_array(), 0))
   }
 }
+
+///|
+test "to_katakana" {
+  assert_eq(to_katakana("らーめんabc、ゔ"), "ラーメンabc、ヴ")
+}

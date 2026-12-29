@@ -42,21 +42,6 @@ fn split_reading(kana : ArrayView[Char]) -> Array[String] {
 }
 
 ///|
-fn to_katakana(hiragana : String) -> String {
-  String::from_iter(
-    hiragana
-    .iter()
-    .map(c => {
-      if c is ('ぁ'..<='ゖ') {
-        (c.to_int() + 0x60).unsafe_to_char()
-      } else {
-        c
-      }
-    }),
-  )
-}
-
-///|
 /// 変換する読みと、続きの打鍵でかなが決まる末尾の英字 (`k`・`sh`) に分ける。
 fn split_pending(kana : ArrayView[Char]) -> (ArrayView[Char], String) {
   let mut end = kana.length()
@@ -98,7 +83,7 @@ fn PlainZenz::generate(
   left : String,
   kana : String,
 ) -> String raise @engine.EngineError {
-  let text = self.zenz.generate(left, to_katakana(kana)) catch {
+  let text = self.zenz.generate(left, @romaji.to_katakana(kana)) catch {
     // 感動詞など (「うう」「わわ」) では同じ語を繰り返し続ける。ほとんどは、かなのままが正しい
     Runaway => return kana
     error => raise EngineError("zenz: \{error}")
