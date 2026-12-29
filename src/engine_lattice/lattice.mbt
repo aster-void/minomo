@@ -105,9 +105,10 @@ const PATHS_PER_PART : Int32 = 8
 const UNLISTED_LOWERCASE_COST : Int32 = 20000
 
 ///|
-/// 一覧の英単語の、ローマ字として読めない書きかけのコスト。
-/// 書き終えた語と打ちかけのローマ字 (`Google` + `d`) より高く、打ち間違いを含む解釈 (`cお`) より低くする。
-const UNFINISHED_ENGLISH_COST : Int32 = 25000
+/// 英単語の、ローマ字として読めない書きかけのコスト。長いほど、別の語の並びが偶然に英単語の先頭と一致することは少ない。
+fn unfinished_english_cost(length : Int32) -> Int32 {
+  @cmp.maximum(26000 - 1500 * length, 12000)
+}
 
 ///|
 const UNLISTED_KANA_COST : Int32 = 12000
@@ -120,6 +121,10 @@ const RARE_SPELLING_COST : Int32 = 4000
 ///|
 /// `splits_english` の語のつなぎ方のコスト。ほかの解釈が無いことがあるので、禁止はしない。
 const SPLIT_ENGLISH_COST : Int32 = 20000
+
+///|
+/// `is_unfinished_kana` の略語のコスト。打ちかけのローマ字の解釈と同じ高さになる。
+const UNFINISHED_KANA_COST : Int32 = 16000
 
 ///|
 /// 大文字・数字・記号は、ほかに解釈が無い。
@@ -310,7 +315,9 @@ fn edges(
     if end == symbols.length() && !@romaji.is_readable(symbols, at) {
       let surface = String::from_array(symbols[at:])
       let noun = dictionary.unlisted().noun
-      edges.push(english(at, end, surface, noun, UNFINISHED_ENGLISH_COST))
+      edges.push(
+        english(at, end, surface, noun, unfinished_english_cost(end - at)),
+      )
     }
     prefix = if end < symbols.length() {
       dictionary.advance(p, symbols[end].to_ascii_lowercase())
@@ -521,12 +528,15 @@ fn Search::join(
       let paths = paths
         .iter()
         .map(path => {
-          if path.words is Word(previous, ..) &&
-            splits_english(self.symbols, at, previous, edge) {
-            { ..path, cost: path.cost + SPLIT_ENGLISH_COST, }
+          guard path.words is Word(previous, ..) else { path }
+          let cost = if splits_english(self.symbols, at, previous, edge) {
+            SPLIT_ENGLISH_COST
+          } else if is_unfinished_kana(self.symbols, at, previous, edge) {
+            UNFINISHED_KANA_COST
           } else {
-            path
+            0
           }
+          { ..path, cost: path.cost + cost, }
         })
       connect(self.dictionary, paths, left, PATHS_PER_PART)
     } else {
@@ -590,6 +600,20 @@ fn splits_english(
       !symbols[at:edge.end].iter().all(c => c.is_ascii_uppercase())
     _ => false
   }
+}
+
+///|
+/// 日本語に続く末尾の略語 `edge` が、打ちかけのローマ字とも読めるか (`友だch`・`これはts`)
+fn is_unfinished_kana(
+  symbols : ArrayView[Char],
+  at : Int32,
+  previous : Edge,
+  edge : Edge,
+) -> Bool {
+  previous.kind is Japanese &&
+  edge.kind is English &&
+  edge.end == symbols.length() &&
+  @romaji.is_pending(symbols, at)
 }
 
 ///|
