@@ -63,16 +63,20 @@ test "HTML" {
 ///|
 fn commands() -> @notation.Commands {
   @notation.Commands::new(emoji=() => {
-    "saxophone": "🎷",
-    "saxophonist": "🎷",
-    "essax": "E",
-    "alto-sax": "A",
-    "sa": "S",
-    "safe": "🔒",
-    "pizza": "🍕",
-    "spider": "🕷",
-    "alpha": "絵",
-    "camera": "📷",
+    [
+      ("E", ["essax"], []),
+      ("A", ["alto-sax"], []),
+      ("🎵", ["note"], ["saxes"]),
+      ("🎼", ["score"], ["sax"]),
+      ("🎷", ["saxophone", "saxophonist"], ["sax"]),
+      ("🍕", ["pizza"], []),
+      ("🕷", ["spider"], []),
+      ("絵", ["alpha", "picture"], []),
+      ("📷", ["camera"], []),
+    ].map(entry => {
+      let (text, names, keywords) = entry
+      @notation.Emoji::{ text, names, keywords, }
+    })
   })
 }
 
@@ -106,16 +110,25 @@ fn convert(
 
 ///|
 test "綴りの続きを予測する。`\\` の前だけを 1 回変換する" {
-  // `sa` は 🔒 より短いので先に出る
+  // 綴りの前方一致・キーワードの完全一致・前方一致・語の前方一致・部分一致
   assert_eq(
     convert(Live, "\\sax"),
-    ([], ["\\sax", "🎷/\\saxophone", "A/\\alto-sax", "E/\\essax"]),
+    (
+      [],
+      [
+        "\\sax", "🎷/\\saxophone", "🎼/\\score", "🎵/\\note", "A/\\alto-sax",
+        "E/\\essax",
+      ],
+    ),
   )
   assert_eq(
     convert(Live, "ka\\sax"),
     (
       ["ka"],
-      ["<ka>\\sax", "<ka>🎷/\\saxophone", "<ka>A/\\alto-sax", "<ka>E/\\essax"],
+      [
+        "<ka>\\sax", "<ka>🎷/\\saxophone", "<ka>🎼/\\score", "<ka>🎵/\\note",
+        "<ka>A/\\alto-sax", "<ka>E/\\essax",
+      ],
     ),
   )
   assert_eq(
@@ -123,8 +136,8 @@ test "綴りの続きを予測する。`\\` の前だけを 1 回変換する" {
     (
       ["ka"],
       [
-        "<ka>🎷/\\saxophone", "<ka>A/\\alto-sax", "<ka>E/\\essax", "<ka>\\sax",
-        "2ka\\sax",
+        "<ka>🎷/\\saxophone", "<ka>🎼/\\score", "<ka>🎵/\\note", "<ka>A/\\alto-sax",
+        "<ka>E/\\essax", "<ka>\\sax", "2ka\\sax",
       ],
     ),
   )
@@ -132,9 +145,13 @@ test "綴りの続きを予測する。`\\` の前だけを 1 回変換する" {
 
 ///|
 test "予測は、完全一致を先頭にし、同じ綴りなら LaTeX を優先する" {
-  assert_eq(convert(Live, "ka\\alpha").1, ["<ka>α", "<ka>α/\\alpha"])
+  assert_eq(convert(Live, "ka\\alpha").1, [
+    "<ka>α", "<ka>α/\\alpha", "<ka>絵/\\picture",
+  ])
   assert_eq(convert(Live, "\\alp").1[:2].to_owned(), ["\\alp", "α/\\alpha"])
-  assert_eq(convert(Candidates, "ka\\alpha").1, ["<ka>α/\\alpha", "2kaα"])
+  assert_eq(convert(Candidates, "ka\\alpha").1, [
+    "<ka>α/\\alpha", "<ka>絵/\\picture", "2kaα",
+  ])
 }
 
 ///|

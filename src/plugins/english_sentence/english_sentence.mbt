@@ -22,7 +22,8 @@ fn EnglishSentence::is_english_chunk(
   chunk : String,
   unfinished~ : Bool,
 ) -> Bool {
-  guard chunk.iter().all(c => c.is_ascii()) else { return false }
+  // `\` に続く綴りは、記号になる
+  guard chunk.iter().all(c => c.is_ascii() && c != '\\') else { return false }
   let words = [""]
   for c in chunk {
     if c.is_ascii_alphabetic() {
@@ -48,7 +49,7 @@ pub impl @plugins.Plugin for EnglishSentence with fn on_key(self, event, next~) 
     (
       event.press.modifiers.shift ||
       (
-        event.selection is None &&
+        !(event.selection is Some({ index: Some(_), .. })) &&
         raw.contains(" ") &&
         self.is_english_chunk(
           raw.split(" ").last().unwrap().to_owned(),
@@ -66,7 +67,14 @@ pub impl @plugins.Plugin for EnglishSentence with fn on_convert(
   next~,
 ) {
   guard request.symbols.any(s => s.typed == " ") else { return next(request) }
-  let chunks = request.symbols.split(s => s.typed == " ")
+  let chunks = [[]]
+  for symbol in request.symbols {
+    if symbol.typed == " " {
+      chunks.push([])
+    } else {
+      chunks[chunks.length() - 1].push(symbol)
+    }
+  }
   let converted = []
   let responses : Array[@plugins.Response] = []
   let mut text = ""
@@ -92,6 +100,12 @@ pub impl @plugins.Plugin for EnglishSentence with fn on_convert(
         None => next(chunk)
       }
       converted.push((chunk, response))
+      response
+    }
+    // 予測は、打鍵の末尾の続きだけ
+    let response = if request.purpose is Live && !is_last {
+      { ..response, candidates: { ..response.candidates, rest: [], }, }
+    } else {
       response
     }
     responses.push(response)

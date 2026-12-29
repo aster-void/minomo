@@ -15,42 +15,77 @@ priv struct Table {
   emoji : Map[String, String]
   /// 最長の綴りの文字数
   longest : Int32
-  /// 予測に出す綴りと記号。綴りの短い順
-  suggested : Array[(String, String)]
+  /// 予測に出す綴り。同じ段階で一致したときに、先に出す順
+  names : Array[Name]
+  /// 予測に出すキーワードと、その記号の代表の綴り。並びは `names` と同じ
+  keywords : Array[(String, Name)]
 }
 
 ///|
-/// `emoji` は、絵文字の英語名と絵文字。LaTeX のコマンドと同じ綴りなら、LaTeX を優先する。
-pub fn Commands::new(emoji~ : () -> Map[String, String]) -> Commands {
+/// `\` に続く綴りと、その記号
+priv struct Name {
+  name : String
+  text : String
+}
+
+///|
+pub(all) struct Emoji {
+  text : String
+  /// 綴り。1 つ以上あり、中心的なものから並べる。先頭を代表とする
+  names : Array[String]
+  /// 置き換えには使わず、予測だけに使う語
+  keywords : Array[String]
+}
+
+///|
+/// 絵文字の綴りが LaTeX のコマンドと同じなら、LaTeX を優先する。
+pub fn Commands::new(emoji~ : () -> Array[Emoji]) -> Commands {
   { table: Lazy(() => Table::new(parse_table(latex_table), emoji())), }
 }
 
 ///|
-fn Table::new(
-  latex : Map[String, String],
-  emoji : Map[String, String],
-) -> Table {
-  let suggested = []
+fn Table::new(latex : Map[String, String], emojis : Array[Emoji]) -> Table {
+  let names = []
   for name, text in latex {
     // そのままの綴りに置き換えるコマンドは、記号ではない
     if !text.iter().any(c => c is ('a'..<='z')) {
-      suggested.push((name, text))
+      names.push(((0, name.char_length()), Name::{ name, text, }))
     }
   }
-  for name, text in emoji {
-    if !latex.contains(name) {
-      suggested.push((name, text))
+  let emoji = Map([])
+  let keywords = []
+  for entry in emojis {
+    let text = entry.text
+    for name in entry.names {
+      emoji[name] = text
+    }
+    // LaTeX のコマンドと同じ綴り (`smile`) は、置き換えに使えないので、キーワードとして扱う
+    let owned = entry.names.filter(name => !latex.contains(name))
+    for position, name in owned {
+      names.push(((position, name.char_length()), { name, text, }))
+    }
+    let taken = entry.names.filter(name => latex.contains(name))
+    for position, keyword in [..taken, ..entry.keywords] {
+      let name = Name::{ name: owned.get(0).unwrap_or(entry.names[0]), text, }
+      keywords.push(((position, keyword.char_length()), (keyword, name)))
     }
   }
-  suggested.sort_by_key(entry => (entry.0.char_length(), entry.0))
-  let longest = [latex, emoji].fold(init=0, (longest, names) => {
-    names
+  names.sort_by_key(entry => entry.0)
+  keywords.sort_by_key(entry => entry.0)
+  let longest = [latex, emoji].fold(init=0, (longest, table) => {
+    table
     .keys()
     .fold(init=longest, (longest, name) => {
       @cmp.maximum(longest, name.char_length())
     })
   })
-  { latex, emoji, longest, suggested, }
+  {
+    latex,
+    emoji,
+    longest,
+    names: names.map(entry => entry.1),
+    keywords: keywords.map(entry => entry.1),
+  }
 }
 
 ///|
@@ -95,8 +130,8 @@ pub impl @plugins.Plugin for Commands with fn on_convert(self, request, next~) {
     next({ ..request, symbols: out[:head].to_owned(), })
   }
   let candidates = suggested.map(entry => @engine.Candidate::{
-    text: "\{before.candidates.first.text}\{entry.1}",
-    description: Some("\\\{entry.0}"),
+    text: "\{before.candidates.first.text}\{entry.text}",
+    description: Some("\\\{entry.name}"),
   })
   let is_exact = table.get(name, emoji=true) is Some(_)
   let typed = symbols[start:]
@@ -180,17 +215,14 @@ const MAX_SUGGESTIONS : Int32 = 9
 
 ///|
 /// `typed` から予測する綴りと記号と、`typed` で始まる、より長い綴りがあるか。
-/// 完全一致・前方一致・`-` で区切った語の前方一致・部分一致の順に並べる。
-fn Table::suggest(
-  self : Table,
-  typed : String,
-) -> (Array[(String, String)], Bool) {
+/// キーワードは多くの絵文字に共通するので (`face`)、`typed` で始まる綴りより後ろに置く。
+fn Table::suggest(self : Table, typed : String) -> (Array[Name], Bool) {
   let exact = []
   let prefix = []
   let word = []
   let partial = []
-  for entry in self.suggested {
-    let name = entry.0
+  for entry in self.names {
+    let name = entry.name
     if name == typed {
       exact.push(entry)
     } else if name.has_prefix(typed) {
@@ -201,13 +233,26 @@ fn Table::suggest(
       partial.push(entry)
     }
   }
+  let keyword_exact = []
+  let keyword_prefix = []
+  for entry in self.keywords {
+    let (keyword, name) = entry
+    if keyword == typed {
+      keyword_exact.push(name)
+    } else if keyword.has_prefix(typed) {
+      keyword_prefix.push(name)
+    }
+  }
   let found = []
   let seen = Set([])
-  for entry in [..exact, ..prefix, ..word, ..partial] {
+  for
+    entry in [
+      ..exact, ..prefix, ..keyword_exact, ..keyword_prefix, ..word, ..partial,
+    ] {
     if found.length() == MAX_SUGGESTIONS {
       break
     }
-    if seen.insert_and_check(entry.1) {
+    if seen.insert_and_check(entry.text) {
       found.push(entry)
     }
   }

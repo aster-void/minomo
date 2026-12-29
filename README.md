@@ -7,11 +7,11 @@ IBus・fcitx5 用のミニマルな日本語入力です。
 | 状態 | キー | 動作 |
 |---|---|---|
 | 入力中 | 文字 | ライブ変換 |
-| 入力中 | Space | 変換 (続けて押すと、ほかの候補・ひらがな・打鍵のままの順に切り替わる)。記号は、読みや英語名でも候補に出る (`mugendai` → ∞、`em-dash` → —) |
+| 入力中 | Space | 変換 (続けて押すと、ほかの候補・ひらがな・打鍵のままの順に切り替わる)。記号は、読みや英語名でも候補に出る (`mugendai` → ∞、`em-dash` → —)。絵文字は、入力全体が読みかその一部なら候補に出る (`sakkusu` → 🎷) |
 | 入力中 | Shift+Space | 空白を入力する。空白で区切った打鍵のうち、英単語はそのまま残し、ほかは変換する (`claude codewotukau` → `claude code を使う`)。英単語の後の空白は、2 つ目から Space で入力できる |
 | 入力中 | Enter | 表示している変換結果を確定 |
 | 入力中 | Backspace | かな 1 つ・英字 1 文字を削除 (`きょう` → `きょ` → 空、`google` → `googl`) |
-| 入力中 | `\` に続く綴り | LaTeX のコマンド (`\alpha` → α) を記号にする。綴りの途中 (`\alp`) なら、予測の一覧を表示する |
+| 入力中 | `\` に続く綴り | LaTeX のコマンド (`\alpha` → α) と絵文字の英語名 (`\saxophone` → 🎷) を記号にする。綴りの途中 (`\sax`) なら、予測の一覧を表示する |
 | 入力中 | Tab / ↓ / ↑ | 予測を選ぶ。予測が無ければ、確定してアプリに渡す |
 | 入力中・変換中 | F6 / F7 / F8 / F9 / F10 | かな / カタカナ / 半角カタカナ / 英単語を残したかな (`puzzledesu` → `puzzle です`) / ローマ字に置き換える (Enter で確定) |
 | 入力中・変換中 | Ctrl+H / Ctrl+M | Backspace / Enter と同じ |
@@ -112,6 +112,7 @@ Minomo は GPL-3.0-or-later です。rpm には次のものを同梱します。
 - [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT)
 - [Mozc](https://github.com/google/mozc) の辞書 (BSD-3-Clause。IPAdic と沖縄辞書を含む)
 - 記号の表。出典は Mozc の記号辞書 (BSD-3-Clause)・[Unicode CLDR](https://cldr.unicode.org/) と Unicode Character Database (Unicode-3.0)・日本語版 Wikipedia の記号の記事 (CC BY-SA 4.0)
+- 絵文字の表。出典は Unicode CLDR と Unicode の emoji-test.txt (Unicode-3.0)・Mozc の絵文字の表 (BSD-3-Clause)・[gemoji](https://github.com/github/gemoji)・[emoji-data](https://github.com/iamcal/emoji-data)・[emojibase](https://github.com/milesj/emojibase)・[emojilib](https://github.com/muan/emojilib)・[JoyPixels](https://github.com/joypixels/emoji-toolkit) の画像以外 (MIT)
 - ネットスラングの表。語と読みの一部は日本語版 Wiktionary と Wikipedia の記事 (CC BY-SA 4.0) による
 - [Meltype](https://github.com/meltype/Meltype) の辞書 (GPL-3.0-or-later・CC BY-SA 4.0 ほか。ファイルごとの出典とライセンスは、rpm の `LICENSE.meltype-dictionary` にある)
 - [EDICT2](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project) を Mozc の辞書の形にした [mozcdic-ut-edict2](https://github.com/utuhiro78/mozcdic-ut-edict2) (Electronic Dictionary Research and Development Group、CC BY-SA 4.0)

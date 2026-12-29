@@ -7,6 +7,7 @@
 | Mozc の辞書に表記か品詞が無い語 (`帰った後で` の `後`)・数詞 | `notation.txt` |
 | 文の中でも使うネットスラング (`特定班`・`エモい`) | `memes.txt` |
 | 入力全体が一致したときだけ使うネットミーム (`おっ、そうだな`) | `src/plugins/memes/memes.tsv` |
+| 絵文字の読み | `src/plugins/emoji/extra.tsv`。機械変換した読みの誤りは `yomi.tsv`。どちらも `uv run --script src/plugins/emoji/build.py` で `emoji.tsv` に反映する |
 | 英字のまま出力する語 | `english/` |
 
 - Meltype から取り込まないもの: 動詞・形容詞、略称の読み (`SHORTENED`)・誤読 (`MISSPELLED`)・`VARIANT`、Mozc の辞書にある読みと表記の組

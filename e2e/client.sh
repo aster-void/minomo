@@ -57,6 +57,9 @@ cases=(
   'tanosii\bigcu<Tab><Candidates>' '[*楽しい⋃ (\bigcup)|楽しい⨃ (\bigcupdot)|tanosii\bigcu]楽しい⋃'
   '\bigcu <Down><Candidates>' '[⋃ (\bigcup)|*⨃ (\bigcupdot)|\bigcu]⨃'
   '\bigcu<Up><BS><Candidates>' '[⋃ (\bigcup)|⨃ (\bigcupdot)]\bigcu'
+  'tanosii\sax<Tab><Candidates>' '[*楽しい🎷 (\saxophone)|tanosii\sax]楽しい🎷'
+  '\sax' '\sax'                                           # 予測を選ばなければ、表示のまま確定する
+  'sakkusu <Up><Up>' '🎷'                                 # 絵文字の読み。打鍵のままの候補の前
   'a<Tab>' 'あ<Tab>'
 )
 

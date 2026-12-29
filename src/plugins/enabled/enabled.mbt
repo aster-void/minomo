@@ -28,10 +28,13 @@ pub fn plugins(
       ("F10", @transliterate.as_typed),
     ]),
     ime_switch,
-    @english_sentence.EnglishSentence::new(is_english~),
+    // 入力全体を見るプラグインは、入力を空白で区切る `EnglishSentence` より外側に置く。
+    // 記号の候補の後ろに加えるので、`SymbolNames` より外側に置く
+    @emoji.Emoji::new(),
     @symbol_names.SymbolNames::new(),
     // 書式の設定によらず表記どおりに出すので、書式のプラグインより外側に置く
     @memes.Memes::new(),
+    @english_sentence.EnglishSentence::new(is_english~),
   ]
   // 変換結果は、配列の後ろのプラグインから加工する
   if format.space_units {
@@ -46,7 +49,12 @@ pub fn plugins(
   plugins.append([
     @symbols.Spelling::{ table: [("…", format.ellipsis)], },
     // 打鍵は、配列の先頭のプラグインから加工する。Ligature は、綴りの一部 (`zh`) も置き換えるので、記法を先に適用する
-    @notation.Commands::new(emoji=() => Map([])),
+    @notation.Commands::new(emoji=() => {
+      @emoji.entries().map(entry => {
+        let { text, names, keywords, .. } = entry
+        { text, names, keywords, }
+      })
+    }),
     @notation.Html::new(),
     // Punctuation は `/=` の `/` なども置き換えるので、Ligature を先に適用する
     @symbols.Ligature::{ },

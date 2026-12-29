@@ -84,6 +84,8 @@ test "プラグインの候補は、エンジンの候補の後ろに加える" 
     ("mugendai2", None),
     ("∞", Some("無限大記号")),
     ("♾", Some("無限大")),
+    // U+FE0F の有無で見た目が違う
+    ("♾️", Some("無限大")),
   ])
 }
 
@@ -133,6 +135,7 @@ test "空白で区切った打鍵のうち、英単語でないものだけを�
   assert_eq(engine.live(input("pen a->b a")), {
     text: "pen a→b a",
     ends: [1, 2, 3, 4, 5, 7, 8, 9, 10],
+    suggestions: [],
   })
   // 打っている途中の英単語は、末尾だけ英単語とみなす
   assert_eq(engine.live(input("I->pe pe->")).text, "I→pe pe→")
@@ -145,6 +148,10 @@ test "空白で区切った打鍵のうち、英単語でないものだけを�
   assert_eq(texts("I am a pen."), ["I am a pen."])
   // 語が英単語なら、続く記号も打鍵のまま残す
   assert_eq(texts("I am a->pen"), ["I am a->pen"])
+  assert_eq(texts("pen neko"), ["pen neko", "pen neko2"])
+  let { text, suggestions, .. } = engine.live(input("\\alp \\saxophon"))
+  assert_eq(text, "\\alp \\saxophon")
+  assert_eq(suggestions.map(c => c.text), ["\\alp 🎷"])
   engine.accepted(input("a->b pen"), "確定")
   assert_eq(echo.accepted, [("a→b pen", "確定")])
 }

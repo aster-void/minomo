@@ -1,0 +1,18 @@
+import {
+  "aster-void/minomo/engine",
+  "aster-void/minomo/plugins",
+  "aster-void/minomo/romaji",
+  "moonbitlang/core/int",
+}
+
+supported_targets = "+native"
+
+options(
+  "pre-build": [
+    {
+      "input": "emoji.tsv",
+      "output": "emoji_tsv.mbt",
+      "command": ":embed -i $input -o $output --name emoji_tsv --text",
+    },
+  ],
+)

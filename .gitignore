@@ -1,8 +1,11 @@
 _build/
 .mooncakes/
 dist/
+# src/plugins/emoji/build.py が取得する
+src/plugins/emoji/sources/
 result
 # moon の pre-build が TSV から作る
 src/plugins/notation/*_table.mbt
+src/plugins/emoji/emoji_tsv.mbt
 src/plugins/memes/memes_tsv.mbt
 src/plugins/symbol_names/symbols.mbt

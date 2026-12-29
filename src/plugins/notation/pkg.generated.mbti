@@ -12,8 +12,14 @@ import {
 
 // Types and methods
 type Commands
-pub fn Commands::new(emoji~ : () -> Map[String, String]) -> Self
+pub fn Commands::new(emoji~ : () -> Array[Emoji]) -> Self
 pub impl @plugins.Plugin for Commands
+
+pub(all) struct Emoji {
+  text : String
+  names : Array[String]
+  keywords : Array[String]
+}
 
 type Html
 pub fn Html::new() -> Self

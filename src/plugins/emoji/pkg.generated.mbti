@@ -1,0 +1,29 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/minomo/plugins/emoji"
+
+import {
+  "aster-void/minomo/engine",
+  "aster-void/minomo/plugins",
+}
+
+// Values
+pub fn entries() -> Array[Entry]
+
+// Errors
+
+// Types and methods
+type Emoji
+pub fn Emoji::new() -> Self
+pub impl @plugins.Plugin for Emoji
+
+pub struct Entry {
+  text : String
+  description : String
+  readings : Array[String]
+  names : Array[String]
+  keywords : Array[String]
+}
+
+// Type aliases
+
+// Traits

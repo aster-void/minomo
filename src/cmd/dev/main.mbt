@@ -94,7 +94,7 @@ fn convert(engine : &@engine.Engine, left : String, raw : String) -> Output {
 }
 
 ///|
-/// 打鍵してから表示できる文字列すべて。空白は、確定するまでの打鍵を変換しない Shift+Space として打つ。
+/// 打鍵してから表示できる文字列すべて。空白は Shift+Space として打つ。
 fn choices(
   engine : &@engine.Engine,
   plugins : Array[&@plugins.Plugin],
@@ -107,7 +107,7 @@ fn choices(
   let show = (effects : Array[@session.Effect]) => {
     for effect in effects {
       match effect {
-        Candidates(Some({ candidates: { first, rest, }, index: 0, })) =>
+        Candidates(Some({ candidates: { first, rest, }, index: Some(0), })) =>
           texts.append([first, ..rest].map(c => c.text))
         Preedit(Some({ text, .. })) => texts.push(text)
         Message(Some(reason)) => errors.push(reason)
