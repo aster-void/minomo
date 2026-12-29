@@ -2,6 +2,7 @@
 package "aster-void/minomo/plugins/notation"
 
 import {
+  "aster-void/minomo/engine",
   "aster-void/minomo/plugins",
 }
 

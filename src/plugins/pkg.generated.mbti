@@ -5,12 +5,15 @@ import {
   "aster-void/minomo/core",
   "aster-void/minomo/engine",
   "aster-void/minomo/key",
+  "moonbitlang/core/debug",
 }
 
 // Values
 pub fn plug(&@engine.Engine, Array[&Plugin]) -> &@engine.Engine
 
-pub fn preprocess(Array[&Plugin], String) -> String
+pub fn preprocess(Array[&Plugin], String) -> String? raise @engine.EngineError
+
+pub fn typed_symbols(String) -> Array[Symbol]
 
 // Errors
 
@@ -23,18 +26,45 @@ pub(all) struct KeyEvent {
   reading : (String) -> String raise @engine.EngineError
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) enum Purpose {
+  Live
+  Candidates
+  Reading
+}
+
+pub(all) struct Request {
+  left : String
+  symbols : Array[Symbol]
+  purpose : Purpose
+}
+pub fn Request::typed(Self) -> String
+
+pub(all) struct Response {
+  symbols : Array[Symbol]
+  candidates : @engine.Candidates
+  ends : Array[Int32]
+}
+pub fn Response::map_text(Self, (String) -> String) -> Self
+
 pub(all) struct Selection {
   index : Int32
   count : Int32
 }
 
+#derive(Eq, @debug.Debug)
+pub(all) struct Symbol {
+  text : String
+  typed : String
+}
+pub fn Symbol::first_char(Self) -> Char
+pub fn Symbol::merge(ArrayView[Self], String) -> Self
+
 // Type aliases
+pub type Convert = (Request) -> Response raise @engine.EngineError
 
 // Traits
 pub(open) trait Plugin {
-  fn preprocess(Self, String) -> String = _
-  fn is_literal(Self, String) -> Bool = _
   fn on_key(Self, KeyEvent, next~ : (KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError = _
-  fn postprocess(Self, left~ : String, String) -> String = _
-  fn candidates(Self, raw~ : String, symbols~ : String) -> Array[@engine.Candidate] = _
+  fn on_convert(Self, Request, next~ : (Request) -> Response raise @engine.EngineError) -> Response raise @engine.EngineError = _
 }

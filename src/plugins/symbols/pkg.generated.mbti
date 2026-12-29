@@ -2,6 +2,7 @@
 package "aster-void/minomo/plugins/symbols"
 
 import {
+  "aster-void/minomo/engine",
   "aster-void/minomo/plugins",
 }
 
@@ -26,10 +27,6 @@ pub(all) struct Spelling {
   table : Array[(String, String)]
 }
 pub impl @plugins.Plugin for Spelling
-
-pub(all) struct WordDot {
-}
-pub impl @plugins.Plugin for WordDot
 
 // Type aliases
 
