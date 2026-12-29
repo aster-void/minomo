@@ -3,7 +3,7 @@ import {
   "aster-void/minomo/engine",
   "aster-void/minomo/key",
   "aster-void/minomo/session",
-  "conglinyizhi/moondbus/src" @dbus,
+  "conglinyizhi/moondbus/src" @moondbus,
   "moonbitlang/core/cmp",
 }
 

@@ -47,7 +47,7 @@ priv struct Call {
 ///|
 /// PROTOCOL.md のプロトコルで通信する。入力欄は、D-Bus のオブジェクトのパスで区別する。
 struct DBus {
-  conn : @dbus.Connection
+  conn : @moondbus.Connection
   bus : Bus
   contexts : Map[String, Context]
   mut created : Int32
@@ -61,10 +61,10 @@ pub fn DBus::connect(
   address~ : String,
 ) -> DBus raise @connection.ConnectionError {
   let conn = check(
-    @dbus.connect_address(address),
+    @moondbus.connect_address(address),
     "D-Bus に接続できない",
   )
-  ignore(check(@dbus.hello(conn), "Hello に失敗した"))
+  ignore(check(@moondbus.hello(conn), "Hello に失敗した"))
   let self = {
     conn,
     bus,
@@ -74,11 +74,11 @@ pub fn DBus::connect(
     call: None,
   }
   // D-Bus が Minomo を起動したときは、応答の前に CreateEngine が届くことがある。応答は receive で確認する
-  let e = @dbus.Encoder::new()
+  let e = @moondbus.Encoder::new()
   e.string(bus.name())
   e.u32(4) // DBUS_NAME_FLAG_DO_NOT_QUEUE
   self.write(
-    @dbus.build_method_call(
+    @moondbus.build_method_call(
       "org.freedesktop.DBus",
       "/org/freedesktop/DBus",
       "org.freedesktop.DBus",
@@ -114,13 +114,13 @@ fn DBus::write(
   self : DBus,
   message : Bytes,
 ) -> Unit raise @connection.ConnectionError {
-  ignore(check(@dbus.send_raw(self.conn, message), "送信に失敗した"))
+  ignore(check(@moondbus.send_raw(self.conn, message), "送信に失敗した"))
 }
 
 ///|
 priv enum Reply {
   Empty
-  Value(String, (@dbus.Encoder) -> Unit)
+  Value(String, (@moondbus.Encoder) -> Unit)
   UnknownMethod(String)
 }
 
@@ -134,14 +134,20 @@ fn DBus::reply(
   let serial = self.next_serial()
   self.write(
     match reply {
-      Empty => @dbus.build_method_return(sender, call, b"", "", serial)
+      Empty => @moondbus.build_method_return(sender, call, b"", "", serial)
       Value(signature, write) => {
-        let e = @dbus.Encoder::new()
+        let e = @moondbus.Encoder::new()
         write(e)
-        @dbus.build_method_return(sender, call, e.finish(), signature, serial)
+        @moondbus.build_method_return(
+          sender,
+          call,
+          e.finish(),
+          signature,
+          serial,
+        )
       }
       UnknownMethod(name) =>
-        @dbus.build_error(
+        @moondbus.build_error(
           sender, call, "org.freedesktop.DBus.Error.UnknownMethod", name, serial,
         )
     },
@@ -167,7 +173,7 @@ pub impl @connection.Connection for DBus with fn has_pending(self) {
 ///|
 pub impl @connection.Connection for DBus with fn receive(self) {
   for ;; {
-    match @dbus.recv_message(self.conn) {
+    match @moondbus.recv_message(self.conn) {
       Ok(raw) => if self.read(raw) is Some(incoming) { return incoming }
       // 0 は切断
       Err(0) => return Disconnected
@@ -183,7 +189,7 @@ fn DBus::read(
   self : DBus,
   raw : Bytes,
 ) -> @connection.Incoming? raise @connection.ConnectionError {
-  guard @dbus.parse_message(raw) is Some(message) else {
+  guard @moondbus.parse_message(raw) is Some(message) else {
     raise ConnectionError("D-Bus メッセージが壊れている")
   }
   match message.msg_type {
@@ -201,7 +207,7 @@ fn DBus::read(
     // NameAcquired など
     _ => return None
   }
-  let fields = @dbus.parse_header_fields(raw)
+  let fields = @moondbus.parse_header_fields(raw)
   let sender = fields.sender.unwrap_or("")
   let iface = fields.interface.unwrap_or("")
   let name = fields.member.unwrap_or("")
@@ -211,9 +217,9 @@ fn DBus::read(
     path,
     iface,
     name,
-    @dbus.Decoder::new(message.body),
+    @moondbus.Decoder::new(message.body),
   ) catch {
-    @dbus.DecodeError::DecodeError(reason) =>
+    @moondbus.DecodeError::DecodeError(reason) =>
       raise ConnectionError(
         "\{iface}.\{name} の引数を読めない: \{reason}",
       )
@@ -255,7 +261,7 @@ fn DBus::dispatch(
   path : String,
   iface : String,
   name : String,
-  args : @dbus.Decoder,
+  args : @moondbus.Decoder,
 ) -> Dispatched raise {
   let unknown : Dispatched = Reply(UnknownMethod("\{path} \{iface}.\{name}"))
   let iface = match iface.strip_prefix(self.bus.interface_prefix()) {
@@ -435,9 +441,9 @@ fn DBus::emit(
   path : String,
   name : String,
   signature : String,
-  write : (@dbus.Encoder) -> Unit,
+  write : (@moondbus.Encoder) -> Unit,
 ) -> Unit raise @connection.ConnectionError {
-  let e = @dbus.Encoder::new()
+  let e = @moondbus.Encoder::new()
   write(e)
   let destination = match self.bus {
     // ほかのプロセスに入力内容を配信しない
@@ -446,7 +452,7 @@ fn DBus::emit(
     IBus => None
   }
   self.write(
-    @dbus.build_signal(
+    @moondbus.build_signal(
       path,
       "\{self.bus.interface_prefix()}.Engine",
       name,

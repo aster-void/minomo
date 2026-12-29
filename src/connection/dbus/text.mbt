@@ -1,6 +1,10 @@
 ///|
 /// IBusText のシリアライズ形式。`underline` は IBUS_ATTR_UNDERLINE_*。
-pub fn write_text(e : @dbus.Encoder, text : String, underline? : Int32) -> Unit {
+pub fn write_text(
+  e : @moondbus.Encoder,
+  text : String,
+  underline? : Int32,
+) -> Unit {
   e.variant_with("(sa{sv}sv)", e => {
     e.struct_with(e => {
       e.string("IBusText")
@@ -33,7 +37,7 @@ pub fn write_text(e : @dbus.Encoder, text : String, underline? : Int32) -> Unit 
 ///|
 /// IBusLookupTable のシリアライズ形式。全部の候補を 1 ページに、説明を付けて表示する。
 fn write_candidates(
-  e : @dbus.Encoder,
+  e : @moondbus.Encoder,
   candidates : @engine.Candidates,
   index : Int32,
 ) -> Unit {
@@ -69,7 +73,7 @@ fn write_candidates(
 }
 
 ///|
-pub fn read_text(d : @dbus.Decoder) -> String raise @dbus.DecodeError {
+pub fn read_text(d : @moondbus.Decoder) -> String raise @moondbus.DecodeError {
   let signature = d.signature()
   guard signature == "(sa{sv}sv)" else {
     raise DecodeError("IBusText の署名が違う: \{signature}")
@@ -83,7 +87,7 @@ pub fn read_text(d : @dbus.Decoder) -> String raise @dbus.DecodeError {
 
 ///|
 /// SetSurroundingText の body から、カーソル (選択範囲があればその先頭) より前の文字列を読む。
-fn read_left(d : @dbus.Decoder) -> String raise @dbus.DecodeError {
+fn read_left(d : @moondbus.Decoder) -> String raise @moondbus.DecodeError {
   let chars = read_text(d).to_array()
   let cursor = d.u32()
   let anchor = d.u32()
