@@ -24,22 +24,17 @@ impl @engine.Engine for Fake with fn accepted(_, _, _) {
 }
 
 ///|
-/// `a` の入力欄で「ka」と打ってから、`b` の入力欄で「i」と打ったときの、指示の表示
-fn sent(busy~ : Bool) -> Array[String] raise {
-  let press = (id, c) => {
-    @connection.Event(id, Key({ key: Char(c), modifiers: @key.no_modifiers, }))
-  }
-  let headless = @headless.Headless::new(
-    [
-      Opened("a"),
-      Opened("b"),
-      press("a", 'k'),
-      press("a", 'a'),
-      press("b", 'i'),
-      Closed("a"),
-    ],
-    busy~,
-  )
+fn press(id : String, c : Char) -> @connection.Incoming {
+  Event(id, Key({ key: Char(c), modifiers: @key.no_modifiers, }))
+}
+
+///|
+/// 指示の表示。`入力欄:未確定文字列`
+fn sent(
+  incoming : Array[@connection.Incoming],
+  busy~ : Bool,
+) -> Array[String] raise {
+  let headless = @headless.Headless::new(incoming, busy~)
   @connection.run(headless, open=() => @session.Session::new(Fake::{ }, []))
   headless.sent.map(sent => {
     let texts = sent.1.map(effect => {
@@ -54,8 +49,16 @@ fn sent(busy~ : Bool) -> Array[String] raise {
 
 ///|
 test "未処理の通知が無いときに、ライブ変換する" {
-  assert_eq(sent(busy=false), [
-    "a:k", "a:<k>", "a:<k>a", "a:<ka>", "b:i", "b:<i>",
-  ])
-  assert_eq(sent(busy=true), ["a:k", "a:ka", "b:i", "b:<i>"])
+  let incoming = [press("a", 'k'), press("a", 'a')]
+  assert_eq(sent(incoming, busy=false), ["a:k", "a:<k>", "a:<k>a", "a:<ka>"])
+  assert_eq(sent(incoming, busy=true), ["a:k", "a:ka", "a:<ka>"])
+}
+
+///|
+test "入力欄の破棄は、その入力欄のライブ変換だけをやめる" {
+  let incoming = id => {
+    [@connection.Opened("a"), Opened("b"), press("b", 'i'), Closed(id)]
+  }
+  assert_eq(sent(incoming("a"), busy=true), ["b:i", "b:<i>"])
+  assert_eq(sent(incoming("b"), busy=true), ["b:i"])
 }
