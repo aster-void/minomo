@@ -11,19 +11,37 @@ pub fn SymbolNames::new() -> SymbolNames {
 }
 
 ///|
-pub impl @plugins.Plugin for SymbolNames with fn candidates(
+/// 候補の後ろに加える。同じ文字列の候補があれば、加える代わりに、その候補の説明にする。
+pub impl @plugins.Plugin for SymbolNames with fn on_convert(
   self,
-  raw~,
-  symbols~,
+  request,
+  next~,
 ) {
+  let response = next(request)
+  guard request.purpose is Candidates else { return response }
   let table = self.table.force()
+  let raw = request.typed()
   // 記号だけの打鍵 (`-`) は、`-` を除くと空文字列になる
   let name = raw.to_lower().replace_all(old="-", new="")
-  let found = []
-  for key in Set::from_array([raw, name, @romaji.to_kana(symbols.to_array())]) {
-    found.append(table.get_or_default(key, []))
+  let kana = @romaji.to_kana(
+    response.symbols.map(s => s.text).join("").to_array(),
+  )
+  let candidates = [response.candidates.first, ..response.candidates.rest]
+  for key in Set::from_array([raw, name, kana]) {
+    for added in table.get_or_default(key, []) {
+      match candidates.search_by(known => known.text == added.text) {
+        None => candidates.push(added)
+        Some(i) =>
+          if candidates[i].description is None {
+            candidates[i] = added
+          }
+      }
+    }
   }
-  found
+  {
+    ..response,
+    candidates: { first: candidates[0], rest: candidates[1:].to_owned(), },
+  }
 }
 
 ///|

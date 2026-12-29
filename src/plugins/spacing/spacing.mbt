@@ -67,18 +67,20 @@ fn is_laughter(chars : Array[Char], at : Int32) -> Bool {
 pub(all) struct SpaceScripts {}
 
 ///|
-pub impl @plugins.Plugin for SpaceScripts with fn postprocess(_, left~, text) {
-  insert_spaces(left, text, (chars, i) => {
-    let is_word = c => is_letter(c) || is_digit(c)
-    if is_japanese(chars[i]) {
-      is_word(chars[i - 1]) && !is_laughter(chars, i - 1)
-    } else {
-      is_japanese(chars[i - 1]) &&
-      is_word(chars[i]) &&
-      !is_laughter(chars, i) &&
-      !(chars.length() - i <= PENDING_LENGTH &&
-      chars[i:].all(c => c is ('a'..<='z')))
-    }
+pub impl @plugins.Plugin for SpaceScripts with fn on_convert(_, request, next~) {
+  next(request).map_text(text => {
+    insert_spaces(request.left, text, (chars, i) => {
+      let is_word = c => is_letter(c) || is_digit(c)
+      if is_japanese(chars[i]) {
+        is_word(chars[i - 1]) && !is_laughter(chars, i - 1)
+      } else {
+        is_japanese(chars[i - 1]) &&
+        is_word(chars[i]) &&
+        !is_laughter(chars, i) &&
+        !(chars.length() - i <= PENDING_LENGTH &&
+        chars[i:].all(c => c is ('a'..<='z')))
+      }
+    })
   })
 }
 
@@ -96,19 +98,21 @@ let units : Set[String] = Set([
 pub(all) struct SpaceUnits {}
 
 ///|
-pub impl @plugins.Plugin for SpaceUnits with fn postprocess(_, left~, text) {
-  insert_spaces(left, text, (chars, i) => {
-    guard is_digit(chars[i - 1]) && is_letter(chars[i]) else { return false }
-    let mut start = i - 1
-    while start > 0 && (is_digit(chars[start - 1]) || chars[start - 1] is '.') {
-      start -= 1
-    }
-    let mut end = i
-    while end < chars.length() && is_letter(chars[end]) {
-      end += 1
-    }
-    !(start > 0 && is_letter(chars[start - 1])) &&
-    !(chars.get(end) is Some(c) && is_digit(c)) &&
-    units.contains(String::from_array(chars[i:end]))
+pub impl @plugins.Plugin for SpaceUnits with fn on_convert(_, request, next~) {
+  next(request).map_text(text => {
+    insert_spaces(request.left, text, (chars, i) => {
+      guard is_digit(chars[i - 1]) && is_letter(chars[i]) else { return false }
+      let mut start = i - 1
+      while start > 0 && (is_digit(chars[start - 1]) || chars[start - 1] is '.') {
+        start -= 1
+      }
+      let mut end = i
+      while end < chars.length() && is_letter(chars[end]) {
+        end += 1
+      }
+      !(start > 0 && is_letter(chars[start - 1])) &&
+      !(chars.get(end) is Some(c) && is_digit(c)) &&
+      units.contains(String::from_array(chars[i:end]))
+    })
   })
 }

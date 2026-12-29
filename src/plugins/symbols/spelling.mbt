@@ -6,9 +6,10 @@ pub(all) struct Spelling {
 }
 
 ///|
-pub impl @plugins.Plugin for Spelling with fn postprocess(self, left~, text) {
-  ignore(left)
-  self.table.fold(init=text, (text, entry) => {
-    text.replace_all(old=entry.0, new=entry.1)
+pub impl @plugins.Plugin for Spelling with fn on_convert(self, request, next~) {
+  next(request).map_text(text => {
+    self.table.fold(init=text, (text, entry) => {
+      text.replace_all(old=entry.0, new=entry.1)
+    })
   })
 }

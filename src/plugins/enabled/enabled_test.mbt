@@ -76,19 +76,37 @@ test "プラグインの候補は、エンジンの候補の後ろに加える" 
 }
 
 ///|
-struct Named {}
-
-///|
-impl @plugins.Plugin for Named with fn candidates(_, raw~, symbols~) {
-  ignore(raw)
-  [{ text: symbols, description: Some("説明"), }]
+test "エンジンの候補と同じ文字列には、説明だけを加える" {
+  let engine = @plugins.plug(Echo::{ accepted: [], }, plugins())
+  let { first, .. } = engine.convert({ left: "", symbols: "->", })
+  assert_eq(first.text, "→")
+  assert_true(first.description is Some(_))
 }
 
 ///|
-test "エンジンの候補と同じ文字列には、説明だけを加える" {
-  let engine = @plugins.plug(Echo::{ accepted: [], }, [Named::{ }])
-  assert_eq(engine.convert({ left: "", symbols: "÷", }), {
-    first: { text: "÷", description: Some("説明"), },
-    rest: [@engine.Candidate::plain("÷2")],
-  })
+test "Backspace の区切りは、1 つの記号にした打鍵をまとめる" {
+  let engine = @plugins.plug(Echo::{ accepted: [], }, plugins())
+  let ends = symbols => engine.live({ left: "", symbols, }).ends
+  assert_eq(ends("a......b"), [1, 4, 7, 8])
+  assert_eq(ends("a\\neqb"), [1, 5, 6])
+  assert_eq(ends("か゛く"), [2, 3])
+  assert_eq(ends("I am"), [1, 2, 3, 4])
+}
+
+///|
+test "設定で書式を選ぶ" {
+  let config = @config.Config::default()
+  let format : @config.Format = {
+    space_japanese_english: false,
+    space_units: false,
+    ellipsis: "…",
+  }
+  let engine = @plugins.plug(
+    Echo::{ accepted: [], },
+    plugins(config={ ..config, format, }),
+  )
+  assert_eq(
+    engine.live({ left: "", symbols: "重さ10kg...", }).text,
+    "重さ10kg…",
+  )
 }

@@ -24,23 +24,25 @@ pub fn plugins(ctx : @ctx.Ctx) -> Array[&@plugins.Plugin] {
     ]),
     ime_switch,
     @english_sentence.EnglishSentence::{ },
-    // Ligature は、綴りの一部 (`zh`) も置き換えるので、記法を先に適用する
+    @symbol_names.SymbolNames::new(),
+  ]
+  // 変換結果は、配列の後ろのプラグインから加工する
+  if format.space_units {
+    plugins.push(@spacing.SpaceUnits::{ })
+  }
+  if format.space_japanese_english {
+    plugins.push(@spacing.SpaceScripts::{ })
+  }
+  plugins.append([
+    @symbols.Spelling::{ table: [("…", format.ellipsis)], },
+    // 打鍵は、配列の先頭のプラグインから加工する。Ligature は、綴りの一部 (`zh`) も置き換えるので、記法を先に適用する
     @notation.Latex::new(),
     @notation.Html::new(),
     // Punctuation は `/=` の `/` なども置き換えるので、Ligature を先に適用する
     @symbols.Ligature::{ },
     @symbols.Punctuation::{ },
     @symbols.SoundMark::{ },
-    @symbols.WordDot::{ },
-    @symbols.Spelling::{ table: [("…", format.ellipsis)], },
-    @symbol_names.SymbolNames::new(),
-  ]
-  if format.space_japanese_english {
-    plugins.push(@spacing.SpaceScripts::{ })
-  }
-  if format.space_units {
-    plugins.push(@spacing.SpaceUnits::{ })
-  }
+  ])
   // 打ったままのキーを記録するので、キーを置き換えるプラグインより外側に置く
   match record {
     Some(path) => {

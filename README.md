@@ -118,14 +118,14 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/minomo ─┬─ connection/d
 
 - `engine`: 変換エンジンの trait。エンジンは、プラグインが加工した打鍵を受け取り、ローマ字の解釈や日英分割も担当します。
 - `core`: 未確定文字列の状態マシン。UI とエンジンの実装を知りません。
-- `plugins`: プラグインの trait。打鍵の加工 (`preprocess`)・変換しない打鍵の判定 (`is_literal`)・キー処理 (`on_key`)・変換結果の加工 (`postprocess`)・候補の追加 (`candidates`) のうち、必要なものを実装します。
+- `plugins`: プラグインの trait。キー処理を包む `on_key` と、変換を包む `on_convert` のうち、必要なものを実装します。配列の先頭のプラグインが最も外側で、`next` が内側を呼びます。`on_convert` は、`next` に渡す打鍵と、`next` が返した候補を加工します。
   - `plugins/enabled`: 有効にするプラグインと、キーの割り当て。設定から、プラグインに渡す値を選びます。使わないプラグインは、ここから外してビルドします。
   - `plugins/english_sentence`: 空白を含む打鍵を英語の文とみなし、変換せずに確定します。
   - `plugins/ime_switch`: 直接入力と切り替えます。切り替える動作は、`plugins/key_bindings` でキーに割り当てます。
   - `plugins/key_bindings`: `plugins/enabled` で指定したキーに、動作を割り当てます (`("C-h", delete_before_cursor)`)。動作は、プラグインの `on_key` と同じ形の関数で、どのパッケージからでも追加できます。
   - `plugins/transliterate`: かな・カタカナなどに置き換える動作。
   - `plugins/record`: 打ち間違いを直した入力の打鍵を記録します (上記)。
-  - `plugins/symbols`: かな入力の `゛`・`゜` を直前のかなとまとめ (`SoundMark`)、`->` を `→`、`.` を `。` にするなど、記号を置き換えます。パスと URL の記号 (`./..`・`https://`) は変えません。`Spelling` は、変換結果の記号を、`plugins/enabled` の表に書いた表記 (`…` → `...`) にします。`WordDot` は、変換結果で英数字に挟まれた `。` を `.` に戻します (`Foo.sendTo`)。
+  - `plugins/symbols`: かな入力の `゛`・`゜` を直前のかなとまとめ (`SoundMark`)、`->` を `→`、`.` を `。` にするなど、記号を置き換えます。パスと URL の記号 (`./..`・`https://`) は変えません。`Spelling` は、変換結果の記号を、`plugins/enabled` の表に書いた表記 (`…` → `...`) にします。`.` は、変換結果で英数字に挟まれていれば `.` のままにします (`Foo.sendTo`)。
   - `plugins/notation`: LaTeX のコマンド (`\neq`・`\alpha`・`\mathbb{R}`) と HTML の文字参照 (`&ne;`・`&#8800;`) を記号にします。`Latex` と `Html` は別のプラグインです。コマンドの後ろにローマ字を続けて打てます (`\alphatosuru` → αとする)。最長の綴りをコマンドとみなすので、`\inta` は「∫あ」になります。表は `latex.tsv` と `html.tsv` にあり、ビルド時に埋め込みます。
   - `plugins/symbol_names`: 入力全体が記号の読みか英語名なら、その記号を、説明を付けて候補の後ろに加えます。IBus では候補の一覧に (`— (em dash、全角ダッシュ)`)、fcitx5 では選択中の候補の説明を補助テキストに表示します。記号の表は `symbols.tsv` です。
   - `plugins/spacing`: 日本語と英数字の間・数字と単位の間にスペースを入れます (`10kgの荷物` → `10 kg の荷物`)。笑いの `w` (`草ww`) の前後には入れません。

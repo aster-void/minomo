@@ -1,11 +1,22 @@
 ///|
 /// `mugendai` に対する候補を `∞ (無限大記号)` の形で返す。
-fn candidates(raw : String) -> Array[String] {
-  @plugins.Plugin::candidates(
+fn candidates(typed : String) -> Array[String] raise {
+  let request : @plugins.Request = {
+    left: "",
+    symbols: @plugins.typed_symbols(typed),
+    purpose: Candidates,
+  }
+  let engine : @plugins.Convert = request => {
+    symbols: request.symbols,
+    candidates: @engine.Candidates::plain("変換結果", []),
+    ends: [],
+  }
+  let response = @plugins.Plugin::on_convert(
     @symbol_names.SymbolNames::new(),
-    raw~,
-    symbols=raw,
-  ).map(c => "\{c.text} (\{c.description.unwrap_or("")})")
+    request,
+    next=engine,
+  )
+  response.candidates.rest.map(c => "\{c.text} (\{c.description.unwrap_or("")})")
 }
 
 ///|

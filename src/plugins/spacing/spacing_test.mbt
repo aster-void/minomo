@@ -1,15 +1,30 @@
 ///|
+/// 変換結果が `text` になるエンジンを `plugins` で包んだときの、変換結果
+fn postprocess(
+  plugins : Array[&@plugins.Plugin],
+  left : String,
+  text : String,
+  typed~ : String = "",
+) -> String raise {
+  let mut convert : @plugins.Convert = request => {
+    symbols: request.symbols,
+    candidates: @engine.Candidates::plain(text, []),
+    ends: [],
+  }
+  for plugin in plugins.rev() {
+    let next = convert
+    convert = request => plugin.on_convert(request, next~)
+  }
+  convert({ left, symbols: @plugins.typed_symbols(typed), purpose: Live, }).candidates.first.text
+}
+
+///|
 fn check(cases : Array[(String, String, String)]) -> Unit raise {
   for case in cases {
     let (left, text, expected) = case
-    let text = @plugins.Plugin::postprocess(
-      @spacing.SpaceScripts::{ },
-      left~,
-      text,
-    )
-    let text = @plugins.Plugin::postprocess(
-      @spacing.SpaceUnits::{ },
-      left~,
+    let text = postprocess(
+      [@spacing.SpaceUnits::{ }, @spacing.SpaceScripts::{ }],
+      left,
       text,
     )
     assert_eq(text, expected)

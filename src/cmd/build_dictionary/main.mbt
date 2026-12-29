@@ -78,7 +78,9 @@ fn main {
           common_english,
           excluded,
         },
-        symbols => @plugins.preprocess(plugins, symbols),
+        symbols => {
+          (try! @plugins.preprocess(plugins, symbols)).unwrap_or(symbols)
+        },
       ),
     )
   } catch {

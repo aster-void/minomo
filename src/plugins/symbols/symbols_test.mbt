@@ -1,7 +1,31 @@
 ///|
-fn preprocess(raw : String) -> String {
-  let symbols = @plugins.Plugin::preprocess(@symbols.Ligature::{ }, raw)
-  @plugins.Plugin::preprocess(@symbols.Punctuation::{ }, symbols)
+fn preprocess(typed : String) -> String raise {
+  let plugins : Array[&@plugins.Plugin] = [
+    @symbols.Ligature::{ },
+    @symbols.Punctuation::{ },
+    @symbols.SoundMark::{ },
+  ]
+  @plugins.preprocess(plugins, typed).unwrap()
+}
+
+///|
+/// 変換結果が `text` になるエンジンを `plugins` で包んだときの、変換結果
+fn postprocess(
+  plugins : Array[&@plugins.Plugin],
+  left : String,
+  text : String,
+  typed~ : String = "",
+) -> String raise {
+  let mut convert : @plugins.Convert = request => {
+    symbols: request.symbols,
+    candidates: @engine.Candidates::plain(text, []),
+    ends: [],
+  }
+  for plugin in plugins.rev() {
+    let next = convert
+    convert = request => plugin.on_convert(request, next~)
+  }
+  convert({ left, symbols: @plugins.typed_symbols(typed), purpose: Live, }).candidates.first.text
 }
 
 ///|
@@ -73,7 +97,7 @@ test "数字に挟まれた記号は変えない" {
 ///|
 test "変換結果の記号の表記" {
   let spelling = @symbols.Spelling::{ table: [("…", "...")], }
-  let text = @plugins.Plugin::postprocess(spelling, left="", "ええ……？")
+  let text = postprocess([spelling], "", "ええ……？")
   assert_eq(text, "ええ......？")
 }
 
@@ -87,8 +111,10 @@ test "英数字に挟まれた句点" {
   ]
   for case in cases {
     let (left, text, expected) = case
-    let word_dot = @symbols.WordDot::{ }
-    assert_eq(@plugins.Plugin::postprocess(word_dot, left~, text), expected)
+    let punctuation = @symbols.Punctuation::{ }
+    assert_eq(postprocess([punctuation], left, text, typed="."), expected)
+    // かな配列の句点
+    assert_eq(postprocess([punctuation], left, text, typed="。"), text)
   }
 }
 
@@ -103,7 +129,6 @@ test "濁点と半濁点" {
     ("゛あ゛", "゛あ゛"),
   ]
   for case in cases {
-    let mark = @symbols.SoundMark::{ }
-    assert_eq(@plugins.Plugin::preprocess(mark, case.0), case.1)
+    assert_eq(preprocess(case.0), case.1)
   }
 }

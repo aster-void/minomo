@@ -1,11 +1,20 @@
 ///|
-fn latex(symbols : String) -> String {
-  @plugins.Plugin::preprocess(@notation.Latex::new(), symbols)
+/// `plugin` が、打鍵 `typed` から作ってエンジンに渡す記号列
+fn preprocess(
+  plugins : Array[&@plugins.Plugin],
+  typed : String,
+) -> String raise {
+  @plugins.preprocess(plugins, typed).unwrap()
 }
 
 ///|
-fn html(symbols : String) -> String {
-  @plugins.Plugin::preprocess(@notation.Html::new(), symbols)
+fn latex(symbols : String) -> String raise {
+  preprocess([@notation.Latex::new()], symbols)
+}
+
+///|
+fn html(symbols : String) -> String raise {
+  preprocess([@notation.Html::new()], symbols)
 }
 
 ///|

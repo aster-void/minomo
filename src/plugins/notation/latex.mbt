@@ -18,21 +18,23 @@ pub fn Latex::new() -> Latex {
 }
 
 ///|
-pub impl @plugins.Plugin for Latex with fn preprocess(self, symbols) {
-  guard symbols.contains("\\") else { return symbols }
-  let chars = symbols.to_array()
-  let out = StringBuilder()
+pub impl @plugins.Plugin for Latex with fn on_convert(self, request, next~) {
+  let { symbols, .. } = request
+  guard symbols.any(s => s.text == "\\") else { return next(request) }
+  let chars = symbols.map(s => s.first_char())
+  let out = []
   let mut at = 0
   while at < chars.length() {
     if chars[at] == '\\' && self.command(chars[at + 1:]) is Some((length, text)) {
-      out.write_string(text)
-      at += 1 + length
+      let end = at + 1 + length
+      out.push(@plugins.Symbol::merge(symbols[at:end], text))
+      at = end
     } else {
-      out.write_char(chars[at])
+      out.push(symbols[at])
       at += 1
     }
   }
-  out.to_string()
+  next({ ..request, symbols: out, })
 }
 
 ///|

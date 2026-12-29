@@ -56,31 +56,54 @@ let ligatures : Array[(String, String)] = [
 pub(all) struct Ligature {}
 
 ///|
-pub impl @plugins.Plugin for Ligature with fn preprocess(_, symbols) {
-  let chars = symbols.to_array()
-  let is_path = path_symbols(chars)
-  let out = StringBuilder()
+pub impl @plugins.Plugin for Ligature with fn on_convert(_, request, next~) {
+  let { symbols, .. } = request
+  let is_path = path_symbols(symbols.map(s => s.first_char()))
+  let is_z = i => symbols.get(i) is Some({ text: "z", .. }) && !is_path[i]
+  let out = []
   let mut start = 0
-  for i, c in chars {
-    if is_path[i] {
-      out.write_string(replace_ligatures(String::from_array(chars[start:i])))
-      out.write_char(c)
-      start = i + 1
+  let mut at = 0
+  while at < symbols.length() {
+    // 英単語 (`puzzle`) の `zl` などを置き換えないように、`zz` で区切る
+    let length = if is_path[at] {
+      1
+    } else if is_z(at) && is_z(at + 1) {
+      2
+    } else {
+      at += 1
+      continue
     }
+    out.append(replace_ligatures(symbols[start:at]))
+    out.append(symbols[at:at + length].to_owned())
+    at += length
+    start = at
   }
-  out.write_string(replace_ligatures(String::from_array(chars[start:])))
-  out.to_string()
+  out.append(replace_ligatures(symbols[start:]))
+  next({ ..request, symbols: out, })
 }
 
 ///|
-fn replace_ligatures(symbols : String) -> String {
-  // 英単語 (`puzzle`) の `zl` などを置き換えないように、`zz` で区切る
-  symbols
-  .split("zz")
-  .map(part => {
-    ligatures.fold(init=part.to_owned(), (part, entry) => {
-      part.replace_all(old=entry.0, new=entry.1)
-    })
+fn replace_ligatures(
+  symbols : ArrayView[@plugins.Symbol],
+) -> Array[@plugins.Symbol] {
+  ligatures.fold(init=symbols.to_owned(), (symbols, entry) => {
+    let (old, new) = entry
+    let old = old.to_array().map(c => c.to_string())
+    let matches = at => {
+      at + old.length() <= symbols.length() &&
+      old.mapi((i, c) => symbols[at + i].text == c).all(matched => matched)
+    }
+    let out = []
+    let mut at = 0
+    while at < symbols.length() {
+      if matches(at) {
+        out.push(@plugins.Symbol::merge(symbols[at:at + old.length()], new))
+        at += old.length()
+      } else {
+        out.push(symbols[at])
+        at += 1
+      }
+    }
+    out
   })
-  .join("zz")
 }

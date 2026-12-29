@@ -1,12 +1,12 @@
 ///|
-/// `preprocess` と `postprocess` を適用するエンジン
+/// `on_convert` を適用したエンジン
 priv struct Plugged {
   engine : &@engine.Engine
   plugins : Array[&Plugin]
 }
 
 ///|
-/// `engine` の入力と変換結果を `plugins` で加工する。
+/// `engine` の変換を `plugins` で包む。
 pub fn plug(
   engine : &@engine.Engine,
   plugins : Array[&Plugin],
@@ -15,99 +15,96 @@ pub fn plug(
 }
 
 ///|
-/// 打鍵から、エンジンに渡す記号列を作る。
-pub fn preprocess(plugins : Array[&Plugin], symbols : String) -> String {
-  plugins.fold(init=symbols, (symbols, plugin) => plugin.preprocess(symbols))
+/// 先頭の要素を最も外側にして、`innermost` を包む。
+fn wrap(plugins : Array[&Plugin], innermost : Convert) -> Convert {
+  plugins.rev_fold(init=innermost, (next, plugin) => {
+    request => plugin.on_convert(request, next~)
+  })
 }
 
 ///|
-fn Plugged::preprocess(self : Plugged, input : @engine.Input) -> @engine.Input {
-  { ..input, symbols: preprocess(self.plugins, input.symbols), }
+fn text(symbols : Array[Symbol]) -> String {
+  symbols.map(s => s.text).join("")
 }
 
 ///|
-/// 加工した記号列での位置を、打鍵での位置に直す。
-fn Plugged::typed_ends(
-  self : Plugged,
+/// 打鍵から作った、エンジンに渡す記号列。変換しない打鍵なら None
+pub fn preprocess(
+  plugins : Array[&Plugin],
   typed : String,
-  symbols : String,
-  ends : Array[Int32],
-) -> Array[Int32] {
-  let typed = typed.to_array()
-  if typed.length() == symbols.char_length() {
-    return ends
-  }
-  // 加工した長さが同じなら、長いほうの打鍵 (`->` の `-` でなく `->`) を区切りにする
-  let typed_ends : Map[Int32, Int32] = Map([])
-  for end in 0..<typed.length() {
-    let symbols = preprocess(self.plugins, String::from_array(typed[:end]))
-    typed_ends[symbols.char_length()] = end
-  }
-  typed_ends[symbols.char_length()] = typed.length()
-  ends.filter_map(end => typed_ends.get(end))
+) -> String? raise @engine.EngineError {
+  let mut received = None
+  let convert = wrap(plugins, request => {
+    received = Some(text(request.symbols))
+    {
+      symbols: request.symbols,
+      candidates: @engine.Candidates::plain("", []),
+      ends: [],
+    }
+  })
+  ignore(
+    convert({ left: "", symbols: typed_symbols(typed), purpose: Reading, }),
+  )
+  received
 }
 
 ///|
-fn Plugged::postprocess(self : Plugged, left : String, text : String) -> String {
-  self.plugins.fold(init=text, (text, plugin) => plugin.postprocess(left~, text))
+/// 記号列での位置を、打鍵での位置に直す。1 つの記号の途中は、区切りにしない。
+fn typed_ends(symbols : Array[Symbol], ends : Array[Int32]) -> Array[Int32] {
+  let positions : Map[Int32, Int32] = Map([])
+  let mut at = 0
+  let mut typed_at = 0
+  for symbol in symbols {
+    at += symbol.text.char_length()
+    typed_at += symbol.typed.char_length()
+    positions[at] = typed_at
+  }
+  ends.filter_map(end => positions.get(end))
 }
 
 ///|
-fn Plugged::is_literal(self : Plugged, input : @engine.Input) -> Bool {
-  self.plugins.any(plugin => plugin.is_literal(input.symbols))
+fn Plugged::run(
+  self : Plugged,
+  input : @engine.Input,
+  purpose : Purpose,
+) -> Response raise @engine.EngineError {
+  let convert = wrap(self.plugins, request => {
+    let { left, symbols, purpose, } = request
+    let input : @engine.Input = { left, symbols: text(symbols), }
+    let plain = text => @engine.Candidates::plain(text, [])
+    match purpose {
+      Live => {
+        let { text, ends, } = self.engine.live(input)
+        { symbols, candidates: plain(text), ends: typed_ends(symbols, ends), }
+      }
+      Candidates =>
+        { symbols, candidates: self.engine.convert(input), ends: [], }
+      Reading =>
+        { symbols, candidates: plain(self.engine.reading(input)), ends: [], }
+    }
+  })
+  convert({ left: input.left, symbols: typed_symbols(input.symbols), purpose, })
 }
 
 ///|
 impl @engine.Engine for Plugged with fn reading(self, input) {
-  if self.is_literal(input) {
-    return input.symbols
-  }
-  self.postprocess(input.left, self.engine.reading(self.preprocess(input)))
+  self.run(input, Reading).candidates.first.text
 }
 
 ///|
 impl @engine.Engine for Plugged with fn live(self, input) {
-  if self.is_literal(input) {
-    let length = input.symbols.char_length()
-    return { text: input.symbols, ends: Array::makei(length, i => i + 1), }
-  }
-  let symbols = preprocess(self.plugins, input.symbols)
-  let { text, ends, } = self.engine.live({ ..input, symbols, })
-  {
-    text: self.postprocess(input.left, text),
-    ends: self.typed_ends(input.symbols, symbols, ends),
-  }
+  let { candidates, ends, .. } = self.run(input, Live)
+  { text: candidates.first.text, ends, }
 }
 
 ///|
 impl @engine.Engine for Plugged with fn convert(self, input) {
-  if self.is_literal(input) {
-    return @engine.Candidates::plain(input.symbols, [])
-  }
-  let symbols = preprocess(self.plugins, input.symbols)
-  let { first, rest, } = self.engine.convert({ ..input, symbols, })
-  let candidates = [first, ..rest].map(candidate => {
-    ..candidate,
-    text: self.postprocess(input.left, candidate.text),
-  })
-  for plugin in self.plugins {
-    for added in plugin.candidates(raw=input.symbols, symbols~) {
-      match candidates.search_by(known => known.text == added.text) {
-        None => candidates.push(added)
-        Some(i) =>
-          if candidates[i].description is None {
-            candidates[i] = added
-          }
-      }
-    }
-  }
-  { first: candidates[0], rest: candidates[1:].to_owned(), }
+  self.run(input, Candidates).candidates
 }
 
 ///|
 impl @engine.Engine for Plugged with fn accepted(self, input, output) {
-  if self.is_literal(input) {
-    return
+  if preprocess(self.plugins, input.symbols) is Some(symbols) {
+    self.engine.accepted({ ..input, symbols, }, output)
   }
-  self.engine.accepted(self.preprocess(input), output)
 }

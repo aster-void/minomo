@@ -12,6 +12,16 @@ pub impl @plugins.Plugin for EnglishSentence with fn on_key(_, event, next~) {
 }
 
 ///|
-pub impl @plugins.Plugin for EnglishSentence with fn is_literal(_, symbols) {
-  symbols.contains(" ")
+pub impl @plugins.Plugin for EnglishSentence with fn on_convert(
+  _,
+  request,
+  next~,
+) {
+  let typed = request.typed()
+  guard typed.contains(" ") else { return next(request) }
+  {
+    symbols: request.symbols,
+    candidates: @engine.Candidates::plain(typed, []),
+    ends: Array::makei(typed.char_length(), i => i + 1),
+  }
 }

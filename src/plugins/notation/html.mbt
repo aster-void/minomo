@@ -10,23 +10,25 @@ pub fn Html::new() -> Html {
 }
 
 ///|
-pub impl @plugins.Plugin for Html with fn preprocess(self, symbols) {
-  guard symbols.contains("&") else { return symbols }
-  let out = StringBuilder()
-  let mut rest = symbols[:]
-  while rest.split_once("&") is Some((before, after)) {
-    out.write_view(before)
-    if after.split_once(";") is Some((name, next)) &&
-      self.reference(name) is Some(text) {
-      out.write_string(text)
-      rest = next
-    } else {
-      out.write_char('&')
-      rest = after
+pub impl @plugins.Plugin for Html with fn on_convert(self, request, next~) {
+  let { symbols, .. } = request
+  let out = []
+  let mut at = 0
+  while at < symbols.length() {
+    if symbols[at].text == "&" &&
+      symbols[at:].search_by(s => s.text == ";") is Some(length) {
+      let end = at + length + 1
+      let name = symbols[at + 1:end - 1].map(s => s.text).join("")
+      if self.reference(name) is Some(text) {
+        out.push(@plugins.Symbol::merge(symbols[at:end], text))
+        at = end
+        continue
+      }
     }
+    out.push(symbols[at])
+    at += 1
   }
-  out.write_view(rest)
-  out.to_string()
+  next({ ..request, symbols: out, })
 }
 
 ///|

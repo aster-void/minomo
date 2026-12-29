@@ -2,7 +2,7 @@
 
 - `moon` は `nix develop -c moon ...` で実行する (libllama のヘッダーとモデルのパスは devShell が提供する)。未コミットの変更があると、`nix develop` の起動だけで毎回 4 秒かかるので、続けて実行するコマンドは 1 つの `nix develop -c bash -c '...'` にまとめる
 - 変換や打鍵の挙動は `./dev.sh` で確認する (stdin を 1 行ずつ処理。例: `echo korehapendesu | ./dev.sh --type-chars`。`--fcitx5` を続けると fcitx5 の上で実行する)。用途が増えたら、使い捨てのスクリプトを書かずに `src/cmd/dev` にフラグを足す
-- エンジン・辞書・`preprocess`・`postprocess` の変更は `cat regression/*.tsv | ./dev.sh --regression` で確認し、直した変換をここに足す。zenz の採点に左右される変換 (同音異義語の選択) は、モデルの変更で変わるので足さない
+- エンジン・辞書・プラグインの `on_convert` の変更は `cat regression/*.tsv | ./dev.sh --regression` で確認し、直した変換をここに足す。zenz の採点に左右される変換 (同音異義語の選択) は、モデルの変更で変わるので足さない
 - 推論とキー処理は同じスレッドで動く。未処理のキーがある間は `core.idle` を呼ばないことで、推論の滞留を防いでいる
 - 失敗しても打鍵を失わないこと、確定する文字列が打鍵の全体に対応することを優先する
 - `third_party/moondbus` は、https://github.com/conglinyizhi/moondbus/pull/2 がリリースされるまでの submodule。リリース後は `moon.work` から外して `moon.mod` のバージョンを上げる
