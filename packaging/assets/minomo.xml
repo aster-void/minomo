@@ -7,7 +7,7 @@
   <version>@VERSION@</version>
   <author>aster-void</author>
   <license>GPL-3.0-or-later</license>
-  <homepage>https://github.com/aster-void/mushin</homepage>
+  <homepage>https://github.com/aster-void/minomo</homepage>
   <textdomain>minomo</textdomain>
   <engines>
     <engine>
@@ -17,7 +17,7 @@
       <author>aster-void</author>
       <layout>default</layout>
       <longname>Minomo</longname>
-      <description>zenz を呼び出すだけの日本語入力</description>
+      <description>学習・ユーザー辞書の無い日本語入力</description>
       <rank>0</rank>
       <symbol>み</symbol>
     </engine>

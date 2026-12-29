@@ -1,0 +1,27 @@
+# 語を足す場所
+
+| 語 | 場所 |
+|---|---|
+| 日本語の名詞 | [Meltype の `dictionaries/words/`](https://github.com/meltype/Meltype/tree/main/dictionaries/words)。`flake.nix` と `packaging/minomo.spec` の Meltype のコミットを更新する |
+| 方言の語尾や言い回し (`〜ばい`・`でら`) | `dialect.txt` |
+| Mozc の辞書に表記か品詞が無い語 (`帰った後で` の `後`)・数詞 | `notation.txt` |
+| 文の中でも使うネットスラング (`特定班`・`エモい`) | `memes.txt` |
+| 入力全体が一致したときだけ使うネットミーム (`おっ、そうだな`) | `src/plugins/memes/memes.tsv` |
+| 英字のまま出力する語 | `english/` |
+
+- Meltype から取り込まないもの: 動詞・形容詞、略称の読み (`SHORTENED`)・誤読 (`MISSPELLED`)・`VARIANT`、Mozc の辞書にある読みと表記の組
+- 同じ読みの普通の語があるネットスラング (`エンカ`) は、`memes.txt` と `memes.tsv` の両方に書く。単独で打ったときに優先される
+
+## `english/`
+
+- `names.txt`: 製品・サービス・企業・言語・コマンドの名前 (`GitHub`・`npm`)
+- `acronyms.txt`: 名前以外の略語 (`API`・`SaaS`)
+- `words.txt`: 名前でも略語でもない語 (`commit`・`meeting`)
+
+Meltype の綴り (`SPELLING`) と SCOWL の約 7 万語も取り込むので、書くのは次の語だけ。
+
+- Meltype に無い語、ローマ字としても読める語、大文字・小文字を Meltype と変える語
+- SCOWL にあっても、よく使う語か、日本語になってしまう語。SCOWL の語は、`english/` の語よりコストが高い
+
+ローマ字としても読める 2〜4 文字の語のうち、日本語の文に英字で書くことがほとんど無い語 (`bar`・`my`) や、よく使う日本語と同じ綴りの語 (`demo` = でも、`site` = して) は、日本語の変換を妨げるので書かない。
+大文字で始まる綴りと変数名 (`foo_bar`・`camelCase`) は、書かなくても英字のまま出力する。
