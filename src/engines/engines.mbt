@@ -1,17 +1,17 @@
 ///|
-/// 環境変数 `MUSHIN_ENGINE` で選んだエンジンを読み込む。
+/// 環境変数 `MINOMO_ENGINE` で選んだエンジンを読み込む。
 pub fn load() -> &@engine.Engine raise {
-  match @env.get_env_var("MUSHIN_ENGINE").unwrap_or("lattice") {
-    "lattice" =>
-      @engine_lattice.Lattice::load(
-        dictionary=env("MUSHIN_DICTIONARY"),
-        model=env("MUSHIN_MODEL"),
+  match @env.get_env_var("MINOMO_ENGINE").unwrap_or("kurage") {
+    "kurage" =>
+      @engine_kurage.Kurage::load(
+        dictionary=env("MINOMO_DICTIONARY"),
+        model=env("MINOMO_MODEL"),
       )
       as &@engine.Engine
-    "zenz" =>
-      @engine_zenz.Generative::load(model=env("MUSHIN_MODEL"))
+    "plain-zenz" =>
+      @engine_plain_zenz.PlainZenz::load(model=env("MINOMO_MODEL"))
       as &@engine.Engine
-    name => fail("MUSHIN_ENGINE は lattice か zenz: \{name}")
+    name => fail("MINOMO_ENGINE は kurage か plain-zenz: \{name}")
   }
 }
 

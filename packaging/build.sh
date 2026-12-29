@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # rpm と srpm をコンテナでビルドし、dist/ に出力する。podman が要る。
 #   packaging/build.sh [Fedora のバージョン]
-# mock を使うときは、出力された srpm を渡す: mock -r fedora-44-x86_64 dist/mushin-*.src.rpm
+# mock を使うときは、出力された srpm を渡す: mock -r fedora-44-x86_64 dist/minomo-*.src.rpm
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -10,7 +10,7 @@ if git submodule status --recursive | grep '^-' >&2; then
   exit 1
 fi
 
-name="mushin-$(sed -n 's/^version = "\(.*\)"$/\1/p' moon.mod)"
+name="minomo-$(sed -n 's/^version = "\(.*\)"$/\1/p' moon.mod)"
 rm -rf dist
 mkdir dist
 git ls-files -z --recurse-submodules -- ':!e2e' |

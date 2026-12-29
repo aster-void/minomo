@@ -53,7 +53,7 @@ pub(all) enum Key {
   Replace(String)
   /// 変換中に、指定した番号の候補を選ぶ。範囲外の番号と、変換中以外では何もしない。
   Select(Int32)
-  /// 矢印・Ctrl との組み合わせなど、mushin が解釈しないキー。修飾キー単独は UI が除外する。
+  /// 矢印・Ctrl との組み合わせなど、Minomo が解釈しないキー。修飾キー単独は UI が除外する。
   Other
 }
 

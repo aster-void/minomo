@@ -1,7 +1,0 @@
-import {
-  "aster-void/mushin/engine",
-  "aster-void/mushin/romaji",
-  "aster-void/mushin/zenz",
-}
-
-supported_targets = "+native"

@@ -1,10 +1,10 @@
 ///|
 #borrow(path)
-extern "C" fn read_file_ffi(path : Bytes) -> Bytes = "mushin_read_file"
+extern "C" fn read_file_ffi(path : Bytes) -> Bytes = "minomo_read_file"
 
 ///|
 #borrow(path, bytes)
-extern "C" fn write_file_ffi(path : Bytes, bytes : Bytes, size : Int32) -> Bool = "mushin_write_file"
+extern "C" fn write_file_ffi(path : Bytes, bytes : Bytes, size : Int32) -> Bool = "minomo_write_file"
 
 ///|
 pub fn read_file(path : String) -> Bytes raise {

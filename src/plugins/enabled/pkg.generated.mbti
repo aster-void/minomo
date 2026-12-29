@@ -1,8 +1,8 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "aster-void/mushin/plugins/enabled"
+package "aster-void/minomo/plugins/enabled"
 
 import {
-  "aster-void/mushin/plugins",
+  "aster-void/minomo/plugins",
 }
 
 // Values

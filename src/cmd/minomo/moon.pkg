@@ -1,7 +1,7 @@
 import {
-  "aster-void/mushin/engines",
-  "aster-void/mushin/plugins/enabled",
-  "aster-void/mushin/server",
+  "aster-void/minomo/engines",
+  "aster-void/minomo/plugins/enabled",
+  "aster-void/minomo/server",
   "moonbitlang/core/env",
 }
 

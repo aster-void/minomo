@@ -57,7 +57,7 @@ case_() {
   local app=$! actual
   until_ e2e focused
   settle
-  use mushin
+  use minomo
   "$4"
   settle
   screenshot "/out/$FRAMEWORK-$DISPLAY_SERVER-$4.png"
@@ -91,7 +91,7 @@ switch_input_method() {
   settle
   use "$direct"
   type_text abc
-  use mushin
+  use minomo
 }
 ime_switch() {
   type_text korehapendesu
@@ -109,7 +109,7 @@ move_focus() {
   kill "$other"
   until_ e2e focused
   settle
-  use mushin
+  use minomo
   # 「今日は」が確定していれば、その後に続く
   type_text korehapendesu
 }

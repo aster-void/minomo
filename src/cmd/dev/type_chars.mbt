@@ -81,7 +81,7 @@ fn Client::connect(framework : Framework, address : String) -> Client raise {
         "org.freedesktop.IBus",
         "SetGlobalEngine",
         "s",
-        e => e.string("mushin"),
+        e => e.string("minomo"),
       ),
     )
   }
@@ -98,7 +98,7 @@ fn Client::create_context(self : Client) -> String raise {
         "org.freedesktop.IBus",
         "CreateInputContext",
         "s",
-        e => e.string("mushin-dev"),
+        e => e.string("minomo-dev"),
       )
     Fcitx5 =>
       self.call(
@@ -323,7 +323,7 @@ fn Client::receive(self : Client) -> (@dbus.Message, @dbus.HeaderFields) raise {
     Some("UpdateClientSideUI") => {
       body.skip("a(si)i") // 未確定文字列、カーソル位置
       let text = read_formatted(body)
-      if text.has_prefix("mushin: ") {
+      if text.has_prefix("minomo: ") {
         self.errors.push(text)
       }
       self.candidates = text

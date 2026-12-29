@@ -1,0 +1,3 @@
+#!/bin/sh
+# install.sh で展開する
+IBUS_ADDRESS="$(ibus address)" MINOMO_DICTIONARY=@PREFIX@/share/minomo/dictionary MINOMO_MODEL=@PREFIX@/share/minomo/zenz.gguf exec @PREFIX@/libexec/minomo/minomo --ibus

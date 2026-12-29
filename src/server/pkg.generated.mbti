@@ -1,9 +1,9 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "aster-void/mushin/server"
+package "aster-void/minomo/server"
 
 import {
-  "aster-void/mushin/engine",
-  "aster-void/mushin/plugins",
+  "aster-void/minomo/engine",
+  "aster-void/minomo/plugins",
   "conglinyizhi/moondbus/src",
   "moonbitlang/core/debug",
 }

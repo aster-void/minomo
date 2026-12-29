@@ -1,4 +1,0 @@
-# install.sh で展開する
-[D-BUS Service]
-Name=io.github.aster_void.Mushin1
-Exec=/usr/bin/env MUSHIN_DICTIONARY=@PREFIX@/share/mushin/dictionary MUSHIN_MODEL=@PREFIX@/share/mushin/zenz.gguf @PREFIX@/libexec/mushin/mushin

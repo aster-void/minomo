@@ -1,6 +1,6 @@
 ///|
 /// zenz に読みをそのまま渡し、生成した文字列を変換結果にするエンジン
-struct Generative {
+struct PlainZenz {
   zenz : @zenz.Zenz
   /// 直近の変換に使った推論の結果。打鍵で変わるのは末尾の読みだけなので、それより前の読みの推論を省く。
   mut generated : Array[Generated]
@@ -14,7 +14,7 @@ priv struct Generated {
 }
 
 ///|
-pub fn Generative::load(model~ : String) -> Generative raise {
+pub fn PlainZenz::load(model~ : String) -> PlainZenz raise {
   { zenz: @zenz.Zenz::load(model), generated: [], }
 }
 
@@ -93,8 +93,8 @@ fn split_symbols(kana : ArrayView[Char]) -> Array[Part] {
 }
 
 ///|
-fn Generative::generate(
-  self : Generative,
+fn PlainZenz::generate(
+  self : PlainZenz,
   left : String,
   kana : String,
 ) -> String raise @engine.EngineError {
@@ -111,12 +111,12 @@ fn Generative::generate(
 
 ///|
 /// 英単語を区別しないので、すべてかなにする。
-pub impl @engine.Engine for Generative with fn reading(_, input) {
+pub impl @engine.Engine for PlainZenz with fn reading(_, input) {
   @romaji.to_kana(input.symbols.to_array())
 }
 
 ///|
-pub impl @engine.Engine for Generative with fn live(self, input) {
+pub impl @engine.Engine for PlainZenz with fn live(self, input) {
   let kana = @romaji.to_kana(input.symbols.to_array()).to_array()
   let (reading, pending) = split_pending(kana)
   let generated = []
@@ -148,13 +148,13 @@ pub impl @engine.Engine for Generative with fn live(self, input) {
 }
 
 ///|
-pub impl @engine.Engine for Generative with fn convert(self, input) {
+pub impl @engine.Engine for PlainZenz with fn convert(self, input) {
   let first = @engine.Engine::live(self, input).text
   let kana = @romaji.to_kana(input.symbols.to_array())
   @engine.Candidates::plain(first, if kana == first { [] } else { [kana] })
 }
 
 ///|
-pub impl @engine.Engine for Generative with fn accepted(_, _, _) {
+pub impl @engine.Engine for PlainZenz with fn accepted(_, _, _) {
   ()
 }

@@ -1,8 +1,8 @@
 import {
-  "aster-void/mushin/dictionary",
-  "aster-void/mushin/engine",
-  "aster-void/mushin/romaji",
-  "aster-void/mushin/zenz",
+  "aster-void/minomo/dictionary",
+  "aster-void/minomo/engine",
+  "aster-void/minomo/romaji",
+  "aster-void/minomo/zenz",
   "moonbitlang/core/cmp",
   "moonbitlang/core/int",
 }

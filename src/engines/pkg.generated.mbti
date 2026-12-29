@@ -1,8 +1,8 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "aster-void/mushin/engines"
+package "aster-void/minomo/engines"
 
 import {
-  "aster-void/mushin/engine",
+  "aster-void/minomo/engine",
 }
 
 // Values

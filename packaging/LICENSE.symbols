@@ -3,7 +3,7 @@ from the articles on symbols and Unicode blocks in the Japanese Wikipedia
 (https://ja.wikipedia.org/), written by its contributors. The articles are listed at the top of
 the file.
 
-mushin has extracted the names from the tables in the articles, and has merged them with the
+Minomo has extracted the names from the tables in the articles, and has merged them with the
 names from Mozc (LICENSE.mozc) and Unicode (LICENSE.unicode). The modified material is licensed
 under the Creative Commons Attribution-ShareAlike 4.0 International license
 (https://creativecommons.org/licenses/by-sa/4.0/).

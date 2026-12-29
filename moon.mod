@@ -1,4 +1,4 @@
-name = "aster-void/mushin"
+name = "aster-void/minomo"
 
 version = "0.1.0"
 

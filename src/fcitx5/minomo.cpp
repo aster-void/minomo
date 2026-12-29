@@ -23,13 +23,13 @@ using dbus::Container;
 using dbus::ContainerEnd;
 
 // PROTOCOL.md
-constexpr char SERVICE[] = "io.github.aster_void.Mushin1";
-constexpr char FACTORY[] = "io.github.aster_void.Mushin1.Factory";
-constexpr char ENGINE[] = "io.github.aster_void.Mushin1.Engine";
-constexpr char SERVICE_INTERFACE[] = "io.github.aster_void.Mushin1.Service";
+constexpr char SERVICE[] = "io.github.aster_void.Minomo1";
+constexpr char FACTORY[] = "io.github.aster_void.Minomo1.Factory";
+constexpr char ENGINE[] = "io.github.aster_void.Minomo1.Engine";
+constexpr char SERVICE_INTERFACE[] = "io.github.aster_void.Minomo1.Service";
 constexpr char TEXT[] = "(sa{sv}sv)";
 
-// 応答を待つ間は fcitx5 全体が止まる。CreateEngine では mushin の起動も待つ
+// 応答を待つ間は fcitx5 全体が止まる。CreateEngine では Minomo の起動も待つ
 constexpr uint64_t TIMEOUT_US = 2'000'000;
 
 std::string readText(dbus::Message &message) {
@@ -54,7 +54,7 @@ void writeText(dbus::Message &message, const std::string &text) {
             << ContainerEnd() << ContainerEnd() << ContainerEnd();
 }
 
-// fcitx5 の入力コンテキストと、mushin のコンテキストの対応。
+// fcitx5 の入力コンテキストと、Minomo のコンテキストの対応。
 class Context : public InputContextProperty {
 public:
     Context(dbus::Bus &bus, InputContext &ic) : bus_(bus), ic_(ic) {}
@@ -70,10 +70,10 @@ public:
         }
         auto request =
             bus_.createMethodCall(SERVICE, "/", FACTORY, "CreateEngine");
-        request << "mushin";
+        request << "minomo";
         auto reply = request.call(TIMEOUT_US);
         if (reply.isError()) {
-            FCITX_ERROR() << "mushin: " << reply.errorMessage();
+            FCITX_ERROR() << "minomo: " << reply.errorMessage();
             return false;
         }
         dbus::ObjectPath path;
@@ -192,9 +192,9 @@ private:
     }
 
     // 表示中の未確定文字列を確定し、応答待ちのキーをすべてアプリに渡す。
-    // 次のキーで、起動し直した mushin に接続する。
+    // 次のキーで、起動し直した Minomo に接続する。
     void fail(const std::string &reason) {
-        FCITX_ERROR() << "mushin: " << reason;
+        FCITX_ERROR() << "minomo: " << reason;
         slot_.reset();
         const auto pending = std::exchange(pending_, {});
         commitPreedit();
@@ -241,23 +241,23 @@ private:
 
     dbus::Bus &bus_;
     InputContext &ic_;
-    // mushin が再起動すると path が使い回されるので、宛先はサービス名でなく接続の名前にする
+    // Minomo が再起動すると path が使い回されるので、宛先はサービス名でなく接続の名前にする
     std::string owner_;
     std::string path_;
     // CreateEngine に成功してから、呼び出しに失敗するまでの間だけ値を持つ
     std::unique_ptr<dbus::Slot> slot_;
-    // 応答待ちのキー。mushin は届いた順に応答する
+    // 応答待ちのキー。Minomo は届いた順に応答する
     std::deque<Pending> pending_;
 };
 
-class Mushin : public InputMethodEngineV2 {
+class Minomo : public InputMethodEngineV2 {
 public:
-    explicit Mushin(Instance *instance)
+    explicit Minomo(Instance *instance)
         : bus_(dbus::BusType::Session), contexts_([this](InputContext &ic) {
               return new Context(bus_, ic);
           }) {
         bus_.attachEventLoop(&instance->eventLoop());
-        instance->inputContextManager().registerProperty("mushin", &contexts_);
+        instance->inputContextManager().registerProperty("minomo", &contexts_);
     }
 
     void activate(const InputMethodEntry & /*entry*/,
@@ -275,7 +275,7 @@ public:
     }
 
     void keyEvent(const InputMethodEntry & /*entry*/, KeyEvent &event) override {
-        // 修飾キー単独は mushin が処理しない。応答を待って渡すと、離したあとに押したことになる
+        // 修飾キー単独は Minomo が処理しない。応答を待って渡すと、離したあとに押したことになる
         if (!event.isRelease() && !event.rawKey().isModifier() &&
             context(event).press(event.rawKey())) {
             event.filterAndAccept();
@@ -299,10 +299,10 @@ private:
 
 class Factory : public AddonFactory {
     AddonInstance *create(AddonManager *manager) override {
-        return new Mushin(manager->instance());
+        return new Minomo(manager->instance());
     }
 };
 
 } // namespace
 
-FCITX_ADDON_FACTORY_V2(mushin, Factory)
+FCITX_ADDON_FACTORY_V2(minomo, Factory)

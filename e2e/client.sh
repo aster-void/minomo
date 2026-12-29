@@ -3,7 +3,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# 打鍵 (書式は ./dev.sh --help) と期待値の組。mushin が処理しなかったキーは、確定した文字列の中にそのまま現れる
+# 打鍵 (書式は ./dev.sh --help) と期待値の組。Minomo が処理しなかったキーは、確定した文字列の中にそのまま現れる
 cases=(
   'korehapendesu' 'これはペンです'
   $'API\tkana' ' かな'                                    # 左文脈

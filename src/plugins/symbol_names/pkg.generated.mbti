@@ -1,9 +1,9 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "aster-void/mushin/plugins/symbol_names"
+package "aster-void/minomo/plugins/symbol_names"
 
 import {
-  "aster-void/mushin/engine",
-  "aster-void/mushin/plugins",
+  "aster-void/minomo/engine",
+  "aster-void/minomo/plugins",
 }
 
 // Values

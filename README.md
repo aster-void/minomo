@@ -1,4 +1,4 @@
-# mushin (無心)
+# Minomo
 
 IBus・fcitx5 用のミニマルな日本語入力です。
 [Mozc](https://github.com/google/mozc)・[Meltype](https://github.com/meltype/Meltype)・[Mozc-UT](https://github.com/utuhiro78/merge-ut-dictionaries) の辞書と英単語の一覧で変換の候補を作り、[zenz](https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf) で選びます (`githubdepushsuru` → GitHub で push する)。
@@ -35,13 +35,13 @@ podman があれば、ほかのディストリビューションの上でも rpm
 git clone --recurse-submodules https://github.com/aster-void/mushin
 cd mushin
 packaging/build.sh 44   # Fedora のバージョン
-sudo dnf install ./dist/x86_64/{mushin-core,ibus-mushin}-*.rpm     # IBus
-sudo dnf install ./dist/x86_64/{mushin-core,fcitx5-mushin}-*.rpm   # fcitx5
+sudo dnf install ./dist/x86_64/{minomo-core,ibus-minomo}-*.rpm     # IBus
+sudo dnf install ./dist/x86_64/{minomo-core,fcitx5-minomo}-*.rpm   # fcitx5
 ```
 
 Vulkan に対応した GPU があれば GPU で、無ければ CPU で推論します。
 
-インストール後に `ibus restart` か `fcitx5 -rd` を実行し、入力ソースに mushin を追加します。
+インストール後に `ibus restart` か `fcitx5 -rd` を実行し、入力ソースに Minomo を追加します。
 
 ### 開発環境
 
@@ -51,7 +51,7 @@ Nix と [MoonBit](https://www.moonbitlang.com/download) が必要です。
 nix develop -c ./install.sh ~/.local
 ```
 
-日本語の語は、Meltype の [`dictionaries/words/`](https://github.com/meltype/Meltype/tree/main/dictionaries/words) に追加し、`flake.nix` と `packaging/mushin.spec` の Meltype のコミットを更新します。次の語は取り込みません。
+日本語の語は、Meltype の [`dictionaries/words/`](https://github.com/meltype/Meltype/tree/main/dictionaries/words) に追加し、`flake.nix` と `packaging/minomo.spec` の Meltype のコミットを更新します。次の語は取り込みません。
 
 - 動詞・形容詞
 - 略称の読み (`SHORTENED`)・誤読 (`MISSPELLED`)・`VARIANT`
@@ -78,11 +78,11 @@ nix develop -c ./install.sh ~/.local
 
 ### エンジンの切り替え
 
-環境変数 `MUSHIN_ENGINE` に `lattice` (既定) か `zenz` を指定します。インストールした mushin では `~/.config/environment.d/mushin.conf` に書き、ログインし直します。開発中は `MUSHIN_ENGINE=zenz ./dev.sh --convert` のように指定します。
+環境変数 `MINOMO_ENGINE` に `kurage` (既定) か `plain-zenz` を指定します。インストールした Minomo では `~/.config/environment.d/minomo.conf` に書き、ログインし直します。開発中は `MINOMO_ENGINE=plain-zenz ./dev.sh --convert` のように指定します。
 
 ### 打ち間違いの記録
 
-環境変数 `MUSHIN_RECORD` にファイルのパスを指定すると、打ち間違いか変換結果を直したとみられる入力を、そのファイルに 1 件 1 行の JSON で追記します。既定では記録しません。
+環境変数 `MINOMO_RECORD` にファイルのパスを指定すると、打ち間違いか変換結果を直したとみられる入力を、そのファイルに 1 件 1 行の JSON で追記します。既定では記録しません。
 記録するのは、打鍵を削除した入力、1 番目以外の候補を確定した入力、変換してから確定するまでに 3 秒以上かかった入力です。
 
 ファイルには、打鍵と時刻・確定した文字列・候補に加えて、カーソルの左の文章がそのまま入ります。パスワード欄の入力は記録しません。
@@ -93,13 +93,13 @@ nix develop -c ./install.sh ~/.local
 
 ```
 IBus ───────────────┐
-fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/mushin ─┬─ server ── plugins ── core ── engine
+fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/minomo ─┬─ server ── plugins ── core ── engine
                                              ├─ plugins/enabled ── plugins/* ── plugins
-                                             └─ engines ─┬─ engine_lattice ─┬─ dictionary
-                                                         │                  ├─ romaji
-                                                         │                  └─ zenz
-                                                         └─ engine_zenz ────┬─ romaji
-                                                                            └─ zenz
+                                             └─ engines ─┬─ engine_kurage ─────┬─ dictionary
+                                                         │                     ├─ romaji
+                                                         │                     └─ zenz
+                                                         └─ engine_plain_zenz ─┬─ romaji
+                                                                               └─ zenz
 ```
 
 - `engine`: 変換エンジンの trait。エンジンは、プラグインが加工した打鍵を受け取り、ローマ字の解釈や日英分割も担当します。
@@ -116,14 +116,14 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/mushin ─┬─ server ─�
   - `plugins/symbol_names`: 入力全体が記号の読みか英語名なら、その記号を、説明を付けて候補の後ろに加えます。IBus では候補の一覧に (`— (em dash、全角ダッシュ)`)、fcitx5 では選択中の候補の説明を補助テキストに表示します。記号の表は `symbols.tsv` です。
   - `plugins/spacing`: 日本語と英数字の間・数字と単位の間にスペースを入れます (`10kgの荷物` → `10 kg の荷物`)。笑いの `w` (`草ww`) の前後には入れません。
 - `server`: UI の実装。[PROTOCOL.md](PROTOCOL.md) の D-Bus プロトコルで、キーを受け取って表示と確定を送ります。
-- `engines`: 環境変数 `MUSHIN_ENGINE` で、使うエンジンの実装を選びます。
-- `engine_lattice`: エンジンの実装 (既定)。打鍵の各位置から始まる日本語の語と英単語をつなぎ、コストの低い 8 文を zenz に採点させます。固有名詞とかなの語は、左文脈と同じ表記 (`齋藤`・`たしかに`) のコストを下げます。日本語の打ち間違いを 2 か所まで直した文も、直さない文より低コストなら加えます (`yomodachi` → 友達)。
-- `engine_zenz`: エンジンの実装。読みを zenz に渡し、生成した文字列をそのまま変換結果にします。英単語は区別しません。
+- `engines`: 環境変数 `MINOMO_ENGINE` で、使うエンジンの実装を選びます。
+- `engine_kurage`: エンジンの実装 (既定)。打鍵の各位置から始まる日本語の語と英単語をつなぎ、コストの低い 8 文を zenz に採点させます。固有名詞とかなの語は、左文脈と同じ表記 (`齋藤`・`たしかに`) のコストを下げます。日本語の打ち間違いを 2 か所まで直した文も、直さない文より低コストなら加えます (`yomodachi` → 友達)。
+- `engine_plain_zenz`: エンジンの実装。読みを zenz に渡し、生成した文字列をそのまま変換結果にします。英単語は区別しません。
 - `dictionary`: 辞書のファイルの作成 (`cmd/build_dictionary`) と読み込み。取得元の書式は `dictionary/mozc`・`dictionary/meltype`・`dictionary/mozc_ut` が読みます。
 - `zenz`: libllama で zenz を呼び出し、文の採点と、読みからの変換結果の生成をします。
 - `romaji`: ローマ字をかなとして解釈します。
 - `fcitx5`: PROTOCOL.md のクライアントになる、fcitx5 のアドオン。
-- `cmd/mushin`: UI の実装を選ぶ場所。エンジンを追加するときは、`Engine` を実装して `engines` を変更します。
+- `cmd/minomo`: UI の実装を選ぶ場所。エンジンを追加するときは、`Engine` を実装して `engines` を変更します。
 
 `regression/*.tsv` は、打鍵と期待する変換結果 (と左文脈) の組です。`cat regression/*.tsv | ./dev.sh --regression` で、結果が違う行だけを出力します。
 `e2e/client.sh` は、隔離した IBus と fcitx5 に D-Bus で打鍵し、確定した文字列を期待値と比べるテストです (コンテナと画面は使いません)。
@@ -131,7 +131,7 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/mushin ─┬─ server ─�
 
 ## ライセンス
 
-mushin は GPL-3.0-or-later です。rpm には次のものを同梱します。
+Minomo は GPL-3.0-or-later です。rpm には次のものを同梱します。
 
 - [zenz-v3.2-small](https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf) (Miwa Keita、CC BY-SA 4.0)
 - [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT)

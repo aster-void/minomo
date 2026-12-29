@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "aster-void/mushin/zenz"
+package "aster-void/minomo/zenz"
 
 import {
   "moonbitlang/core/debug",

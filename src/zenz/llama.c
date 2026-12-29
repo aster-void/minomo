@@ -56,7 +56,7 @@ static void log_errors(enum ggml_log_level level, const char *text, void *data) 
 
 // 失敗したら NULL。原因は libllama が stderr に出す
 MOONBIT_FFI_EXPORT
-struct zenz *mushin_zenz_load(const uint8_t *path) {
+struct zenz *minomo_zenz_load(const uint8_t *path) {
   llama_log_set(log_errors, NULL);
   // 整数内積を使うと、Radeon 680M (RADV) では推論の数 % がでたらめな結果になる (llama.cpp v1.2.0 と b13743 で確認)
   setenv("GGML_VK_DISABLE_INTEGER_DOT_PRODUCT", "1", 1);
@@ -162,7 +162,7 @@ static double log_probability(struct zenz *z, int32_t index, llama_token token) 
 // texts (NUL 終端の文字列が count 個並ぶ) それぞれの、prompt の続きとしての対数確率を scores に書く。
 // すべての文に共通する書き出しの分は含まない。失敗したら負の ERR_*
 MOONBIT_FFI_EXPORT
-int32_t mushin_zenz_score(struct zenz *z, const uint8_t *prompt, const uint8_t *texts,
+int32_t minomo_zenz_score(struct zenz *z, const uint8_t *prompt, const uint8_t *texts,
                           int32_t count, double *scores) {
   if (count < 1 || count > MAX_TEXTS) abort();
   int32_t lengths[MAX_TEXTS];
@@ -342,7 +342,7 @@ static llama_token most_likely(struct zenz *z, int32_t index) {
 
 // prompt (NUL 終端) の続きを貪欲に生成して out に書き、バイト数を返す。失敗したら負の ERR_*
 MOONBIT_FFI_EXPORT
-int32_t mushin_zenz_generate(struct zenz *z, const uint8_t *prompt, uint8_t *out,
+int32_t minomo_zenz_generate(struct zenz *z, const uint8_t *prompt, uint8_t *out,
                              int32_t out_cap) {
   int32_t n = tokenize(z, (const char *)prompt, z->tokens[0], 0, true);
   if (n < 0) return n;
@@ -398,4 +398,4 @@ int32_t mushin_zenz_generate(struct zenz *z, const uint8_t *prompt, uint8_t *out
 }
 
 MOONBIT_FFI_EXPORT
-int32_t mushin_zenz_is_null(struct zenz *z) { return z == NULL; }
+int32_t minomo_zenz_is_null(struct zenz *z) { return z == NULL; }

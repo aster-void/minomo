@@ -1,19 +1,19 @@
 import {
-  "aster-void/mushin/plugins",
-  "aster-void/mushin/plugins/english_sentence",
-  "aster-void/mushin/plugins/ime_switch",
-  "aster-void/mushin/plugins/key_bindings",
-  "aster-void/mushin/plugins/notation",
-  "aster-void/mushin/plugins/record",
-  "aster-void/mushin/plugins/spacing",
-  "aster-void/mushin/plugins/symbol_names",
-  "aster-void/mushin/plugins/symbols",
-  "aster-void/mushin/plugins/transliterate",
+  "aster-void/minomo/plugins",
+  "aster-void/minomo/plugins/english_sentence",
+  "aster-void/minomo/plugins/ime_switch",
+  "aster-void/minomo/plugins/key_bindings",
+  "aster-void/minomo/plugins/notation",
+  "aster-void/minomo/plugins/record",
+  "aster-void/minomo/plugins/spacing",
+  "aster-void/minomo/plugins/symbol_names",
+  "aster-void/minomo/plugins/symbols",
+  "aster-void/minomo/plugins/transliterate",
   "moonbitlang/core/env",
 }
 
 import {
-  "aster-void/mushin/engine",
+  "aster-void/minomo/engine",
 } for "test"
 
 supported_targets = "+native"

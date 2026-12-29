@@ -1,6 +1,6 @@
 import {
-  "aster-void/mushin/dictionary",
-  "aster-void/mushin/romaji",
+  "aster-void/minomo/dictionary",
+  "aster-void/minomo/romaji",
 }
 
 supported_targets = "+native"

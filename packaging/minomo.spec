@@ -24,17 +24,17 @@
 %global __provides_exclude %{bundled}
 %global __requires_exclude %{bundled}
 
-Name: mushin
+Name: minomo
 Version: 0.1.0
 Release: 1%{?dist}
 Summary: Minimal Japanese input method
-# mushin AND zenz のモデル AND llama.cpp・SPIRV-Headers AND Mozc の辞書 AND shaderc・SPIRV-Tools AND glslang AND Meltype の辞書 (GPL-3.0-or-later・CC-BY-SA-4.0 のほか) AND EDICT2・Wikipedia (CC-BY-SA-4.0) AND SudachiDict (Apache-2.0 AND BSD-3-Clause) AND NEologd (Apache-2.0) AND Julia (MIT) AND WHATWG (BSD-3-Clause) AND 記号の表 (BSD-3-Clause AND Unicode-3.0 AND CC-BY-SA-4.0) AND SCOWL
+# Minomo AND zenz のモデル AND llama.cpp・SPIRV-Headers AND Mozc の辞書 AND shaderc・SPIRV-Tools AND glslang AND Meltype の辞書 (GPL-3.0-or-later・CC-BY-SA-4.0 のほか) AND EDICT2・Wikipedia (CC-BY-SA-4.0) AND SudachiDict (Apache-2.0 AND BSD-3-Clause) AND NEologd (Apache-2.0) AND Julia (MIT) AND WHATWG (BSD-3-Clause) AND 記号の表 (BSD-3-Clause AND Unicode-3.0 AND CC-BY-SA-4.0) AND SCOWL
 License: GPL-3.0-or-later AND CC-BY-SA-4.0 AND MIT AND BSD-3-Clause AND NAIST-2003 AND Apache-2.0 AND BSD-2-Clause AND GPL-3.0-or-later WITH Bison-exception-2.2 AND GPL-2.0-or-later AND CC-BY-4.0 AND CC0-1.0 AND Unicode-3.0 AND LicenseRef-SCOWL
 URL: https://github.com/aster-void/mushin
 ExclusiveArch: x86_64
 
 # submodule を含む。packaging/build.sh が作る
-Source0: mushin-%{version}.tar.gz
+Source0: minomo-%{version}.tar.gz
 Source1: https://github.com/ggml-org/llama.cpp/archive/refs/tags/v%{llama}.tar.gz#/llama.cpp-%{llama}.tar.gz
 Source2: https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf/resolve/%{zenz}/ggml-model-Q5_K_M.gguf#/zenz.gguf
 Source3: https://cli.moonbitlang.com/binaries/%{moonbit}/moonbit-linux-x86_64.tar.gz
@@ -63,14 +63,14 @@ BuildRequires: pkgconfig(vulkan)
 BuildRequires: python3
 
 %global common_description %{expand:
-mushin is an input method that converts romaji to Japanese with the dictionary
+Minomo is an input method that converts romaji to Japanese with the dictionary
 of Mozc, the word lists of Meltype, Mozc-UT, and SCOWL, and the zenz language model. It has
 no learning, user dictionary, or settings.}
 
 %description %{common_description}
 
 %package core
-Summary: Converter shared by ibus-mushin and fcitx5-mushin
+Summary: Converter shared by ibus-minomo and fcitx5-minomo
 Provides: bundled(llama-cpp) = %{llama}
 Provides: bundled(shaderc)
 Provides: bundled(glslang)
@@ -78,21 +78,21 @@ Provides: bundled(spirv-tools)
 
 %description core %{common_description}
 
-%package -n ibus-mushin
-Summary: IBus engine for mushin
+%package -n ibus-minomo
+Summary: IBus engine for Minomo
 License: GPL-3.0-or-later
 Requires: %{name}-core%{?_isa} = %{version}-%{release}
 Requires: ibus
 
-%description -n ibus-mushin %{common_description}
+%description -n ibus-minomo %{common_description}
 
-%package -n fcitx5-mushin
-Summary: Fcitx 5 addon for mushin
+%package -n fcitx5-minomo
+Summary: Fcitx 5 addon for Minomo
 License: GPL-3.0-or-later
 Requires: %{name}-core%{?_isa} = %{version}-%{release}
 Requires: fcitx5
 
-%description -n fcitx5-mushin %{common_description}
+%description -n fcitx5-minomo %{common_description}
 
 %prep
 sha256sum -c - <<'EOF'
@@ -151,15 +151,15 @@ moonbit/bin/moon -C moonbit/lib/core bundle --target native
 export PATH=$PWD/moonbit/bin:$PATH
 export CPATH=$PWD/llama.cpp-%{llama}/include:$PWD/llama.cpp-%{llama}/ggml/include
 export LIBRARY_PATH=$PWD/llama/bin
-export LD_RUN_PATH=%{_libexecdir}/mushin
-export MUSHIN_MODEL=%{SOURCE2}
-export MUSHIN_MOZC=$PWD/mozc/src/data/dictionary_oss
-export MUSHIN_MELTYPE=$PWD/meltype/dictionaries/words
-export MUSHIN_MOZC_UT=$PWD/mozc-ut.txt
-export MUSHIN_SCOWL=$PWD/scowl.txt
+export LD_RUN_PATH=%{_libexecdir}/minomo
+export MINOMO_MODEL=%{SOURCE2}
+export MINOMO_MOZC=$PWD/mozc/src/data/dictionary_oss
+export MINOMO_MELTYPE=$PWD/meltype/dictionaries/words
+export MINOMO_MOZC_UT=$PWD/mozc-ut.txt
+export MINOMO_SCOWL=$PWD/scowl.txt
 DESTDIR=%{buildroot} ./install.sh %{_prefix}
 DESTDIR=%{buildroot} cmake --install fcitx5-build
-cp -a llama/bin/lib*.so* %{buildroot}%{_libexecdir}/mushin/
+cp -a llama/bin/lib*.so* %{buildroot}%{_libexecdir}/minomo/
 cp llama.cpp-%{llama}/LICENSE LICENSE.llama.cpp
 cp mozc/LICENSE LICENSE.mozc
 cp mozc/src/data/dictionary_oss/README.txt LICENSE.mozc-dictionary
@@ -176,18 +176,18 @@ cp shaderc/third_party/spirv-headers/LICENSE LICENSE.spirv-headers
 %files core
 %license LICENSE LICENSE.llama.cpp LICENSE.mozc LICENSE.mozc-dictionary LICENSE.meltype-notices LICENSE.meltype-dictionary LICENSE.edict2 LICENSE.jawiki LICENSE.julia LICENSE.neologd LICENSE.scowl LICENSE.sudachidict LICENSE.symbols LICENSE.unicode LICENSE.whatwg LICENSE.shaderc LICENSE.glslang LICENSE.spirv-tools LICENSE.spirv-headers
 %doc README.md
-%{_libexecdir}/mushin
-%exclude %{_libexecdir}/mushin/ibus-engine-mushin
-%{_datadir}/mushin
-%{_datadir}/dbus-1/services/io.github.aster_void.Mushin1.service
+%{_libexecdir}/minomo
+%exclude %{_libexecdir}/minomo/ibus-engine-minomo
+%{_datadir}/minomo
+%{_datadir}/dbus-1/services/io.github.aster_void.Minomo1.service
 
-%files -n ibus-mushin
+%files -n ibus-minomo
 %license LICENSE
-%{_libexecdir}/mushin/ibus-engine-mushin
-%{_datadir}/ibus/component/mushin.xml
+%{_libexecdir}/minomo/ibus-engine-minomo
+%{_datadir}/ibus/component/minomo.xml
 
-%files -n fcitx5-mushin
+%files -n fcitx5-minomo
 %license LICENSE
-%{_libdir}/fcitx5/libmushin.so
-%{_datadir}/fcitx5/addon/mushin.conf
-%{_datadir}/fcitx5/inputmethod/mushin.conf
+%{_libdir}/fcitx5/libminomo.so
+%{_datadir}/fcitx5/addon/minomo.conf
+%{_datadir}/fcitx5/inputmethod/minomo.conf

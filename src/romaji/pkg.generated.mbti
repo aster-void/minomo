@@ -1,5 +1,5 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "aster-void/mushin/romaji"
+package "aster-void/minomo/romaji"
 
 // Values
 pub const LOOKAHEAD : Int32 = 4

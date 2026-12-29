@@ -2,27 +2,27 @@
 # 開発用コマンド (src/cmd/dev) をビルドして実行する。使い方は ./dev.sh --help
 set -euo pipefail
 cd "$(dirname "$0")"
-if [ -z "${MUSHIN_MODEL:-}" ]; then
+if [ -z "${MINOMO_MODEL:-}" ]; then
   exec nix develop -c ./dev.sh "$@"
 fi
-PATH=$PATH:$HOME/.moon/bin moon build -q --release --target native src/cmd/mushin src/cmd/dev src/cmd/build_dictionary >/dev/null
-bin=$PWD/_build/native/release/build/aster-void/mushin/cmd
-sources=("$MUSHIN_MOZC" "$MUSHIN_MOZC_UT" "$MUSHIN_SCOWL" data "$MUSHIN_MELTYPE"/*.txt)
+PATH=$PATH:$HOME/.moon/bin moon build -q --release --target native src/cmd/minomo src/cmd/dev src/cmd/build_dictionary >/dev/null
+bin=$PWD/_build/native/release/build/aster-void/minomo/cmd
+sources=("$MINOMO_MOZC" "$MINOMO_MOZC_UT" "$MINOMO_SCOWL" data "$MINOMO_MELTYPE"/*.txt)
 # 辞書を作るのに 5 秒かかるので、材料が同じなら作り直さない。/nix/store の材料は、パスが内容ごとに違う
 key=$( (echo "${sources[@]}"; find data "$bin/build_dictionary/build_dictionary.exe" -type f -exec sha256sum {} + | sort) | sha256sum | cut -c1-16)
-export MUSHIN_DICTIONARY=$PWD/_build/dictionary-$key
-if [ ! -e "$MUSHIN_DICTIONARY" ]; then
+export MINOMO_DICTIONARY=$PWD/_build/dictionary-$key
+if [ ! -e "$MINOMO_DICTIONARY" ]; then
   # 並列に実行した dev.sh が、書きかけの辞書を読まないようにする
   dictionary=$(mktemp _build/dictionary.XXXXXX)
   "$bin/build_dictionary/build_dictionary.exe" "${sources[@]:0:4}" "$dictionary" "${sources[@]:4}"
-  mv "$dictionary" "$MUSHIN_DICTIONARY"
+  mv "$dictionary" "$MINOMO_DICTIONARY"
   find _build -maxdepth 1 -name 'dictionary-*' ! -name "dictionary-$key" -delete
 fi
 if [ "${1:-}" != --type-chars ]; then
   exec "$bin/dev/dev.exe" "$@"
 fi
 
-# ビルドした mushin だけを登録した、隔離した ibus-daemon か fcitx5 の上で実行する
+# ビルドした Minomo だけを登録した、隔離した ibus-daemon か fcitx5 の上で実行する
 tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp XDG_CONFIG_HOME=$tmp/config XDG_CACHE_HOME=$tmp/cache XDG_DATA_HOME=$tmp/data
@@ -34,25 +34,25 @@ if [ "${2:-}" = --fcitx5 ]; then
   FCITX_ADDON_DIRS=$tmp/lib/fcitx5:$(dirname "$(dirname "$(command -v fcitx5)")")/lib/fcitx5
   export FCITX_ADDON_DIRS
   mkdir -p "$tmp/data/dbus-1/services" "$tmp/config/fcitx5"
-  cat > "$tmp/data/dbus-1/services/mushin.service" <<EOS
+  cat > "$tmp/data/dbus-1/services/minomo.service" <<EOS
 [D-BUS Service]
-Name=io.github.aster_void.Mushin1
-Exec=$bin/mushin/mushin.exe
+Name=io.github.aster_void.Minomo1
+Exec=$bin/minomo/minomo.exe
 EOS
   cat > "$tmp/config/fcitx5/profile" <<EOS
 [Groups/0]
 Name=Default
 Default Layout=us
-DefaultIM=mushin
+DefaultIM=minomo
 
 [Groups/0/Items/0]
-Name=mushin
+Name=minomo
 
 [GroupOrder]
 0=Default
 EOS
   start='
-    fcitx5 --verbose "*=2" --disable=all --enable=dbus,dbusfrontend,keyboard,mushin &
+    fcitx5 --verbose "*=2" --disable=all --enable=dbus,dbusfrontend,keyboard,minomo &
     trap "fcitx5-remote -e; wait" EXIT
     until fcitx5-remote >/dev/null 2>&1; do sleep 0.1; done'
 else
@@ -60,10 +60,10 @@ else
   mkdir "$tmp/component"
   cat > "$tmp/engine" <<EOS
 #!/bin/sh
-IBUS_ADDRESS="\$(ibus address)" exec "$bin/mushin/mushin.exe" --ibus
+IBUS_ADDRESS="\$(ibus address)" exec "$bin/minomo/minomo.exe" --ibus
 EOS
   chmod +x "$tmp/engine"
-  sed "s|@PREFIX@/libexec/mushin/ibus-engine-mushin|$tmp/engine|; s|@VERSION@|0|" data/mushin.xml > "$tmp/component/mushin.xml"
+  sed "s|@PREFIX@/libexec/minomo/ibus-engine-minomo|$tmp/engine|; s|@VERSION@|0|" data/minomo.xml > "$tmp/component/minomo.xml"
   start='
     ibus-daemon --panel=disable --config=disable --daemonize
     until ibus address 2>/dev/null | grep -q unix; do sleep 0.1; done

@@ -4,10 +4,10 @@ priv type Handle
 
 ///|
 #borrow(path)
-extern "C" fn zenz_load(path : Bytes) -> Handle = "mushin_zenz_load"
+extern "C" fn zenz_load(path : Bytes) -> Handle = "minomo_zenz_load"
 
 ///|
-extern "C" fn zenz_is_null(handle : Handle) -> Bool = "mushin_zenz_is_null"
+extern "C" fn zenz_is_null(handle : Handle) -> Bool = "minomo_zenz_is_null"
 
 ///|
 #borrow(prompt, texts, scores)
@@ -17,7 +17,7 @@ extern "C" fn zenz_score(
   texts : Bytes,
   count : Int32,
   scores : FixedArray[Double],
-) -> Int32 = "mushin_zenz_score"
+) -> Int32 = "minomo_zenz_score"
 
 ///|
 #borrow(prompt, out)
@@ -26,7 +26,7 @@ extern "C" fn zenz_generate(
   prompt : Bytes,
   out : FixedArray[Byte],
   out_cap : Int32,
-) -> Int32 = "mushin_zenz_generate"
+) -> Int32 = "minomo_zenz_generate"
 
 ///|
 /// プロセス内で動かす zenz。モデルはプロセスの終了まで保持する。

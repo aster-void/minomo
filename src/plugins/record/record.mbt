@@ -161,7 +161,7 @@ extern "C" fn append_file_ffi(
   path : Bytes,
   bytes : Bytes,
   size : Int32,
-) -> Bool = "mushin_append_file"
+) -> Bool = "minomo_append_file"
 
 ///|
 fn append_file(path : String, text : String) -> Bool {

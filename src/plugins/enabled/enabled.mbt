@@ -37,7 +37,7 @@ pub fn plugins() -> Array[&@plugins.Plugin] {
     @spacing.SpaceUnits::{ },
   ]
   // 打ったままのキーを記録するので、キーを置き換えるプラグインより外側に置く
-  match @env.get_env_var("MUSHIN_RECORD") {
+  match @env.get_env_var("MINOMO_RECORD") {
     Some(path) => [@record.Record::new(path), ..plugins]
     None => plugins
   }

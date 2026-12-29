@@ -14,10 +14,10 @@ fn main {
         )
       [_, "--ibus"] =>
         @server.run(engine, plugins, IBus, address=env("IBUS_ADDRESS"))
-      _ => fail("usage: mushin [--ibus]")
+      _ => fail("usage: minomo [--ibus]")
     }
   } catch {
-    error => abort("mushin: \{Repr(error)}")
+    error => abort("minomo: \{Repr(error)}")
   }
 }
 

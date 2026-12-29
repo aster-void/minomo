@@ -1,25 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <!-- install.sh で展開する -->
 <component>
-  <name>org.freedesktop.IBus.Mushin</name>
-  <description>mushin</description>
-  <exec>@PREFIX@/libexec/mushin/ibus-engine-mushin</exec>
+  <name>org.freedesktop.IBus.Minomo</name>
+  <description>Minomo</description>
+  <exec>@PREFIX@/libexec/minomo/ibus-engine-minomo</exec>
   <version>@VERSION@</version>
   <author>aster-void</author>
   <license>GPL-3.0-or-later</license>
   <homepage>https://github.com/aster-void/mushin</homepage>
-  <textdomain>mushin</textdomain>
+  <textdomain>minomo</textdomain>
   <engines>
     <engine>
-      <name>mushin</name>
+      <name>minomo</name>
       <language>ja</language>
       <license>GPL-3.0-or-later</license>
       <author>aster-void</author>
       <layout>default</layout>
-      <longname>mushin</longname>
+      <longname>Minomo</longname>
       <description>zenz を呼び出すだけの日本語入力</description>
       <rank>0</rank>
-      <symbol>無</symbol>
+      <symbol>み</symbol>
     </engine>
   </engines>
 </component>

@@ -1,5 +1,5 @@
 ///|
-/// Mozc・Meltype・Mozc-UT・SCOWL の辞書と data/ の一覧から、mushin が実行時に読む辞書を作る。
+/// Mozc・Meltype・Mozc-UT・SCOWL の辞書と data/ の一覧から、Minomo が実行時に読む辞書を作る。
 fn main {
   try {
     guard @env.args() is [_, mozc, mozc_ut, scowl, data, out, .. meltype] &&

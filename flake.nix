@@ -27,7 +27,7 @@
         url = "https://downloads.sourceforge.net/wordlist/scowl-2020.12.07.tar.gz";
         sha256 = "5587667caa20c4891390c2d42dbb4d5c4c3f41bee77af1457ece3ba23fb859cc";
       };
-      # packaging/mushin.spec の Source11〜15
+      # packaging/minomo.spec の Source11〜15
       mozcUt = name: rev: sha256: pkgs.fetchurl {
         url = "https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-${name}/${rev}/mozcdic-ut-${name}.txt.bz2";
         inherit sha256;
@@ -39,10 +39,10 @@
         buildInputs = [ pkgs.llama-cpp ];
         # dev.sh が使う
         packages = with pkgs; [ dbus ibus fcitx5 cmake pkg-config systemdLibs ];
-        MUSHIN_MODEL = model;
-        MUSHIN_MOZC = "${mozc}/src/data/dictionary_oss";
-        MUSHIN_MELTYPE = "${meltype}/dictionaries/words";
-        MUSHIN_MOZC_UT = pkgs.runCommand "mozc-ut.txt" { } ''
+        MINOMO_MODEL = model;
+        MINOMO_MOZC = "${mozc}/src/data/dictionary_oss";
+        MINOMO_MELTYPE = "${meltype}/dictionaries/words";
+        MINOMO_MOZC_UT = pkgs.runCommand "mozc-ut.txt" { } ''
           bash ${./data/mozc-ut.sh} \
             ${mozcUt "edict2" "8fe8f7918baf513c3d7e243807dfcda2d5c30139" "1e62cb480101cbcc5a84ba981b370909e9f43973c1b7c6063c04a12eccd72530"} \
             ${mozcUt "place-names" "e2383cdb232f5624db02be8f445f4f63f95ecc43" "229e21c29c9ce5ccffd61183f97700f2625ffc65685d1fc6cdc3bb86b313728e"} \
@@ -51,7 +51,7 @@
             ${mozcUt "jawiki" "365cfde5ccc60a9fd980a15d83d30572f4839e4b" "5095969ed038d497347739f023dd16d93a25dfa0950ec9261a6284636c980396"} \
             > $out
         '';
-        MUSHIN_SCOWL = pkgs.runCommand "scowl.txt" { } ''
+        MINOMO_SCOWL = pkgs.runCommand "scowl.txt" { } ''
           bash ${./data/scowl.sh} ${scowl} > $out
         '';
       };

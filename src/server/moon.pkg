@@ -1,7 +1,7 @@
 import {
-  "aster-void/mushin/core",
-  "aster-void/mushin/engine",
-  "aster-void/mushin/plugins",
+  "aster-void/minomo/core",
+  "aster-void/minomo/engine",
+  "aster-void/minomo/plugins",
   "conglinyizhi/moondbus/src" @dbus,
   "moonbitlang/core/cmp",
 }

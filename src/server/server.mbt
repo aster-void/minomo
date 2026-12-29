@@ -16,15 +16,15 @@ pub(all) enum Bus {
 ///|
 fn Bus::name(self : Bus) -> String {
   match self {
-    Session => "io.github.aster_void.Mushin1"
-    IBus => "org.freedesktop.IBus.Mushin"
+    Session => "io.github.aster_void.Minomo1"
+    IBus => "org.freedesktop.IBus.Minomo"
   }
 }
 
 ///|
 fn Bus::interface_prefix(self : Bus) -> String {
   match self {
-    Session => "io.github.aster_void.Mushin1"
+    Session => "io.github.aster_void.Minomo1"
     IBus => "org.freedesktop.IBus"
   }
 }
@@ -79,7 +79,7 @@ pub fn run(
     serial: 2,
     dirty: None,
   }
-  // D-Bus が mushin を起動したときは、応答の前に CreateEngine が届くことがある。応答は receive で確認する
+  // D-Bus が Minomo を起動したときは、応答の前に CreateEngine が届くことがある。応答は receive で確認する
   let e = @dbus.Encoder::new()
   e.string(bus.name())
   e.u32(4) // DBUS_NAME_FLAG_DO_NOT_QUEUE
@@ -145,7 +145,7 @@ fn Server::receive(self : Server, raw : Bytes) -> Unit raise ServerError {
   match message.msg_type {
     // METHOD_CALL
     1 => ()
-    // METHOD_RETURN。mushin が呼び出すのは RequestName だけ
+    // METHOD_RETURN。Minomo が呼び出すのは RequestName だけ
     2 => {
       guard message.body[0] == 1 else {
         raise ServerError(
@@ -379,7 +379,7 @@ fn Server::update(
   self.update_auxiliary(
     context,
     match (error, self.bus, after) {
-      (Some(EngineError(reason)), _, _) => "mushin: \{reason}"
+      (Some(EngineError(reason)), _, _) => "minomo: \{reason}"
       // IBus では、候補窓に表示する
       (None, Session, Converted(candidates, index~)) =>
         candidates.at(index).description.unwrap_or("")

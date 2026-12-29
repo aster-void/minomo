@@ -1,5 +1,5 @@
 import {
-  "aster-void/mushin/dictionary",
+  "aster-void/minomo/dictionary",
 }
 
 supported_targets = "+native"

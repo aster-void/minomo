@@ -1,5 +1,5 @@
 import {
-  "aster-void/mushin/plugins",
+  "aster-void/minomo/plugins",
 }
 
 supported_targets = "+native"

@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/minomo/engine_kurage"
+
+import {
+  "aster-void/minomo/engine",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+type Kurage
+pub fn Kurage::load(dictionary~ : String, model~ : String) -> Self raise
+pub impl @engine.Engine for Kurage
+
+// Type aliases
+
+// Traits

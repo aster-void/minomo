@@ -11,13 +11,13 @@ cat > ~/.config/fcitx5/profile <<EOS
 [Groups/0]
 Name=Default
 Default Layout=us
-DefaultIM=mushin
+DefaultIM=minomo
 
 [Groups/0/Items/0]
 Name=keyboard-us
 
 [Groups/0/Items/1]
-Name=mushin
+Name=minomo
 
 [GroupOrder]
 0=Default

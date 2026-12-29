@@ -1,0 +1,4 @@
+# install.sh で展開する
+[D-BUS Service]
+Name=io.github.aster_void.Minomo1
+Exec=/usr/bin/env MINOMO_DICTIONARY=@PREFIX@/share/minomo/dictionary MINOMO_MODEL=@PREFIX@/share/minomo/zenz.gguf @PREFIX@/libexec/minomo/minomo

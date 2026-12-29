@@ -1,8 +1,8 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "aster-void/mushin/plugins/spacing"
+package "aster-void/minomo/plugins/spacing"
 
 import {
-  "aster-void/mushin/plugins",
+  "aster-void/minomo/plugins",
 }
 
 // Values

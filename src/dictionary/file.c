@@ -3,7 +3,7 @@
 
 // 失敗したら空の Bytes
 MOONBIT_FFI_EXPORT
-moonbit_bytes_t mushin_read_file(const uint8_t *path) {
+moonbit_bytes_t minomo_read_file(const uint8_t *path) {
   moonbit_bytes_t bytes = NULL;
   FILE *file = fopen((const char *)path, "rb");
   if (file && fseek(file, 0, SEEK_END) == 0) {
@@ -22,7 +22,7 @@ moonbit_bytes_t mushin_read_file(const uint8_t *path) {
 }
 
 MOONBIT_FFI_EXPORT
-int32_t mushin_write_file(const uint8_t *path, const uint8_t *bytes, int32_t size) {
+int32_t minomo_write_file(const uint8_t *path, const uint8_t *bytes, int32_t size) {
   FILE *file = fopen((const char *)path, "wb");
   if (!file) return 0;
   int32_t ok = fwrite(bytes, 1, size, file) == (size_t)size;
