@@ -54,7 +54,7 @@ U+200F	右横書き符号、RLM	みぎよこがきふごう rlm righttoleftmark 
 '	ストレートアポストロフィ	あぽすとろふぃ くぉーと きごう すとれーとあぽすとろふぃ いちじゅういんようふ いんようふ apostrophe
 "	半角 quotation mark	だぶるくおーと だぶるくおーてーしょん くぉーと だぶるくぉーてしょん きごう quotationmark quotation
 \	バックスラッシュ reverse solidus	ばっくすらっしゅ ぎゃくしゃせん きごう しゃせん すらっしゅ ななめ / reversesolidus
-（	包摂]]	[ ( fullwidthleftparenthesis
+（	開き丸括弧	[ ( fullwidthleftparenthesis
 ）	終わり小括弧 fullwidth right parenthesis	おわりしょうかっこ おわりまるかっこ ] ) fullwidthrightparenthesis
 「	開き鉤括弧	ひらきかぎかっこ はじめかぎかっこ かっこ かぎかっこ [ ( leftcornerbracket
 」	閉じ鉤括弧	とじかぎかっこ おわりかぎかっこ かっこ かぎかっこ ] ) rightcornerbracket
@@ -105,7 +105,7 @@ U+200F	右横書き符号、RLM	みぎよこがきふごう rlm righttoleftmark 
 、	読点	とうてん てん かんま こんま , ideographiccomma
 。	句点	くてん まる ふるすとっぷ しゅうしふ . ideographicfullstop
 〃	ノノ字点	おなじ くりかえし どう おどりじ おどり かさねじ おくりじ ゆすりじ じゅうてん じょうじ おなじく どうじょう のの ののじ ののてん ののじてん dittomark ditto
-々	同上記号・同の字点	おなじ くりかえし どう のま おどりじ おどり かさねじ おくりじ ゆすりじ じゅうてん じょうじ どううえきごうどうのじてん ideographiciterationmark ideographiciteration
+々	同上記号・同の字点	おなじ くりかえし どう のま おどりじ おどり かさねじ おくりじ ゆすりじ じゅうてん じょうじ どうじょうきごう どうのじてん ideographiciterationmark ideographiciteration
 〆	締め	しめ ideographicclosingmark ideographicclosing
 〓	下駄記号	げた げたきごう getamark geta
 ゛	濁点	だくてん てん てんてん " katakanahiraganavoicedsoundmark katakanahiraganavoicedsound
@@ -367,7 +367,7 @@ U+200F	右横書き符号、RLM	みぎよこがきふごう rlm righttoleftmark 
 ¯	マクロン	まくろん macron
 ＾	ハット	^ fullwidthcircumflexaccent
 ￣	オーバーライン fullwidth macron	おーばーらいん ろんりひていきごう ~ fullwidthmacron
-＿	rowspan="2" | 下線	あんだーばー あんだーすこあ あんだーらいん _ fullwidthlowline
+＿	下線、全角アンダースコア	あんだーばー あんだーすこあ あんだーらいん _ fullwidthlowline
 〇	漢数字の0	ぜろ れい ideographicnumberzero
 ／	スラッシュ fullwidth solidus	すらっしゅ しゃせん ななめ / fullwidthsolidus
 ＼	バックスラッシュ fullwidth reverse solidus	ばっくすらっしゅ ぎゃくしゃせん しゃせん すらっしゅ ななめ / \ fullwidthreversesolidus
@@ -1591,7 +1591,7 @@ U+200F	右横書き符号、RLM	みぎよこがきふごう rlm righttoleftmark 
 ≳	大きいかほぼ等しい	おおきいかほぼひとしい ふとうごう greaterthanorequivalentto
 ≴	neither less-than nor equivalent to	neitherlessthannorequivalentto
 ≵	neither greater-than nor equivalent to	neithergreaterthannorequivalentto
-≶	rowspan="4" |複号	lessthanorgreaterthan
+≶	less-than or greater-than、複号	lessthanorgreaterthan
 ≷	greater-than or less-than	greaterthanorlessthan
 ≸	neither less-than nor greater-than	neitherlessthannorgreaterthan
 ≹	neither greater-than nor less-than	neithergreaterthannorlessthan
@@ -1724,9 +1724,9 @@ U+200F	右横書き符号、RLM	みぎよこがきふごう rlm righttoleftmark 
 ⌅	投影	projective
 ⌆	配景	perspective
 ⌇	wavy line	wavyline
-⌈	left ceiling	leftceiling
+⌈	左天井関数	leftceiling
 ⌉	right ceiling	rightceiling
-⌊	rowspan="2" |床関数	leftfloor
+⌊	左床関数	leftfloor
 ⌋	right floor	rightfloor
 ⌌	bottom right crop	bottomrightcrop
 ⌍	bottom left crop	bottomleftcrop
@@ -3380,7 +3380,7 @@ U+200F	右横書き符号、RLM	みぎよこがきふごう rlm righttoleftmark 
 〸	蘇州号碼の十	そしゅうごうまのじゅう hangzhounumeralten
 〹	蘇州号碼の二十	そしゅうごうまのにじゅう hangzhounumeraltwenty
 〺	蘇州号碼の三十	そしゅうごうまのさんじゅう hangzhounumeralthirty
-〻	二の字点	にのじてん かんようてきによういられたり いか また しょうかっこ にじゅうまるかっこ にじゅうしょうかっこ にじゅうかぎかっこ ちゅうかっこ かくかっこ だいかっこ きっこうかっこ やまかっこ すみつきかっこ いんようふ さんてんりーだ なかぐろ けんてん にじゅうはいふん えくすくらめーしょんまーく あまだれ くえすちょんまーく みみだれ かさねじ おくりじ くりかえしふごう はんぷくふごう どうのじてん ただし ののじてん おんせんまーく ますきごう すらんぐ うえやじるし したやじるし ふるすとっぷ ぴりおど せみころん ほしじるし あすてりずむ だがー にじゅうたんけんふ だぶるだがー すらっしゅ ぎゃくしゃせん ばっくすらっしゅ しんぐるくぉーてーしょんまーく にじゅういんようふ だぶるくぉーてーしょんまーく いげた せつきごう びょうさせつきごう だんらくきごう あっとまーく あんだーらいん あんだーすこあ だぶるぷらいむ はだんせん じかんのくうはく verticalideographiciterationmark verticalideographiciteration
+〻	二の字点	にのじてん おどりじ くりかえしふごう verticalideographiciterationmark verticalideographiciteration
 ㈀	parenthesized hangul kiyeok	parenthesizedhangulkiyeok
 ㈁	parenthesized hangul nieun	parenthesizedhangulnieun
 ㈂	parenthesized hangul tikeut	parenthesizedhangultikeut
