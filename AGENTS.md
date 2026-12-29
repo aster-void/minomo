@@ -29,6 +29,13 @@
 - コアは最小、基本的にすべてのFeatureはプラグインで実装する
 - write good code
 
+## What we do
+
+- 日英自動判別 (ローマ字)
+- かな入力の入力
+- 方言
+- LLM-based context scoring (Kurione engine)
+
 ## What we don't do
 
 - 文節単位の編集 (文節の選択・区切り直し・文節ごとの候補)
