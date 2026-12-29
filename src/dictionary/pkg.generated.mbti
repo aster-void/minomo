@@ -38,6 +38,7 @@ pub(all) struct Sources {
   connections : Connections
   parts : Map[String, PartOfSpeech]
   english : Array[String]
+  common_english : Array[String]
   excluded : Array[(String, String)]
 }
 

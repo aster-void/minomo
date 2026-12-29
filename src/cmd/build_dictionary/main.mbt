@@ -1,11 +1,11 @@
 ///|
-/// Mozc・Meltype・Mozc-UT の辞書と data/ の一覧から、mushin が実行時に読む辞書を作る。
+/// Mozc・Meltype・Mozc-UT・SCOWL の辞書と data/ の一覧から、mushin が実行時に読む辞書を作る。
 fn main {
   try {
-    guard @env.args() is [_, mozc, mozc_ut, data, out, .. meltype] &&
+    guard @env.args() is [_, mozc, mozc_ut, scowl, data, out, .. meltype] &&
       meltype is [_, ..] else {
       fail(
-        "usage: build_dictionary <Mozc の data/dictionary_oss> <data/mozc-ut.sh の出力> <data> <出力> <Meltype の dictionaries/words/*.txt>",
+        "usage: build_dictionary <Mozc の data/dictionary_oss> <data/mozc-ut.sh の出力> <data/scowl.sh の出力> <data> <出力> <Meltype の dictionaries/words/*.txt>",
       )
     }
     let parts = @mozc.parts(text("\{mozc}/id.def"))
@@ -47,6 +47,10 @@ fn main {
         Some(_) => fail("Meltype の辞書にある英単語: \{word}")
       }
     }
+    // ローマ字として読める語 (`hats`) は、日本語の打鍵の途中と一致するので入れない
+    let common_english = list(text(scowl)).filter(word => {
+      !@romaji.is_readable(word.to_array(), 0)
+    })
     let excluded = []
     for line in list(text("\{data}/excluded-readings.tsv")) {
       guard line.split_once("\t") is Some((reading, surface)) else {
@@ -65,6 +69,7 @@ fn main {
           ),
           parts,
           english,
+          common_english,
           excluded,
         },
         symbols => @plugins.preprocess(plugins, symbols),

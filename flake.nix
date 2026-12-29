@@ -23,6 +23,10 @@
         rev = "f644e72f1c8092fd87220b4c085fe30f5d539927";
         hash = "sha256-KyFuk0QdtziguwnZUasXVbVfuSRPXwFw1GCdncnAYnI=";
       };
+      scowl = pkgs.fetchurl {
+        url = "https://downloads.sourceforge.net/wordlist/scowl-2020.12.07.tar.gz";
+        sha256 = "5587667caa20c4891390c2d42dbb4d5c4c3f41bee77af1457ece3ba23fb859cc";
+      };
       # packaging/mushin.spec の Source11〜15
       mozcUt = name: rev: sha256: pkgs.fetchurl {
         url = "https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-${name}/${rev}/mozcdic-ut-${name}.txt.bz2";
@@ -46,6 +50,9 @@
             ${mozcUt "neologd" "d8307abf02b830b185c9320822cffa0d0787c54e" "231b9b5e4ad16baa3f79680f4e4615f7060511a41da4aac2149789eace3f2411"} \
             ${mozcUt "jawiki" "365cfde5ccc60a9fd980a15d83d30572f4839e4b" "5095969ed038d497347739f023dd16d93a25dfa0950ec9261a6284636c980396"} \
             > $out
+        '';
+        MUSHIN_SCOWL = pkgs.runCommand "scowl.txt" { } ''
+          bash ${./data/scowl.sh} ${scowl} > $out
         '';
       };
     };

@@ -69,6 +69,8 @@ nix develop -c ./install.sh ~/.local
 
 ローマ字としても読める 2〜4 文字の語のうち、日本語の文に英字で書くことがほとんど無い語 (`bar`・`my`) や、よく使う日本語と同じ綴りの語 (`demo` = でも、`site` = して) は、日本語の変換を妨げるので入れません。
 
+これらの一覧に無い小文字の英単語は、[SCOWL](http://wordlist.aspell.net/) の約 7 万語から取り込みます (`citadel`・`compliment`)。一覧の語よりコストが高く、短い語やローマ字としても読める語は含みません。よく使う語や、日本語になってしまう語は `data/english/` に書きます。
+
 大文字で始まる綴りと、変数名 (`foo_bar`・`camelCase`) は、表に無くても英字のまま出力します。
 
 `ibus-daemon` の環境変数 `IBUS_COMPONENT_PATH` に、`~/.local/share/ibus/component` と
@@ -137,6 +139,7 @@ mushin は GPL-3.0-or-later です。rpm には次のものを同梱します。
 - 記号の表。出典は Mozc の記号辞書 (BSD-3-Clause)・[Unicode CLDR](https://cldr.unicode.org/) と Unicode Character Database (Unicode-3.0)・日本語版 Wikipedia の記号の記事 (CC BY-SA 4.0)
 - [Meltype](https://github.com/meltype/Meltype) の辞書 (GPL-3.0-or-later・CC BY-SA 4.0 ほか。ファイルごとの出典とライセンスは、rpm の `LICENSE.meltype-dictionary` にある)
 - [EDICT2](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project) を Mozc の辞書の形にした [mozcdic-ut-edict2](https://github.com/utuhiro78/mozcdic-ut-edict2) (Electronic Dictionary Research and Development Group、CC BY-SA 4.0)
+- 英単語の表 [SCOWL](http://wordlist.aspell.net/) (SCOWL ライセンス。rpm の `LICENSE.scowl` にある)
 - 固有名詞と地名の [Mozc UT Dictionaries](https://github.com/utuhiro78/merge-ut-dictionaries)。出典は [SudachiDict](https://github.com/WorksApplications/SudachiDict) (Apache-2.0・BSD-3-Clause)・[mecab-ipadic-NEologd](https://github.com/neologd/mecab-ipadic-neologd) (Apache-2.0)・日本語版 Wikipedia (CC BY-SA 4.0)・日本郵便の郵便番号データ
 - LaTeX のコマンドの表の元になった [Julia](https://github.com/JuliaLang/julia) の `latex_symbols.jl` (MIT) と、[HTML Standard](https://html.spec.whatwg.org/) の文字参照の表 (BSD-3-Clause)
 - [shaderc](https://github.com/google/shaderc) (Apache-2.0) と、その依存の [glslang](https://github.com/KhronosGroup/glslang) (BSD-3-Clause ほか)・[SPIRV-Tools](https://github.com/KhronosGroup/SPIRV-Tools) (Apache-2.0)・[SPIRV-Headers](https://github.com/KhronosGroup/SPIRV-Headers) (MIT)

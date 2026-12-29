@@ -5,7 +5,7 @@ WORKDIR /build
 COPY packaging/mushin.spec .
 RUN dnf builddep -y --setopt=install_weak_deps=False mushin.spec
 # spectool はダウンロードに失敗しても 0 で終わる。失敗した層がキャッシュされないように、ファイルの有無を確かめる
-RUN spectool -g -s 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15 mushin.spec && \
+RUN spectool -g -s 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16 mushin.spec && \
     rpmspec -q --srpm --queryformat '[%{SOURCE}\n]' mushin.spec | grep -v '^mushin-' | xargs ls -l
 COPY dist/mushin-*.tar.gz .
 # mock と同じく、宣言していないソースのダウンロードに依存しないことを確かめる

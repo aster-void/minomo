@@ -12,7 +12,10 @@ pub(all) struct Sources {
   connections : Connections
   /// Mozc の id.def の品詞の名前と番号
   parts : Map[String, PartOfSpeech]
+  /// 一覧で選んだ英単語
   english : Array[String]
+  /// 一覧に無い英単語。小文字だけの綴り
+  common_english : Array[String]
   /// 除く語 (読み・表記)
   excluded : Array[(String, String)]
 }
@@ -30,6 +33,13 @@ pub(all) struct Connections {
 /// Stack Overflow の頻度から決めた値より正解が多かった。高くすると英単語がローマ字の読みに負け、
 /// 3000 まで下げると英単語が日本語の文に割り込む。
 const ENGLISH_COST : Int32 = 4000
+
+///|
+/// `common_english` の語の生起コスト。大文字で始まる綴り (`CAPITALIZED_COST`) と同じく、長さに比例させる。
+const COMMON_ENGLISH_COST : Int32 = 4000
+
+///|
+const COMMON_ENGLISH_LETTER_COST : Int32 = 900
 
 ///|
 /// 日本語の語の見出しに使える文字。ほかの文字を含む見出しは、打鍵から作れない。
@@ -111,6 +121,14 @@ pub fn build(sources : Sources, preprocess : (String) -> String) -> Bytes raise 
     english[key] = word
     for part in english_parts {
       rows.push(("\{ENGLISH}\{key}", part, part, ENGLISH_COST, word))
+    }
+  }
+  for word in sources.common_english {
+    let key = preprocess(word)
+    if !english.contains(key) {
+      let cost = COMMON_ENGLISH_COST +
+        COMMON_ENGLISH_LETTER_COST * word.length()
+      rows.push(("\{ENGLISH}\{key}", noun, noun, cost, word))
     }
   }
   rows.sort_by((a, b) => {

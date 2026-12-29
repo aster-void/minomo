@@ -33,6 +33,7 @@ fn dictionary(words : Array[@dictionary.Word]) -> @dictionary.Dictionary raise {
           "記号,一般,*,*,*,*,*": PartOfSpeech(6),
         },
         english: ["Zenn", "open", "quizlet"],
+        common_english: [],
         excluded: [],
       },
       symbols => symbols.replace(old="zl", new="→"),

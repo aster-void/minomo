@@ -36,6 +36,7 @@ fn sources(words : Array[@dictionary.Word]) -> @dictionary.Sources {
       "記号,一般,*,*,*,*,*": PartOfSpeech(6),
     },
     english: ["GitHub", "Node.js"],
+    common_english: ["github", "citadel"],
     excluded: [("ぜん", "前")],
   }
 }
@@ -84,6 +85,7 @@ test "build した辞書を引く" {
   assert_eq(english("github"), ["GitHub", "GitHub", "GitHub"])
   // `.` は、エンジンに渡る前に `。` に置き換わっている
   assert_eq(english("node。js")[0], "Node.js")
+  assert_eq(english("citadel"), ["citadel"])
   assert_eq(dictionary.connection(PartOfSpeech(2), PartOfSpeech(3)), 170)
 }
 
