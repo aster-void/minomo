@@ -33,6 +33,8 @@ pub(all) enum EngineKind {
 pub(all) struct Format {
   space_japanese_english : Bool
   space_units : Bool
+  space_parentheses : Bool
+  names : Bool
   ellipsis : String
 }
 

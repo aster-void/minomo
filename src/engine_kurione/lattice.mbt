@@ -287,6 +287,7 @@ fn edges(
   symbols : ArrayView[Char],
   at : Int32,
   unfinished~ : Bool,
+  names~ : Bool,
 ) -> (Array[Edge], Int32) {
   let edges = unlisted(dictionary, symbols, at)
   // unlisted は、大文字で始まる綴りの終わりの次まで読む
@@ -325,7 +326,7 @@ fn edges(
   for end = at; prefix is Some(p); end = end + 1 {
     read = @cmp.maximum(read, end + 1)
     for token in dictionary.tokens(p) {
-      let surface = if is_identifier(symbols, at, end) {
+      let surface = if !names || is_identifier(symbols, at, end) {
         String::from_array(symbols[at:end])
       } else {
         as_typed(token.surface, symbols[at:end])
@@ -357,6 +358,14 @@ fn edges(
     } else {
       None
     }
+  }
+  // パスと URL の区切りの隣の綴り (`/minomo/`) は、日本語として読まない。`.` の隣は、文の終わりのこともある
+  if symbols[at].is_ascii_lowercase() {
+    let after_slash = symbols.get(at - 1) == Some('/')
+    edges.retain(edge => {
+      !(edge.kind is Japanese &&
+      (after_slash || symbols.get(edge.end) == Some('/')))
+    })
   }
   (edges, read)
 }
@@ -467,6 +476,8 @@ priv struct Column {
 /// 記号列を変換の候補にする探索。打鍵ごとの記号列は前回と先頭の大部分が一致するので、変わらない位置の途中結果を引き継ぐ。
 priv struct Search {
   dictionary : @dictionary.Dictionary
+  /// 英単語を辞書の表記にするか
+  names : Bool
   /// 前回の左文脈
   mut left : String
   /// 前回の記号列を、打っている途中とみなしたか
@@ -480,9 +491,13 @@ priv struct Search {
 }
 
 ///|
-fn Search::new(dictionary : @dictionary.Dictionary) -> Search {
+fn Search::new(
+  dictionary : @dictionary.Dictionary,
+  names~ : Bool = true,
+) -> Search {
   {
     dictionary,
+    names,
     left: "",
     unfinished: true,
     symbols: [],
@@ -541,7 +556,13 @@ fn Search::run(
       let (edges, read) = if paths is [] {
         ([], at)
       } else {
-        let (edges, read) = edges(self.dictionary, symbols, at, unfinished~)
+        let (edges, read) = edges(
+          self.dictionary,
+          symbols,
+          at,
+          unfinished~,
+          names=self.names,
+        )
         (edges.map(edge => self.prefer_left(edge)), read)
       }
       self.columns.push({ paths, edges, read, })

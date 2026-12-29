@@ -41,9 +41,11 @@ AngularJS
 Anker
 Apache
 AppImage
+Applebee's
 AppleScript
 AppleTV
 apt
+Arby's
 Arc
 Arch
 Arduino
@@ -138,6 +140,7 @@ DaVinci
 dbt
 Debian
 Delphi
+Denny's
 Deno
 DevTools
 Dify
@@ -146,6 +149,7 @@ direnv
 Discourse
 dnf
 docomo
+Domino's
 Dovecot
 DuckDB
 Duolingo
@@ -227,6 +231,7 @@ HashiCorp
 Helm
 Heroic
 Heroku
+Hershey's
 Hibernate
 hololive
 Homebrew
@@ -267,6 +272,7 @@ Kali
 Karabiner
 KDE
 KeePass
+Kellogg's
 Keycloak
 Kibana
 Kimi
@@ -279,6 +285,7 @@ Lambda
 lazygit
 LeetCode
 Lenovo
+Levi's
 Libya
 LightGBM
 LINE
@@ -296,6 +303,7 @@ Luau
 Lutris
 M5Stack
 Mac
+Macy's
 Make
 Manjaro
 Markdown
@@ -308,6 +316,7 @@ microCMS
 mise
 Misskey
 Mocha
+Moody's
 MoonBit
 Mozilla
 MSVC
@@ -441,6 +450,7 @@ Snapcraft
 Solidity
 SolidJS
 Solr
+Sotheby's
 Spark
 Speakerdeck
 Spider-Man
@@ -523,6 +533,7 @@ WebRTC
 WebSocket
 WebStorm
 WebUI
+Wendy's
 wget
 Whisper
 Wi-Fi

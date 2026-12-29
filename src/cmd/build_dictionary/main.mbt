@@ -42,7 +42,17 @@ fn main {
     for word in english {
       listed[word.to_lower()] = word
     }
+    // `McDonald's` があれば、Meltype の `mcdonalds` は取り込まない
+    let shortened = Set::from_iter(
+      [..english, ..meltype.english]
+      .iter()
+      .filter(word => word.contains("'"))
+      .map(word => word.to_lower().replace_all(old="'", new="")),
+    )
     for word in meltype.english {
+      if shortened.contains(word.to_lower()) {
+        continue
+      }
       match listed.get(word.to_lower()) {
         None => english.push(word)
         Some(other) if other != word => ()

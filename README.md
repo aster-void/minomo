@@ -65,7 +65,7 @@ nix develop -c ./install.sh ~/.local
 - `acronyms.txt`: 名前以外の略語 (`API`・`SaaS`)
 - `words.txt`: 名前でも略語でもない語 (`commit`・`meeting`)
 
-数字・`-`・`.` を含む語も書けます (`n8n`・`pre-release`・`.toml`)。
+数字・`-`・`.` を含む語も書けます (`n8n`・`pre-release`・`.toml`)。`Denny's` は、`dennys` と打っても変換できます。
 
 ローマ字としても読める 2〜4 文字の語のうち、日本語の文に英字で書くことがほとんど無い語 (`bar`・`my`) や、よく使う日本語と同じ綴りの語 (`demo` = でも、`site` = して) は、日本語の変換を妨げるので入れません。
 
@@ -87,6 +87,8 @@ engine = "kurione"              # か "plain-zenz"
 [format]
 space_japanese_english = true   # Git を使う
 space_units = true              # 10 kg
+space_parentheses = true        # 助け (tasuke) です
+names = true                    # github → GitHub。false なら打鍵のまま
 ellipsis = "..."                # … の表記
 ```
 
@@ -128,7 +130,7 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/minomo ─┬─ connection/d
   - `plugins/symbols`: かな入力の `゛`・`゜` を直前のかなとまとめ (`SoundMark`)、`->` を `→`、`.` を `。` にするなど、記号を置き換えます。パスと URL の記号 (`./..`・`https://`) は変えません。`Spelling` は、変換結果の記号を、`plugins/enabled` の表に書いた表記 (`…` → `...`) にします。`.` は、変換結果で英数字に挟まれていれば `.` のままにします (`Foo.sendTo`)。
   - `plugins/notation`: LaTeX のコマンド (`\neq`・`\alpha`・`\mathbb{R}`) と HTML の文字参照 (`&ne;`・`&#8800;`) を記号にします。`Latex` と `Html` は別のプラグインです。コマンドの後ろにローマ字を続けて打てます (`\alphatosuru` → αとする)。最長の綴りをコマンドとみなすので、`\inta` は「∫あ」になります。表は `latex.tsv` と `html.tsv` にあり、ビルド時に埋め込みます。
   - `plugins/symbol_names`: 入力全体が記号の読みか英語名なら、その記号を、説明を付けて候補の後ろに加えます。IBus では候補の一覧に (`— (em dash、全角ダッシュ)`)、fcitx5 では選択中の候補の説明を補助テキストに表示します。記号の表は `symbols.tsv` です。
-  - `plugins/spacing`: 日本語と英数字の間・数字と単位の間にスペースを入れます (`10kgの荷物` → `10 kg の荷物`)。笑いの `w` (`草ww`) の前後には入れません。
+  - `plugins/spacing`: 日本語と英数字の間・数字と単位の間・半角の括弧の外側にスペースを入れます (`10kgの荷物` → `10 kg の荷物`)。笑いの `w` (`草ww`) の前後には入れません。
 - `session`: 入力欄 1 つの状態。キーなどの `Event` を受け取り、確定・表示の `Effect` を返します。OS との入出力をしません。OS がコールバックで呼ぶ環境 (Windows の TSF・macOS の IMKit) に移植するときは、これを直接呼びます。
 - `connection`: 入力欄との通信の trait と、受信を待って `session` に渡すループ。
   - `connection/dbus`: [PROTOCOL.md](PROTOCOL.md) の D-Bus プロトコル。keysym を OS に依存しないキー (`key`) に変えます。

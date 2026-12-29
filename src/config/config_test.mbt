@@ -9,13 +9,19 @@ test "書いていない項目は既定の値にする" {
         #|record = "/tmp/typos.jsonl"
         #|[format]
         #|space_units = false
+        #|names = false
         #|ellipsis = "…"
       ),
     ),
     {
       engine: PlainZenz,
       record: Some("/tmp/typos.jsonl"),
-      format: { ..default.format, space_units: false, ellipsis: "…", },
+      format: {
+        ..default.format,
+        space_units: false,
+        names: false,
+        ellipsis: "…",
+      },
     },
   )
 }

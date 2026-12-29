@@ -13,6 +13,10 @@ pub(all) struct Format {
   space_japanese_english : Bool
   /// 数字と単位の間のスペース (`10 kg`)
   space_units : Bool
+  /// 半角の括弧の外側のスペース (`助け (tasuke) です`)
+  space_parentheses : Bool
+  /// 英単語を辞書の表記にするか (`github` → `GitHub`)。false なら打鍵のまま
+  names : Bool
   /// `…` の表記
   ellipsis : String
 }
@@ -34,6 +38,8 @@ pub fn Config::default() -> Config {
     format: {
       space_japanese_english: true,
       space_units: true,
+      space_parentheses: true,
+      names: true,
       ellipsis: "...",
     },
   }
@@ -84,9 +90,17 @@ fn Format::parse(
       ("space_japanese_english", TomlBoolean(value)) =>
         { ..format, space_japanese_english: value, }
       ("space_units", TomlBoolean(value)) => { ..format, space_units: value, }
+      ("space_parentheses", TomlBoolean(value)) =>
+        { ..format, space_parentheses: value, }
+      ("names", TomlBoolean(value)) => { ..format, names: value, }
       ("ellipsis", TomlString(value)) => { ..format, ellipsis: value, }
-      ("space_japanese_english" | "space_units", _) =>
-        raise ConfigError("format.\{name} は true か false")
+      (
+        "space_japanese_english"
+        | "space_units"
+        | "space_parentheses"
+        | "names",
+        _,
+      ) => raise ConfigError("format.\{name} は true か false")
       ("ellipsis", _) => raise ConfigError("format.ellipsis は文字列")
       _ => raise ConfigError("知らない項目: format.\{name}")
     }

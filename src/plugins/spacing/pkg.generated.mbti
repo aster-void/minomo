@@ -11,6 +11,10 @@ import {
 // Errors
 
 // Types and methods
+pub(all) struct SpaceParentheses {
+}
+pub impl @plugins.Plugin for SpaceParentheses
+
 pub(all) struct SpaceScripts {
 }
 pub impl @plugins.Plugin for SpaceScripts

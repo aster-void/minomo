@@ -9,8 +9,9 @@ struct Kurione {
 pub fn Kurione::load(
   dictionary~ : @dictionary.Dictionary,
   model~ : String,
+  names~ : Bool,
 ) -> Kurione raise {
-  { search: Search::new(dictionary), zenz: @zenz.Zenz::load(model), }
+  { search: Search::new(dictionary, names~), zenz: @zenz.Zenz::load(model), }
 }
 
 ///|

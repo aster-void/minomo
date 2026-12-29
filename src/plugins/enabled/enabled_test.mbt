@@ -99,6 +99,8 @@ test "設定で書式を選ぶ" {
   let format : @config.Format = {
     space_japanese_english: false,
     space_units: false,
+    space_parentheses: false,
+    names: true,
     ellipsis: "…",
   }
   let engine = @plugins.plug(
@@ -106,7 +108,7 @@ test "設定で書式を選ぶ" {
     plugins(config={ ..config, format, }),
   )
   assert_eq(
-    engine.live({ left: "", symbols: "重さ10kg...", }).text,
-    "重さ10kg…",
+    engine.live({ left: "", symbols: "重さ10kg(約)...", }).text,
+    "重さ10kg(約)…",
   )
 }

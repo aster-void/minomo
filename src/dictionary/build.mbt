@@ -134,6 +134,16 @@ pub fn build(sources : Sources, preprocess : (String) -> String) -> Bytes raise 
       rows.push(("\{ENGLISH}\{key}", part, part, ENGLISH_COST, word))
     }
   }
+  // アポストロフィを省いた綴り (`dennys` → Denny's)
+  for word in sources.english {
+    let key = preprocess(word.to_lower().replace_all(old="'", new=""))
+    if !english.contains(key) {
+      english[key] = word
+      for part in english_parts {
+        rows.push(("\{ENGLISH}\{key}", part, part, ENGLISH_COST, word))
+      }
+    }
+  }
   for word in sources.common_english {
     let key = preprocess(word)
     if !english.contains(key) {

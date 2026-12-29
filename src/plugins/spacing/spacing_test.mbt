@@ -23,7 +23,11 @@ fn check(cases : Array[(String, String, String)]) -> Unit raise {
   for case in cases {
     let (left, text, expected) = case
     let text = postprocess(
-      [@spacing.SpaceUnits::{ }, @spacing.SpaceScripts::{ }],
+      [
+        @spacing.SpaceUnits::{ },
+        @spacing.SpaceParentheses::{ },
+        @spacing.SpaceScripts::{ },
+      ],
       left,
       text,
     )
@@ -90,5 +94,18 @@ test "数字と単位の間" {
     ("", "4K", "4K"),
     ("", "iPhone5s", "iPhone5s"),
     ("", "1h30m", "1h30m"),
+  ])
+}
+
+///|
+test "括弧の外側" {
+  check([
+    ("", "助け(tasuke)です", "助け (tasuke) です"),
+    ("", "GitHub(ギットハブ)は", "GitHub (ギットハブ) は"),
+    ("助け", "(", " ("),
+    ("(tasuke)", "です", " です"),
+    ("", "foo(bar)", "foo(bar)"),
+    ("", "助け (tasuke) です", "助け (tasuke) です"),
+    ("", "(助け)、", "(助け)、"),
   ])
 }

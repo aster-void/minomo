@@ -4,7 +4,11 @@ pub fn load(ctx : @ctx.Ctx) -> &@engine.Engine raise {
   let model = ctx.required_env("MINOMO_MODEL")
   match ctx.config.engine {
     Kurione =>
-      @engine_kurione.Kurione::load(dictionary=dictionary(ctx), model~)
+      @engine_kurione.Kurione::load(
+        dictionary=dictionary(ctx),
+        model~,
+        names=ctx.config.format.names,
+      )
       as &@engine.Engine
     PlainZenz => @engine_plain_zenz.PlainZenz::load(model~) as &@engine.Engine
   }

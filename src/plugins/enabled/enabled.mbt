@@ -30,6 +30,9 @@ pub fn plugins(ctx : @ctx.Ctx) -> Array[&@plugins.Plugin] {
   if format.space_units {
     plugins.push(@spacing.SpaceUnits::{ })
   }
+  if format.space_parentheses {
+    plugins.push(@spacing.SpaceParentheses::{ })
+  }
   if format.space_japanese_english {
     plugins.push(@spacing.SpaceScripts::{ })
   }

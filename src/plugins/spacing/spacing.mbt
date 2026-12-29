@@ -116,3 +116,30 @@ pub impl @plugins.Plugin for SpaceUnits with fn on_convert(_, request, next~) {
     })
   })
 }
+
+///|
+/// 半角の括弧の外側にスペースを入れる。関数の呼び出し (`foo(bar)`) は、括弧の内側も外側も英数字なので対象にしない。
+pub(all) struct SpaceParentheses {}
+
+///|
+pub impl @plugins.Plugin for SpaceParentheses with fn on_convert(
+  _,
+  request,
+  next~,
+) {
+  next(request).map_text(text => {
+    insert_spaces(request.left, text, (chars, i) => {
+      match (chars[i - 1], chars[i]) {
+        (before, '(') =>
+          is_japanese(before) ||
+          (
+            (is_letter(before) || is_digit(before)) &&
+            chars.get(i + 1) is Some(inside) &&
+            is_japanese(inside)
+          )
+        (')', after) => is_japanese(after)
+        _ => false
+      }
+    })
+  })
+}
