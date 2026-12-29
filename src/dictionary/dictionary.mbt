@@ -209,6 +209,19 @@ pub fn Dictionary::advance(
 }
 
 ///|
+/// 見出しが `prefix` で始まる語の、最小のコスト。語が無ければ None。
+pub fn Dictionary::lowest_cost(self : Dictionary, prefix : Prefix) -> Int32? {
+  let start = u32(self.bytes, self.first_tokens + prefix.start * 4)
+  let end = u32(self.bytes, self.first_tokens + prefix.end * 4)
+  guard start < end else { return None }
+  let mut lowest = @int.MAX_VALUE
+  for token in start..<end {
+    lowest = @cmp.minimum(lowest, u16(self.bytes, self.tokens + token * 6 + 4))
+  }
+  Some(lowest)
+}
+
+///|
 /// 見出しがちょうど `prefix` の語
 pub fn Dictionary::tokens(self : Dictionary, prefix : Prefix) -> Array[Token] {
   if prefix.depth == 0 || self.unit_at(prefix.start, prefix.depth) != -1 {

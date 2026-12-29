@@ -39,6 +39,13 @@ complimentwomorau	compliment をもらう
 dissatisf	dissatisf
 overindustrializi	overindustrializi
 
+# ローマ字とも読める、書きかけの英単語。日本語の語のほうが確からしければ、英単語の途中とみなさない
+asitanomeeti	明日の meeti
+kinounomeetin	昨日の meetin
+kentoushit	検討しt
+henkouninarimash	変更になりまsh
+yoyakuwotott	予約を取っt
+
 # 打ちかけのローマ字とも読める略語は、日本語の後ろでは打ちかけとみなす
 korehats	これはts
 korehatsu	これはつ

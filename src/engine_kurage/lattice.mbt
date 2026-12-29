@@ -119,6 +119,14 @@ fn unfinished_english_cost(length : Int32) -> Int32 {
 }
 
 ///|
+/// ローマ字とも読める、書きかけの英単語 (`meeti`) の、書き終えた語のコストに足すコスト。
+/// 同じ位置から始まる日本語の語のほうが低コストなら、英単語の途中とみなさない (`検討shit` にしない)。
+const UNFINISHED_READABLE_COST : Int32 = 4000
+
+///|
+const UNFINISHED_LETTERS : Int32 = 4
+
+///|
 const UNLISTED_KANA_COST : Int32 = 12000
 
 ///|
@@ -278,6 +286,7 @@ fn edges(
   dictionary : @dictionary.Dictionary,
   symbols : ArrayView[Char],
   at : Int32,
+  unfinished~ : Bool,
 ) -> (Array[Edge], Int32) {
   let edges = unlisted(dictionary, symbols, at)
   // unlisted は、大文字で始まる綴りの終わりの次まで読む
@@ -287,6 +296,8 @@ fn edges(
       read += 1
     }
   }
+  // 末尾まで打った打鍵で始まる日本語の語の、最小のコスト
+  let mut japanese = @int.MAX_VALUE
   // 最後は、綴りのコスト
   let stack = [(at, dictionary.japanese(), "", [], 0)]
   while stack.pop() is Some((position, prefix, reading, ends, spelling)) {
@@ -294,6 +305,11 @@ fn edges(
     for token in dictionary.tokens(prefix) {
       let token = { ..token, cost: token.cost + spelling, }
       edges.push({ end: position, token, reading, kind: Japanese, ends, })
+    }
+    if position > at &&
+      (position == symbols.length() || @romaji.is_pending(symbols, position)) &&
+      dictionary.lowest_cost(prefix) is Some(cost) {
+      japanese = @cmp.minimum(japanese, cost + spelling)
     }
     if position < symbols.length() {
       for unit in @romaji.units(symbols, position) {
@@ -320,12 +336,21 @@ fn edges(
       })
     }
     // 打っている途中の英単語 (`googl`)
-    if end == symbols.length() && !@romaji.is_readable(symbols, at) {
+    if end == symbols.length() {
       let surface = String::from_array(symbols[at:])
       let noun = dictionary.unlisted().noun
-      edges.push(
-        english(at, end, surface, noun, unfinished_english_cost(end - at)),
-      )
+      if !@romaji.is_readable(symbols, at) {
+        edges.push(
+          english(at, end, surface, noun, unfinished_english_cost(end - at)),
+        )
+      } else if unfinished &&
+        end - at >= UNFINISHED_LETTERS &&
+        dictionary.lowest_cost(p) is Some(cost) &&
+        cost < japanese {
+        edges.push(
+          english(at, end, surface, noun, cost + UNFINISHED_READABLE_COST),
+        )
+      }
     }
     prefix = if end < symbols.length() {
       dictionary.advance(p, symbols[end].to_ascii_lowercase())
@@ -444,6 +469,8 @@ priv struct Search {
   dictionary : @dictionary.Dictionary
   /// 前回の左文脈
   mut left : String
+  /// 前回の記号列を、打っている途中とみなしたか
+  mut unfinished : Bool
   /// 前回の記号列
   mut symbols : Array[Char]
   /// 前回の記号列の、位置ごとの途中結果
@@ -454,7 +481,14 @@ priv struct Search {
 
 ///|
 fn Search::new(dictionary : @dictionary.Dictionary) -> Search {
-  { dictionary, left: "", symbols: [], columns: [], lowest: 0, }
+  {
+    dictionary,
+    left: "",
+    unfinished: true,
+    symbols: [],
+    columns: [],
+    lowest: 0,
+  }
 }
 
 ///|
@@ -464,12 +498,14 @@ fn Search::run(
   symbols : Array[Char],
   limit : Int32,
   left~ : String = "",
+  unfinished~ : Bool = true,
 ) -> Array[Path] {
   // `is_identifier` は前後の記号を、`is_camel_case` は後ろの大文字を見るので、`read` では引き継げる位置が決まらない
   let depends_on_context = (symbols : Array[Char]) => {
     symbols.any(c => c is ('_' | ':' | '.' | '/')) || is_camel_case(symbols)
   }
   if left != self.left ||
+    unfinished != self.unfinished ||
     depends_on_context(symbols) ||
     depends_on_context(self.symbols) {
     self.columns.clear()
@@ -483,6 +519,7 @@ fn Search::run(
     .unwrap_or(self.columns.length())
   self.columns.truncate(start)
   self.left = left
+  self.unfinished = unfinished
   self.symbols = symbols.copy()
   // `start` より前は、引き継いだ途中結果に含まれるので空のまま
   let reached = Reached::all(symbols.length())
@@ -504,7 +541,7 @@ fn Search::run(
       let (edges, read) = if paths is [] {
         ([], at)
       } else {
-        let (edges, read) = edges(self.dictionary, symbols, at)
+        let (edges, read) = edges(self.dictionary, symbols, at, unfinished~)
         (edges.map(edge => self.prefer_left(edge)), read)
       }
       self.columns.push({ paths, edges, read, })
@@ -585,7 +622,8 @@ fn Search::join(
           guard path.words is Word(previous, ..) else { path }
           let cost = if splits_english(self.symbols, at, previous, edge) {
             SPLIT_ENGLISH_COST
-          } else if is_unfinished_kana(self.symbols, at, previous, edge) {
+          } else if self.unfinished &&
+            is_unfinished_kana(self.symbols, at, previous, edge) {
             UNFINISHED_KANA_COST
           } else {
             0

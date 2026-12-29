@@ -32,8 +32,8 @@ OS のキー配列をかな配列 (`jp` の `kana`) にすると、かな入力�
 podman があれば、ほかのディストリビューションの上でも rpm をビルドできます。
 
 ```bash
-git clone --recurse-submodules https://github.com/aster-void/minomo
-cd minomo
+git clone --recurse-submodules https://github.com/aster-void/mushin
+cd mushin
 packaging/build.sh 44   # Fedora のバージョン
 sudo dnf install ./dist/x86_64/{minomo-core,ibus-minomo}-*.rpm     # IBus
 sudo dnf install ./dist/x86_64/{minomo-core,fcitx5-minomo}-*.rpm   # fcitx5
@@ -117,7 +117,7 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/minomo ─┬─ server ─�
   - `plugins/spacing`: 日本語と英数字の間・数字と単位の間にスペースを入れます (`10kgの荷物` → `10 kg の荷物`)。笑いの `w` (`草ww`) の前後には入れません。
 - `server`: UI の実装。[PROTOCOL.md](PROTOCOL.md) の D-Bus プロトコルで、キーを受け取って表示と確定を送ります。
 - `engines`: 環境変数 `MINOMO_ENGINE` で、使うエンジンの実装を選びます。
-- `engine_kurage`: エンジンの実装 (既定)。打鍵の各位置から始まる日本語の語と英単語をつなぎ、コストの低い 8 文を zenz に採点させます。固有名詞とかなの語は、左文脈と同じ表記 (`齋藤`・`たしかに`) のコストを下げます。日本語の打ち間違いを 2 か所まで直した文も、直さない文より低コストなら加えます (`yomodachi` → 友達)。
+- `engine_kurage`: エンジンの実装 (既定)。打鍵の各位置から始まる日本語の語と英単語をつなぎ、コストの低い 8 文を zenz に採点させます。固有名詞とかなの語は、左文脈と同じ表記 (`齋藤`・`たしかに`) のコストを下げます。日本語の打ち間違いを 2 か所まで直した文も、直さない文より低コストなら加えます (`yomodachi` → 友達)。ライブ変換では、末尾を打っている途中の語とみなします (`korehats` → これはts、変換キーを押すと これは TS)。
 - `engine_plain_zenz`: エンジンの実装。読みを zenz に渡し、生成した文字列をそのまま変換結果にします。英単語は区別しません。
 - `dictionary`: 辞書のファイルの作成 (`cmd/build_dictionary`) と読み込み。取得元の書式は `dictionary/mozc`・`dictionary/meltype`・`dictionary/mozc_ut` が読みます。
 - `zenz`: libllama で zenz を呼び出し、文の採点と、読みからの変換結果の生成をします。
