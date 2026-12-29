@@ -58,11 +58,7 @@ void writeText(dbus::Message &message, const std::string &text) {
 class Context : public InputContextProperty {
 public:
     Context(dbus::Bus &bus, InputContext &ic) : bus_(bus), ic_(ic) {}
-    ~Context() override {
-        if (slot_) {
-            call(SERVICE_INTERFACE, "Destroy").send();
-        }
-    }
+    ~Context() override { close(); }
 
     bool open() {
         if (slot_) {
@@ -195,16 +191,29 @@ private:
     // 次のキーで、起動し直した Minomo に接続する。
     void fail(const std::string &reason) {
         FCITX_ERROR() << "minomo: " << reason;
-        slot_.reset();
+        // 時間切れのときは、Minomo が動き続けている
+        close();
         const auto pending = std::exchange(pending_, {});
         commitPreedit();
+        showAuxiliary("");
         for (const auto &[key, reply] : pending) {
             ic_.forwardKey(key);
         }
     }
 
+    void close() {
+        if (slot_) {
+            call(SERVICE_INTERFACE, "Destroy").send();
+            slot_.reset();
+        }
+    }
+
     void commitPreedit() {
-        ic_.commitString(ic_.inputPanel().clientPreedit().toString());
+        const auto text = ic_.inputPanel().clientPreedit().toString();
+        // 空文字列を確定すると、GTK 3 は選択中の文字列を削除する
+        if (!text.empty()) {
+            ic_.commitString(text);
+        }
         show("");
     }
 
@@ -221,9 +230,13 @@ private:
         } else if (member == "UpdatePreeditText") {
             show(text);
         } else if (member == "UpdateAuxiliaryText") {
-            ic_.inputPanel().setAuxUp(Text(text));
-            ic_.updateUserInterface(UserInterfaceComponent::InputPanel);
+            showAuxiliary(text);
         }
+    }
+
+    void showAuxiliary(const std::string &text) {
+        ic_.inputPanel().setAuxUp(Text(text));
+        ic_.updateUserInterface(UserInterfaceComponent::InputPanel);
     }
 
     void show(const std::string &text) {
