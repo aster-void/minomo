@@ -77,7 +77,7 @@ fn Lattice::rank(
       match word.kind {
         English => bonus + ENGLISH_BONUS
         Corrected => bonus - TYPO_PENALTY
-        Japanese | Pending => bonus
+        Japanese | Pending | Letter => bonus
       }
     })
     (scores[i] - path.cost.to_double() * COST_WEIGHT + bonus, path)

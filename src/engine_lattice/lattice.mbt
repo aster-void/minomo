@@ -71,6 +71,8 @@ priv enum Kind {
   Pending
   /// 打ち間違いを 1 か所直した、日本語の語
   Corrected
+  /// ほかに解釈が無い、小文字 1 文字
+  Letter
 }
 
 ///|
@@ -116,11 +118,15 @@ const UNLISTED_KANA_COST : Int32 = 12000
 const RARE_SPELLING_COST : Int32 = 4000
 
 ///|
+/// `splits_english` の語のつなぎ方のコスト。ほかの解釈が無いことがあるので、禁止はしない。
+const SPLIT_ENGLISH_COST : Int32 = 20000
+
+///|
 /// 大文字・数字・記号は、ほかに解釈が無い。
 const UNLISTED_SYMBOL_COST : Int32 = 3000
 
 ///|
-/// 一覧に無い、大文字で始まる綴りと変数名など (`foo_bar`) のコスト。一覧の語より高くし、短い綴りの後に日本語が続く読みと比べられるように長さに比例させる。
+/// 一覧に無い、大文字で始まる綴りと変数名など (`foo_bar`・`camelCase`) のコスト。一覧の語より高くし、短い綴りの後に日本語が続く読みと比べられるように長さに比例させる。
 const CAPITALIZED_COST : Int32 = 4000
 
 ///|
@@ -144,6 +150,19 @@ fn is_identifier(symbols : ArrayView[Char], at : Int32, end : Int32) -> Bool {
     Some('.' | '/') => true
     _ => false
   })
+}
+
+///|
+/// 単語の区切りを大文字で示す綴り (`camelCase`) か。日本語に続く略語 (`konoAPI`) は含まない。
+fn is_camel_case(symbols : ArrayView[Char]) -> Bool {
+  for i in 2..<symbols.length() {
+    if symbols[i - 2].is_ascii_lowercase() &&
+      symbols[i - 1].is_ascii_uppercase() &&
+      symbols[i].is_ascii_lowercase() {
+      return true
+    }
+  }
+  false
 }
 
 ///|
@@ -176,18 +195,24 @@ fn unlisted(
   })
   edges.push(
     match c {
-      'a'..<='z' => edge(1, c.to_string(), parts.noun, UNLISTED_LOWERCASE_COST)
+      'a'..<='z' =>
+        {
+          ..edge(1, c.to_string(), parts.noun, UNLISTED_LOWERCASE_COST),
+          kind: Letter,
+        }
       'A'..<='Z' => edge(1, c.to_string(), parts.letter, UNLISTED_SYMBOL_COST)
       '0'..<='9' => edge(1, c.to_string(), parts.number, UNLISTED_SYMBOL_COST)
       _ => edge(1, c.to_string(), parts.symbol, UNLISTED_SYMBOL_COST)
     },
   )
   if c.is_ascii_alphabetic() {
-    for length = 2
+    for length = 1
         at + length <= symbols.length() &&
        symbols[at + length - 1].is_ascii_alphabetic()
         length = length + 1 {
-      if !c.is_ascii_uppercase() && !is_identifier(symbols, at, at + length) {
+      if !(c.is_ascii_uppercase() && length > 1) &&
+        !is_identifier(symbols, at, at + length) &&
+        !is_camel_case(symbols[at:at + length]) {
         continue
       }
       edges.push(
@@ -422,9 +447,11 @@ fn Search::run(
   symbols : Array[Char],
   limit : Int32,
 ) -> Array[Path] {
-  // `is_identifier` は前後の記号も見るので、`read` では引き継げる位置が決まらない
-  let is_connector = c => c is ('_' | ':' | '.' | '/')
-  if symbols.any(is_connector) || self.symbols.any(is_connector) {
+  // `is_identifier` は前後の記号を、`is_camel_case` は後ろの大文字を見るので、`read` では引き継げる位置が決まらない
+  let depends_on_context = (symbols : Array[Char]) => {
+    symbols.any(c => c is ('_' | ':' | '.' | '/')) || is_camel_case(symbols)
+  }
+  if depends_on_context(symbols) || depends_on_context(self.symbols) {
     self.columns.clear()
   }
   let mut same = 0
@@ -490,9 +517,23 @@ fn Search::join(
     if paths is [] || lowest + cost >= limit {
       continue
     }
-    let before = joined.get_or_init(left, () => {
-      connect(self.dictionary, paths.iter(), left, PATHS_PER_PART)
-    })
+    let before = if edge.kind is (English | Letter) {
+      let paths = paths
+        .iter()
+        .map(path => {
+          if path.words is Word(previous, ..) &&
+            splits_english(self.symbols, at, previous, edge) {
+            { ..path, cost: path.cost + SPLIT_ENGLISH_COST, }
+          } else {
+            path
+          }
+        })
+      connect(self.dictionary, paths, left, PATHS_PER_PART)
+    } else {
+      joined.get_or_init(left, () => {
+        connect(self.dictionary, paths.iter(), left, PATHS_PER_PART)
+      })
+    }
     let group = reached[edge.end].0.get_or_init(right, () => [])
     // 変換ごとに語を探すと遅いので、同じ打鍵が前に無い語を先に除く
     let may_repeat = surface.iter().any(is_kanji) &&
@@ -529,6 +570,25 @@ fn Search::join(
         PATHS_PER_PART,
       )
     }
+  }
+}
+
+///|
+/// `previous` の後ろに、`at` から始まる `edge` をつなぐと、一覧に無い英単語の一部を一覧の英単語とみなすことになる (`dot` → dOT・`camel` → CAMEl) か。
+/// 複数形の `s` (`APIs`) と、大文字で区切った語 (`mRNA`) は除く。
+fn splits_english(
+  symbols : ArrayView[Char],
+  at : Int32,
+  previous : Edge,
+  edge : Edge,
+) -> Bool {
+  match (previous.kind, edge.kind) {
+    (Letter, English) => !symbols[at].is_ascii_uppercase()
+    (English, Letter) => symbols[at] != 's'
+    (English, English) =>
+      (previous.token.surface.length() <= 2 || edge.token.surface.length() <= 2) &&
+      !symbols[at:edge.end].iter().all(c => c.is_ascii_uppercase())
+    _ => false
   }
 }
 
