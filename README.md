@@ -2,7 +2,7 @@
 
 IBus・fcitx5 用のミニマルな日本語入力です。
 [Mozc](https://github.com/google/mozc)・[Meltype](https://github.com/meltype/Meltype)・[Mozc-UT](https://github.com/utuhiro78/merge-ut-dictionaries) の辞書と英単語の一覧で変換の候補を作り、[zenz](https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf) で選びます (`githubdepushsuru` → GitHub で push する)。
-学習・ユーザー辞書・設定はありません。
+学習・ユーザー辞書はありません。
 
 | 状態 | キー | 動作 |
 |---|---|---|
@@ -76,13 +76,26 @@ nix develop -c ./install.sh ~/.local
 `ibus-daemon` の環境変数 `IBUS_COMPONENT_PATH` に、`~/.local/share/ibus/component` と
 `/usr/share/ibus/component` を `:` 区切りで設定します。
 
-### エンジンの切り替え
+## 設定
 
-環境変数 `MINOMO_ENGINE` に `kurione` (既定) か `plain-zenz` を指定します。インストールした Minomo では `~/.config/environment.d/minomo.conf` に書き、ログインし直します。開発中は `MINOMO_ENGINE=plain-zenz ./dev.sh --convert` のように指定します。
+`$XDG_CONFIG_HOME/minomo/config.toml` (既定は `~/.config/minomo/config.toml`) に書き、IBus か fcitx5 を再起動します。書いていない項目は、次の既定の値になります。
+
+```toml
+engine = "kurione"              # か "plain-zenz"
+# record = "/home/you/typos.jsonl"  # 打ち間違いの記録先の絶対パス。書かなければ記録しない
+
+[format]
+space_japanese_english = true   # Git を使う
+space_units = true              # 10 kg
+ellipsis = "..."                # … の表記
+```
+
+誤りがあれば、設定全体を既定の値にして起動し、入力中に理由を表示します。
+`./dev.sh --convert` は、この設定を読みません。`--config <ファイル>` で指定します。
 
 ### 打ち間違いの記録
 
-環境変数 `MINOMO_RECORD` にファイルのパスを指定すると、打ち間違いか変換結果を直したとみられる入力を、そのファイルに 1 件 1 行の JSON で追記します。既定では記録しません。
+`record` を指定すると、打ち間違いか変換結果を直したとみられる入力を、そのファイルに 1 件 1 行の JSON で追記します。
 記録するのは、打鍵を削除した入力、1 番目以外の候補を確定した入力、変換してから確定するまでに 3 秒以上かかった入力です。
 
 ファイルには、打鍵と時刻・確定した文字列・候補に加えて、カーソルの左の文章がそのまま入ります。パスワード欄の入力は記録しません。
@@ -105,7 +118,7 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/minomo ─┬─ server ─�
 - `engine`: 変換エンジンの trait。エンジンは、プラグインが加工した打鍵を受け取り、ローマ字の解釈や日英分割も担当します。
 - `core`: 入力の状態マシン。UI とエンジンの実装を知りません。
 - `plugins`: プラグインの trait。打鍵の加工 (`preprocess`)・変換しない打鍵の判定 (`is_literal`)・キー処理 (`on_key`)・変換結果の加工 (`postprocess`)・候補の追加 (`candidates`) のうち、必要なものを実装します。
-  - `plugins/enabled`: 有効にするプラグインと、キーの割り当て。使わないプラグインは、ここから外してビルドします。
+  - `plugins/enabled`: 有効にするプラグインと、キーの割り当て。設定から、プラグインに渡す値を選びます。使わないプラグインは、ここから外してビルドします。
   - `plugins/english_sentence`: 空白を含む打鍵を英語の文とみなし、変換せずに確定します。
   - `plugins/ime_switch`: 直接入力と切り替えます。切り替える動作は、`plugins/key_bindings` でキーに割り当てます。
   - `plugins/key_bindings`: `plugins/enabled` で指定したキーに、動作を割り当てます (`("C-h", delete_before_cursor)`)。動作は、プラグインの `on_key` と同じ形の関数で、どのパッケージからでも追加できます。
@@ -116,7 +129,9 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/minomo ─┬─ server ─�
   - `plugins/symbol_names`: 入力全体が記号の読みか英語名なら、その記号を、説明を付けて候補の後ろに加えます。IBus では候補の一覧に (`— (em dash、全角ダッシュ)`)、fcitx5 では選択中の候補の説明を補助テキストに表示します。記号の表は `symbols.tsv` です。
   - `plugins/spacing`: 日本語と英数字の間・数字と単位の間にスペースを入れます (`10kgの荷物` → `10 kg の荷物`)。笑いの `w` (`草ww`) の前後には入れません。
 - `server`: UI の実装。[PROTOCOL.md](PROTOCOL.md) の D-Bus プロトコルで、キーを受け取って表示と確定を送ります。
-- `engines`: 環境変数 `MINOMO_ENGINE` で、使うエンジンの実装を選びます。
+- `engines`: 設定の `engine` で、使うエンジンの実装を選びます。
+- `ctx`: OS の機能 (環境変数・時刻・ファイル) と設定をまとめて渡します。OS ごとの実装は `platform/` にあります。
+- `config`: 設定の項目と、config.toml の読み込み。
 - `engine_kurione`: エンジンの実装 (既定)。打鍵の各位置から始まる日本語の語と英単語をつなぎ、コストの低い 8 文を zenz に採点させます。固有名詞とかなの語は、左文脈と同じ表記 (`齋藤`・`たしかに`) のコストを下げます。日本語の打ち間違いを 2 か所まで直した文も、直さない文より低コストなら加えます (`yomodachi` → 友達)。ライブ変換では、末尾を打っている途中の語とみなします (`korehats` → これはts、変換キーを押すと これは TS)。
 - `engine_plain_zenz`: エンジンの実装。読みを zenz に渡し、生成した文字列をそのまま変換結果にします。英単語は区別しません。
 - `dictionary`: 辞書のファイルの作成 (`cmd/build_dictionary`) と読み込み。取得元の書式は `dictionary/mozc`・`dictionary/meltype`・`dictionary/mozc_ut` が読みます。
@@ -142,5 +157,6 @@ Minomo は GPL-3.0-or-later です。rpm には次のものを同梱します。
 - [EDICT2](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project) を Mozc の辞書の形にした [mozcdic-ut-edict2](https://github.com/utuhiro78/mozcdic-ut-edict2) (Electronic Dictionary Research and Development Group、CC BY-SA 4.0)
 - 英単語の表 [SCOWL](http://wordlist.aspell.net/) (SCOWL ライセンス。rpm の `LICENSE.scowl` にある)
 - 固有名詞と地名の [Mozc UT Dictionaries](https://github.com/utuhiro78/merge-ut-dictionaries)。出典は [SudachiDict](https://github.com/WorksApplications/SudachiDict) (Apache-2.0・BSD-3-Clause)・[mecab-ipadic-NEologd](https://github.com/neologd/mecab-ipadic-neologd) (Apache-2.0)・日本語版 Wikipedia (CC BY-SA 4.0)・日本郵便の郵便番号データ
+- [toml-parser](https://github.com/moonbit-community/toml-parser) (Apache-2.0)
 - LaTeX のコマンドの表の元になった [Julia](https://github.com/JuliaLang/julia) の `latex_symbols.jl` (MIT) と、[HTML Standard](https://html.spec.whatwg.org/) の文字参照の表 (BSD-3-Clause)
 - [shaderc](https://github.com/google/shaderc) (Apache-2.0) と、その依存の [glslang](https://github.com/KhronosGroup/glslang) (BSD-3-Clause ほか)・[SPIRV-Tools](https://github.com/KhronosGroup/SPIRV-Tools) (Apache-2.0)・[SPIRV-Headers](https://github.com/KhronosGroup/SPIRV-Headers) (MIT)

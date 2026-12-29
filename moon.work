@@ -1,4 +1,5 @@
 members = [
   ".",
   "third_party/moondbus",
+  "third_party/toml",
 ]

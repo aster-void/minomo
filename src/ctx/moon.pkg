@@ -1,0 +1,6 @@
+import {
+  "aster-void/minomo/config",
+  "moonbitlang/core/encoding/utf8",
+}
+
+supported_targets = "+native"

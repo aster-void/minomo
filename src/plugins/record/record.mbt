@@ -35,9 +35,9 @@ priv enum Shown {
 const HESITATION_MS : UInt64 = 3000
 
 ///|
-/// `path` のファイルに追記する。
-pub fn Record::new(path : String) -> Record {
-  { append: line => append_file(path, line), now: @env.now, input: None, }
+/// `append` は 1 件を追記し、成功したかを返す。`now` はミリ秒の時刻を返す。
+pub fn Record::new(append~ : (String) -> Bool, now~ : () -> UInt64) -> Record {
+  { append, now, input: None, }
 }
 
 ///|
@@ -153,18 +153,4 @@ fn Input::to_line(self : Input, typed : String, committed : String) -> String {
     line["selected"] = Json::number(index.to_double())
   }
   "\{Json::object(line).stringify()}\n"
-}
-
-///|
-#borrow(path, bytes)
-extern "C" fn append_file_ffi(
-  path : Bytes,
-  bytes : Bytes,
-  size : Int32,
-) -> Bool = "minomo_append_file"
-
-///|
-fn append_file(path : String, text : String) -> Bool {
-  let bytes = @utf8.encode(text)
-  append_file_ffi(@utf8.encode("\{path}\u{0}"), bytes, bytes.length())
 }

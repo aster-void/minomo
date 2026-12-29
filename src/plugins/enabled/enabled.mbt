@@ -1,6 +1,7 @@
 ///|
 /// 有効にするプラグイン。使わないプラグインは、この配列から外してビルドする。
-pub fn plugins() -> Array[&@plugins.Plugin] {
+pub fn plugins(ctx : @ctx.Ctx) -> Array[&@plugins.Plugin] {
+  let { format, record, .. } = ctx.config
   let ime_switch = @ime_switch.ImeSwitch::new()
   let plugins : Array[&@plugins.Plugin] = [
     @key_bindings.KeyBindings::new([
@@ -31,14 +32,24 @@ pub fn plugins() -> Array[&@plugins.Plugin] {
     @symbols.Punctuation::{ },
     @symbols.SoundMark::{ },
     @symbols.WordDot::{ },
-    @symbols.Spelling::{ table: [("…", "...")], },
+    @symbols.Spelling::{ table: [("…", format.ellipsis)], },
     @symbol_names.SymbolNames::new(),
-    @spacing.SpaceScripts::{ },
-    @spacing.SpaceUnits::{ },
   ]
+  if format.space_japanese_english {
+    plugins.push(@spacing.SpaceScripts::{ })
+  }
+  if format.space_units {
+    plugins.push(@spacing.SpaceUnits::{ })
+  }
   // 打ったままのキーを記録するので、キーを置き換えるプラグインより外側に置く
-  match @env.get_env_var("MINOMO_RECORD") {
-    Some(path) => [@record.Record::new(path), ..plugins]
+  match record {
+    Some(path) => {
+      let record = @record.Record::new(
+        append=line => (ctx.platform.append)(path, line),
+        now=ctx.platform.now,
+      )
+      [record, ..plugins]
+    }
     None => plugins
   }
 }

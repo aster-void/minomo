@@ -2,11 +2,12 @@
 package "aster-void/minomo/engines"
 
 import {
+  "aster-void/minomo/ctx",
   "aster-void/minomo/engine",
 }
 
 // Values
-pub fn load() -> &@engine.Engine raise
+pub fn load(@ctx.Ctx) -> &@engine.Engine raise
 
 // Errors
 

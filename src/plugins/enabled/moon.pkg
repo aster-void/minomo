@@ -1,4 +1,5 @@
 import {
+  "aster-void/minomo/ctx",
   "aster-void/minomo/plugins",
   "aster-void/minomo/plugins/english_sentence",
   "aster-void/minomo/plugins/ime_switch",
@@ -9,10 +10,10 @@ import {
   "aster-void/minomo/plugins/symbol_names",
   "aster-void/minomo/plugins/symbols",
   "aster-void/minomo/plugins/transliterate",
-  "moonbitlang/core/env",
 }
 
 import {
+  "aster-void/minomo/config",
   "aster-void/minomo/engine",
 } for "test"
 

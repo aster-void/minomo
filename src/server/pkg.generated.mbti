@@ -2,6 +2,7 @@
 package "aster-void/minomo/server"
 
 import {
+  "aster-void/minomo/ctx",
   "aster-void/minomo/engine",
   "aster-void/minomo/plugins",
   "conglinyizhi/moondbus/src",
@@ -15,7 +16,7 @@ pub let kana_keys : ReadOnlyArray[Char]
 
 pub fn read_text(@src.Decoder) -> String raise @src.DecodeError
 
-pub fn run(&@engine.Engine, Array[&@plugins.Plugin], Bus, address~ : String) -> Unit raise ServerError
+pub fn run(@ctx.Ctx, &@engine.Engine, Array[&@plugins.Plugin], Bus, address~ : String) -> Unit raise ServerError
 
 pub fn write_text(@src.Encoder, String, underline? : Int32) -> Unit
 

@@ -23,6 +23,12 @@ async fn main {
           about="stdin から「打鍵<TAB>期待値」か「打鍵<TAB>期待値<TAB>左文脈」の行 (regression/*.tsv) を読み、--convert の結果が違う行だけを、行の後ろに結果を付けて出力する。空行と # で始まる行は読まない",
         ),
       ],
+      options=[
+        OptionArg(
+          "config",
+          about="--convert と --regression で使う config.toml。指定しなければ、既定の設定を使う",
+        ),
+      ],
       groups=[
         ArgGroup("mode", required=true, multiple=false, args=[
           "type-chars", "convert", "regression",
@@ -30,19 +36,21 @@ async fn main {
       ],
     ),
   )
+  let ctx = @ctx.Ctx::load(@unix.platform())
+  let config = matches.values.get("config").bind(paths => paths.get(0))
   if matches.flags.get_or_default("regression", false) {
-    regression(@plugins.plug(@engines.load(), @enabled.plugins()))
+    regression(engine(ctx, config))
     return
   }
   let process = if matches.flags.get_or_default("type-chars", false) {
     let client = if matches.flags.get_or_default("fcitx5", false) {
-      Client::connect(Fcitx5, env("DBUS_SESSION_BUS_ADDRESS"))
+      Client::connect(Fcitx5, ctx.required_env("DBUS_SESSION_BUS_ADDRESS"))
     } else {
-      Client::connect(IBus, env("IBUS_ADDRESS"))
+      Client::connect(IBus, ctx.required_env("IBUS_ADDRESS"))
     }
     (left, raw) => client.type_line(left, raw)
   } else {
-    let engine = @plugins.plug(@engines.load(), @enabled.plugins())
+    let engine = engine(ctx, config)
     (left, raw) => convert(engine, left, raw)
   }
   let mut failed = false
@@ -107,9 +115,12 @@ async fn regression(engine : &@engine.Engine) -> Unit {
 }
 
 ///|
-fn env(name : String) -> String raise {
-  match @env.get_env_var(name) {
-    Some(value) => value
-    None => fail("環境変数 \{name} が無い")
+/// 利用者の設定によって結果が変わらないように、設定は `--config` で指定したファイルだけから読む。
+fn engine(ctx : @ctx.Ctx, path : String?) -> &@engine.Engine raise {
+  let config = match path {
+    Some(path) => @config.Config::parse(@utf8.decode(@unix.read_file(path)))
+    None => @config.Config::default()
   }
+  let ctx = { ..ctx, config, }
+  @plugins.plug(@engines.load(ctx), @enabled.plugins(ctx))
 }

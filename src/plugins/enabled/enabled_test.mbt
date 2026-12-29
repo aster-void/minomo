@@ -1,4 +1,20 @@
 ///|
+fn plugins(
+  config~ : @config.Config = @config.Config::default(),
+) -> Array[&@plugins.Plugin] {
+  @enabled.plugins({
+    platform: {
+      env: _ => None,
+      now: () => 0,
+      read: _ => None,
+      append: (_, _) => false,
+    },
+    config,
+    config_error: None,
+  })
+}
+
+///|
 /// 入力をそのまま変換結果にし、確定した文字列を記録するエンジン
 priv struct Echo {
   accepted : Array[(String, String)]
@@ -28,7 +44,7 @@ impl @engine.Engine for Echo with fn accepted(self, input, output) {
 ///|
 test "エンジンの入力と変換結果を、有効なプラグインで加工する" {
   let echo = Echo::{ accepted: [], }
-  let engine = @plugins.plug(echo, @enabled.plugins())
+  let engine = @plugins.plug(echo, plugins())
   let input : @engine.Input = { left: "API", symbols: "重さ/=10kg,", }
   assert_eq(engine.reading(input), " 重さ≠10 kg、")
   // `/=` は 1 つの記号になるので、まとめて削除する
@@ -46,7 +62,7 @@ test "エンジンの入力と変換結果を、有効なプラグインで加�
 
 ///|
 test "プラグインの候補は、エンジンの候補の後ろに加える" {
-  let engine = @plugins.plug(Echo::{ accepted: [], }, @enabled.plugins())
+  let engine = @plugins.plug(Echo::{ accepted: [], }, plugins())
   let texts = symbols => {
     let { first, rest, } = engine.convert({ left: "", symbols, })
     [first, ..rest].map(c => (c.text, c.description))

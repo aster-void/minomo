@@ -1,11 +1,15 @@
 import {
+  "aster-void/minomo/config",
+  "aster-void/minomo/ctx",
   "aster-void/minomo/engine",
   "aster-void/minomo/engines",
+  "aster-void/minomo/platform/unix",
   "aster-void/minomo/plugins",
   "aster-void/minomo/plugins/enabled",
   "aster-void/minomo/server",
   "conglinyizhi/moondbus/src" @dbus,
   "moonbitlang/core/argparse",
+  "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",
 }
 

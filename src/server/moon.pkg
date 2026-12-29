@@ -1,5 +1,6 @@
 import {
   "aster-void/minomo/core",
+  "aster-void/minomo/ctx",
   "aster-void/minomo/engine",
   "aster-void/minomo/plugins",
   "conglinyizhi/moondbus/src" @dbus,

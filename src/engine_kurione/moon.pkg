@@ -8,6 +8,7 @@ import {
 }
 
 import {
+  "aster-void/minomo/platform/unix",
   "moonbitlang/core/bench",
   "moonbitlang/core/env",
 } for "wbtest"

@@ -65,7 +65,7 @@ BuildRequires: python3
 %global common_description %{expand:
 Minomo is an input method that converts romaji to Japanese with the dictionary
 of Mozc, the word lists of Meltype, Mozc-UT, and SCOWL, and the zenz language model. It has
-no learning, user dictionary, or settings.}
+no learning or user dictionary.}
 
 %description %{common_description}
 
@@ -162,6 +162,7 @@ DESTDIR=%{buildroot} cmake --install fcitx5-build
 cp -a llama/bin/lib*.so* %{buildroot}%{_libexecdir}/minomo/
 cp llama.cpp-%{llama}/LICENSE LICENSE.llama.cpp
 cp mozc/LICENSE LICENSE.mozc
+cp third_party/toml/LICENSE LICENSE.toml
 cp mozc/src/data/dictionary_oss/README.txt LICENSE.mozc-dictionary
 cp meltype/THIRD-PARTY-NOTICES.md LICENSE.meltype-notices
 # 出典とライセンスは、辞書のファイルごとに先頭のコメントにある
@@ -174,7 +175,7 @@ cp shaderc/third_party/spirv-tools/LICENSE LICENSE.spirv-tools
 cp shaderc/third_party/spirv-headers/LICENSE LICENSE.spirv-headers
 
 %files core
-%license LICENSE LICENSE.llama.cpp LICENSE.mozc LICENSE.mozc-dictionary LICENSE.meltype-notices LICENSE.meltype-dictionary LICENSE.edict2 LICENSE.jawiki LICENSE.julia LICENSE.neologd LICENSE.scowl LICENSE.sudachidict LICENSE.symbols LICENSE.unicode LICENSE.whatwg LICENSE.shaderc LICENSE.glslang LICENSE.spirv-tools LICENSE.spirv-headers
+%license LICENSE LICENSE.llama.cpp LICENSE.mozc LICENSE.mozc-dictionary LICENSE.meltype-notices LICENSE.meltype-dictionary LICENSE.edict2 LICENSE.jawiki LICENSE.julia LICENSE.neologd LICENSE.scowl LICENSE.sudachidict LICENSE.symbols LICENSE.toml LICENSE.unicode LICENSE.whatwg LICENSE.shaderc LICENSE.glslang LICENSE.spirv-tools LICENSE.spirv-headers
 %doc README.md
 %{_libexecdir}/minomo
 %exclude %{_libexecdir}/minomo/ibus-engine-minomo

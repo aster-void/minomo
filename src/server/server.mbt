@@ -54,11 +54,14 @@ priv struct Server {
   mut serial : Int32
   /// ライブ変換が必要かもしれないコンテキスト
   mut dirty : Context?
+  /// 入力中に、ほかに表示する補助テキストが無ければ表示する
+  notice : String?
 }
 
 ///|
 /// 接続が切れるまで、PROTOCOL.md のプロトコルで要求を処理する。
 pub fn run(
+  ctx : @ctx.Ctx,
   engine : &@engine.Engine,
   plugins : Array[&@plugins.Plugin],
   bus : Bus,
@@ -78,6 +81,7 @@ pub fn run(
     created: 0,
     serial: 2,
     dirty: None,
+    notice: ctx.config_error,
   }
   // D-Bus が Minomo を起動したときは、応答の前に CreateEngine が届くことがある。応答は receive で確認する
   let e = @dbus.Encoder::new()
@@ -376,14 +380,18 @@ fn Server::update(
       e.u32(1) // PREEDIT_COMMIT
     })
   }
+  let text = match (error, self.bus, after) {
+    (Some(EngineError(reason)), _, _) => "minomo: \{reason}"
+    // IBus では、候補窓に表示する
+    (None, Session, Converted(candidates, index~)) =>
+      candidates.at(index).description.unwrap_or("")
+    _ => ""
+  }
   self.update_auxiliary(
     context,
-    match (error, self.bus, after) {
-      (Some(EngineError(reason)), _, _) => "minomo: \{reason}"
-      // IBus では、候補窓に表示する
-      (None, Session, Converted(candidates, index~)) =>
-        candidates.at(index).description.unwrap_or("")
-      _ => ""
+    match self.notice {
+      Some(notice) if text == "" && !(after is Hidden) => "minomo: \{notice}"
+      _ => text
     },
   )
 }

@@ -13,7 +13,7 @@ import {
 
 // Types and methods
 type Record
-pub fn Record::new(String) -> Self
+pub fn Record::new(append~ : (String) -> Bool, now~ : () -> UInt64) -> Self
 pub impl @plugins.Plugin for Record
 
 // Type aliases

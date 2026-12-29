@@ -60,8 +60,12 @@ fn main {
       }
       excluded.push((reading.to_owned(), surface.to_owned()))
     }
-    let plugins = @enabled.plugins()
-    @dictionary.write_file(
+    let plugins = @enabled.plugins({
+      platform: @unix.platform(),
+      config: @config.Config::default(),
+      config_error: None,
+    })
+    @unix.write_file(
       out,
       @dictionary.build(
         {
@@ -84,7 +88,7 @@ fn main {
 
 ///|
 fn text(path : String) -> String raise {
-  @utf8.decode(@dictionary.read_file(path))
+  @utf8.decode(@unix.read_file(path))
 }
 
 ///|

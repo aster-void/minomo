@@ -1,9 +1,11 @@
 import {
+  "aster-void/minomo/config",
   "aster-void/minomo/dictionary",
   "aster-void/minomo/dictionary/dialect",
   "aster-void/minomo/dictionary/meltype",
   "aster-void/minomo/dictionary/mozc",
   "aster-void/minomo/dictionary/mozc_ut",
+  "aster-void/minomo/platform/unix",
   "aster-void/minomo/plugins",
   "aster-void/minomo/plugins/enabled",
   "aster-void/minomo/romaji",

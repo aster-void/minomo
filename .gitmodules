@@ -2,3 +2,6 @@
 	path = third_party/moondbus
 	url = https://github.com/aster-void/moondbus.git
 	branch = feat/signal-destination
+[submodule "third_party/toml"]
+	path = third_party/toml
+	url = https://github.com/moonbit-community/toml-parser

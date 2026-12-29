@@ -69,13 +69,6 @@ fn u32(bytes : Bytes, at : Int32) -> Int32 {
 }
 
 ///|
-pub fn Dictionary::load(path : String) -> Dictionary raise {
-  Dictionary::parse(read_file(path)) catch {
-    _ => fail("辞書のファイルが壊れている: \{path}")
-  }
-}
-
-///|
 /// `build` の出力を読む。
 pub fn Dictionary::parse(bytes : Bytes) -> Dictionary raise {
   guard bytes.length() >= HEADER && u32(bytes, 0) == MAGIC else {
