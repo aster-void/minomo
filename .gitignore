@@ -4,4 +4,5 @@ dist/
 result
 # moon の pre-build が TSV から作る
 src/plugins/notation/*_table.mbt
+src/plugins/memes/memes_tsv.mbt
 src/plugins/symbol_names/symbols.mbt

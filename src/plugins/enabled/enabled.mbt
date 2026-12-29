@@ -25,6 +25,8 @@ pub fn plugins(ctx : @ctx.Ctx) -> Array[&@plugins.Plugin] {
     ime_switch,
     @english_sentence.EnglishSentence::{ },
     @symbol_names.SymbolNames::new(),
+    // 書式の設定によらず表記どおりに出すので、書式のプラグインより外側に置く
+    @memes.Memes::new(),
   ]
   // 変換結果は、配列の後ろのプラグインから加工する
   if format.space_units {

@@ -1,0 +1,9 @@
+The words in dictionary/memes.txt and src/plugins/memes/memes.tsv are partly derived from the
+Internet slang categories of the Japanese Wiktionary (https://ja.wiktionary.org/) and from the
+articles on Internet slang in the Japanese Wikipedia (https://ja.wikipedia.org/), written by
+their contributors.
+
+Minomo has selected the words, and has merged them with words from mecab-ipadic-NEologd
+(LICENSE.neologd), SudachiDict (LICENSE.sudachidict) and MioDict (CC0 1.0). The modified material
+is licensed under the Creative Commons Attribution-ShareAlike 4.0 International license
+(https://creativecommons.org/licenses/by-sa/4.0/).

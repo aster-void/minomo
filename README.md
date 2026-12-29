@@ -59,6 +59,8 @@ nix develop -c ./install.sh ~/.local
 
 方言の語尾や言い回し (`〜ばい`・`〜じゃけえ`・`でら`) は、品詞とコストを付けて `dictionary/dialect.txt` に書きます。書式はファイルの先頭にあります。Mozc の辞書に足りない品詞の語 (`帰った後で` の `後`) は、同じ書式で `dictionary/notation.txt` に書きます。
 
+ネットスラングは、文の中でも使う語 (`特定班`・`エモい`) を同じ書式で `dictionary/memes.txt` に、入力全体が一致したときだけ使う語 (`おっ、そうだな`) を `src/plugins/memes/memes.tsv` に書きます。`エンカ` のように同じ読みの普通の語があるものは、両方に書くと、単独で打ったときに優先されます。
+
 英字のまま出力する単語は、Meltype の辞書の綴り (`SPELLING`) からも取り込みます。Meltype に無い単語と、ローマ字としても読める単語は、`dictionary/english/` に 1 行 1 語で書きます。同じ綴りは、3 つの表を通して 1 回だけ書けます。大文字・小文字が Meltype と違うときは、`dictionary/english/` の表記を使います。
 
 - `names.txt`: 製品・サービス・企業・言語・コマンドの名前 (`GitHub`・`npm`)
@@ -130,6 +132,7 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/minomo ─┬─ connection/d
   - `plugins/symbols`: かな入力の `゛`・`゜` を直前のかなとまとめ (`SoundMark`)、`->` を `→`、`.` を `。` にするなど、記号を置き換えます。パスと URL の記号 (`./..`・`https://`) は変えません。`Spelling` は、変換結果の記号を、`plugins/enabled` の表に書いた表記 (`…` → `...`) にします。`.` は、変換結果で英数字に挟まれていれば `.` のままにします (`Foo.sendTo`)。
   - `plugins/notation`: LaTeX のコマンド (`\neq`・`\alpha`・`\mathbb{R}`) と HTML の文字参照 (`&ne;`・`&#8800;`) を記号にします。`Latex` と `Html` は別のプラグインです。コマンドの後ろにローマ字を続けて打てます (`\alphatosuru` → αとする)。最長の綴りをコマンドとみなすので、`\inta` は「∫あ」になります。表は `latex.tsv` と `html.tsv` にあり、ビルド時に埋め込みます。
   - `plugins/symbol_names`: 入力全体が記号の読みか英語名なら、その記号を、説明を付けて候補の後ろに加えます。IBus では候補の一覧に (`— (em dash、全角ダッシュ)`)、fcitx5 では選択中の候補の説明を補助テキストに表示します。記号の表は `symbols.tsv` です。
+  - `plugins/memes`: 入力全体がネットミームの読みなら、その表記を候補の先頭に出します (`enka` → エンカ)。ライブ変換にも出します。左文脈が文の途中なら出しません。
   - `plugins/spacing`: 日本語と英数字の間・数字と単位の間・半角の括弧の外側にスペースを入れます (`10kgの荷物` → `10 kg の荷物`)。笑いの `w` (`草ww`) の前後には入れません。
 - `session`: 入力欄 1 つの状態。キーなどの `Event` を受け取り、確定・表示の `Effect` を返します。OS との入出力をしません。OS がコールバックで呼ぶ環境 (Windows の TSF・macOS の IMKit) に移植するときは、これを直接呼びます。
 - `connection`: 入力欄との通信の trait と、受信を待って `session` に渡すループ。
@@ -159,6 +162,7 @@ Minomo は GPL-3.0-or-later です。rpm には次のものを同梱します。
 - [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT)
 - [Mozc](https://github.com/google/mozc) の辞書 (BSD-3-Clause。IPAdic と沖縄辞書を含む)
 - 記号の表。出典は Mozc の記号辞書 (BSD-3-Clause)・[Unicode CLDR](https://cldr.unicode.org/) と Unicode Character Database (Unicode-3.0)・日本語版 Wikipedia の記号の記事 (CC BY-SA 4.0)
+- ネットスラングの表。語と読みの一部は日本語版 Wiktionary と Wikipedia の記事 (CC BY-SA 4.0) による
 - [Meltype](https://github.com/meltype/Meltype) の辞書 (GPL-3.0-or-later・CC BY-SA 4.0 ほか。ファイルごとの出典とライセンスは、rpm の `LICENSE.meltype-dictionary` にある)
 - [EDICT2](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project) を Mozc の辞書の形にした [mozcdic-ut-edict2](https://github.com/utuhiro78/mozcdic-ut-edict2) (Electronic Dictionary Research and Development Group、CC BY-SA 4.0)
 - 英単語の表 [SCOWL](http://wordlist.aspell.net/) (SCOWL ライセンス。rpm の `LICENSE.scowl` にある)

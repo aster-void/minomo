@@ -167,7 +167,7 @@ cp mozc/src/data/dictionary_oss/README.txt LICENSE.mozc-dictionary
 cp meltype/THIRD-PARTY-NOTICES.md LICENSE.meltype-notices
 # 出典とライセンスは、辞書のファイルごとに先頭のコメントにある
 (cd meltype/dictionaries/words && awk 'FNR == 1 { header = 1; print "== " FILENAME } !/^#/ { header = 0 } header' *.txt) > LICENSE.meltype-dictionary
-cp packaging/LICENSE.{edict2,jawiki,julia,neologd,sudachidict,symbols,unicode,whatwg} .
+cp packaging/LICENSE.{edict2,jawiki,julia,memes,neologd,sudachidict,symbols,unicode,whatwg} .
 tar -xzOf %{SOURCE16} scowl-%{scowl}/Copyright > LICENSE.scowl
 cp shaderc/LICENSE LICENSE.shaderc
 cp shaderc/third_party/glslang/LICENSE.txt LICENSE.glslang
@@ -175,7 +175,7 @@ cp shaderc/third_party/spirv-tools/LICENSE LICENSE.spirv-tools
 cp shaderc/third_party/spirv-headers/LICENSE LICENSE.spirv-headers
 
 %files core
-%license LICENSE LICENSE.llama.cpp LICENSE.mozc LICENSE.mozc-dictionary LICENSE.meltype-notices LICENSE.meltype-dictionary LICENSE.edict2 LICENSE.jawiki LICENSE.julia LICENSE.neologd LICENSE.scowl LICENSE.sudachidict LICENSE.symbols LICENSE.toml LICENSE.unicode LICENSE.whatwg LICENSE.shaderc LICENSE.glslang LICENSE.spirv-tools LICENSE.spirv-headers
+%license LICENSE LICENSE.llama.cpp LICENSE.mozc LICENSE.mozc-dictionary LICENSE.meltype-notices LICENSE.meltype-dictionary LICENSE.edict2 LICENSE.jawiki LICENSE.julia LICENSE.memes LICENSE.neologd LICENSE.scowl LICENSE.sudachidict LICENSE.symbols LICENSE.toml LICENSE.unicode LICENSE.whatwg LICENSE.shaderc LICENSE.glslang LICENSE.spirv-tools LICENSE.spirv-headers
 %doc README.md
 %{_libexecdir}/minomo
 %exclude %{_libexecdir}/minomo/ibus-engine-minomo

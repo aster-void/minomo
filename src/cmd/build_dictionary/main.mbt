@@ -30,7 +30,7 @@ fn main {
       }
     }
     // Mozc に同じ読みと表記の語があっても、品詞が違う (`ばい` は名詞だけがある)
-    for name in ["dialect", "notation"] {
+    for name in ["dialect", "notation", "memes"] {
       words.append(@dialect.words(text("\{lists}/\{name}.txt"), parts))
     }
     let english = []
