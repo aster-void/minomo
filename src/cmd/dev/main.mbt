@@ -19,6 +19,10 @@ async fn main {
           about="IBus を使わず、行をまとめて変換する。かなも可",
         ),
         FlagArg(
+          "candidates",
+          about="IBus を使わず、行ごとに、ライブ変換の結果・変換キーで選べる候補・F6〜F10 の結果をタブ区切りで出力する",
+        ),
+        FlagArg(
           "regression",
           about="stdin から「打鍵<TAB>期待値」か「打鍵<TAB>期待値<TAB>左文脈」の行 (regression/*.tsv) を読み、--convert の結果が違う行だけを、行の後ろに結果を付けて出力する。空行と # で始まる行は読まない",
         ),
@@ -31,7 +35,7 @@ async fn main {
       ],
       groups=[
         ArgGroup("mode", required=true, multiple=false, args=[
-          "type-chars", "convert", "regression",
+          "type-chars", "convert", "candidates", "regression",
         ]),
       ],
     ),
@@ -39,7 +43,7 @@ async fn main {
   let ctx = @ctx.Ctx::load(@unix.platform())
   let config = matches.values.get("config").bind(paths => paths.get(0))
   if matches.flags.get_or_default("regression", false) {
-    regression(engine(ctx, config))
+    regression(engine(configure(ctx, config)))
     return
   }
   let process = if matches.flags.get_or_default("type-chars", false) {
@@ -49,8 +53,13 @@ async fn main {
       Client::connect(IBus, ctx.required_env("IBUS_ADDRESS"))
     }
     (left, raw) => client.type_line(left, raw)
+  } else if matches.flags.get_or_default("candidates", false) {
+    let ctx = configure(ctx, config)
+    let plugins = @enabled.plugins(ctx)
+    let engine = @plugins.plug(@engines.load(ctx), plugins)
+    (left, raw) => choices(engine, plugins, left, raw)
   } else {
-    let engine = engine(ctx, config)
+    let engine = engine(configure(ctx, config))
     (left, raw) => convert(engine, left, raw)
   }
   let mut failed = false
@@ -86,6 +95,45 @@ fn convert(engine : &@engine.Engine, left : String, raw : String) -> Output {
 }
 
 ///|
+/// 打鍵してから表示できる文字列すべて。空白は、確定するまでの打鍵を変換しない Shift+Space として打つ。
+fn choices(
+  engine : &@engine.Engine,
+  plugins : Array[&@plugins.Plugin],
+  left : String,
+  raw : String,
+) -> Output {
+  let session = @session.Session::new(engine, plugins)
+  let texts = []
+  let errors = []
+  let show = (effects : Array[@session.Effect]) => {
+    for effect in effects {
+      match effect {
+        Candidates(Some({ candidates: { first, rest, }, index: 0, })) =>
+          texts.append([first, ..rest].map(c => c.text))
+        Preedit(Some({ text, .. })) => texts.push(text)
+        Message(Some(reason)) => errors.push(reason)
+        _ => ()
+      }
+    }
+  }
+  let press = (key : @key.Key, shift : Bool) => {
+    session.handle(
+      Key({ key, modifiers: { shift, control: false, other: false, }, }),
+    )
+  }
+  ignore(session.handle(Surrounding(left)))
+  for c in raw {
+    ignore(if c == ' ' { press(Space, true) } else { press(Char(c), false) })
+  }
+  show(session.idle())
+  show(press(Space, false))
+  for n in 6..<=10 {
+    show(press(F(n), false))
+  }
+  { text: texts.join("\t"), errors, }
+}
+
+///|
 async fn regression(engine : &@engine.Engine) -> Unit {
   let mut total = 0
   let mut failed = 0
@@ -116,11 +164,15 @@ async fn regression(engine : &@engine.Engine) -> Unit {
 
 ///|
 /// 利用者の設定によって結果が変わらないように、設定は `--config` で指定したファイルだけから読む。
-fn engine(ctx : @ctx.Ctx, path : String?) -> &@engine.Engine raise {
+fn configure(ctx : @ctx.Ctx, path : String?) -> @ctx.Ctx raise {
   let config = match path {
     Some(path) => @config.Config::parse(@utf8.decode(@unix.read_file(path)))
     None => @config.Config::default()
   }
-  let ctx = { ..ctx, config, }
+  { ..ctx, config, }
+}
+
+///|
+fn engine(ctx : @ctx.Ctx) -> &@engine.Engine raise {
   @plugins.plug(@engines.load(ctx), @enabled.plugins(ctx))
 }

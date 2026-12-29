@@ -5,6 +5,8 @@ import {
   "aster-void/minomo/engine",
   "aster-void/minomo/engines",
   "aster-void/minomo/platform/unix",
+  "aster-void/minomo/session",
+  "aster-void/minomo/key",
   "aster-void/minomo/plugins",
   "aster-void/minomo/plugins/enabled",
   "conglinyizhi/moondbus/src" @dbus,
