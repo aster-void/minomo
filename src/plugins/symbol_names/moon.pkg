@@ -1,0 +1,18 @@
+import {
+  "aster-void/mushin/plugins",
+  "aster-void/mushin/engine",
+  "aster-void/mushin/romaji",
+  "moonbitlang/core/string",
+}
+
+supported_targets = "+native"
+
+options(
+  "pre-build": [
+    {
+      "input": "symbols.tsv",
+      "output": "symbols.mbt",
+      "command": ":embed -i $input -o $output --name symbols --text",
+    },
+  ],
+)

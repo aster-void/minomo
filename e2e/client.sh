@@ -35,14 +35,22 @@ cases=(
   'yomodachinikarita' '友達に借りた'                      # 打ち間違い
   'cinisitemiru' 'CI にしてみる'
   'comattacoto...' '困ったこと...'
+  'em-dash <Up><Up>' '—'                                  # 記号の名前。最後の候補は打鍵のまま
   'puzzledesu' 'puzzle です'                              # 英単語の中の zl を → にしない
 )
 # 候補窓は IBus だけが表示する
 ibus_cases=(
+  '- <Candidates>' '[*-|‐ (ハイフン)|– (en dash、二分ダッシュ)|— (em dash、全角ダッシュ)|― (horizontal bar、水平線)|− (マイナス記号)|ー (長音記号)|〜 (波ダッシュ)|⁻ (上付きマイナス)|₋ (下付き文字 subscript minus)]-'
   'a  <Candidates>' '[あ|*亜|ア|有|在|a]亜'
   'a <Down><Candidates>' '[あ|*亜|ア|有|在|a]亜'
   'a <BS><Candidates>' '[]あ'
   'a <FocusOut><Candidates>' 'あ[]'
+)
+
+# 選択中の候補の説明は、fcitx5 の補助テキストに表示する
+fcitx5_cases=(
+  'em-dash <Up><Up><Candidates>' '[em dash、全角ダッシュ]—'
+  'em-dash <Up><Up><Down><Candidates>' '[]em-dash'
 )
 
 # check <名前> <ケースの配列の名前> [dev.sh の引数]
@@ -65,10 +73,11 @@ check() {
   fi
 }
 
-all_cases=("${cases[@]}" "${ibus_cases[@]}")
-check ibus all_cases &
+ibus_cases=("${cases[@]}" "${ibus_cases[@]}")
+fcitx5_cases=("${cases[@]}" "${fcitx5_cases[@]}")
+check ibus ibus_cases &
 ibus=$!
 status=0
-check fcitx5 cases --fcitx5 || status=1
+check fcitx5 fcitx5_cases --fcitx5 || status=1
 wait "$ibus" || status=1
 exit "$status"

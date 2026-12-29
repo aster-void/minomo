@@ -45,6 +45,21 @@ test "エンジンの入力と変換結果を、有効なプラグインで加�
 }
 
 ///|
+test "プラグインの候補は、エンジンの候補の後ろに加える" {
+  let engine = @plugins.plug(Echo::{ accepted: [], }, @enabled.plugins())
+  let texts = symbols => {
+    let { first, rest, } = engine.convert({ left: "", symbols, })
+    [first, ..rest].map(c => (c.text, c.description))
+  }
+  assert_eq(texts("mugendai"), [
+    ("mugendai", None),
+    ("mugendai2", None),
+    ("∞", Some("無限大記号")),
+    ("♾", Some("無限大")),
+  ])
+}
+
+///|
 struct Named {}
 
 ///|

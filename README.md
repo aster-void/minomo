@@ -7,7 +7,7 @@ IBus・fcitx5 用のミニマルな日本語入力です。
 | 状態 | キー | 動作 |
 |---|---|---|
 | 入力中 | 文字 | ライブ変換 |
-| 入力中 | Space | 変換 (続けて押すと、ほかの候補・ひらがな・打鍵のままの順に切り替わる)。IBus では候補の一覧を表示する |
+| 入力中 | Space | 変換 (続けて押すと、ほかの候補・ひらがな・打鍵のままの順に切り替わる)。IBus では候補の一覧を表示する。記号は、読みや英語名でも候補に出る (`mugendai` → ∞、`em-dash` → —) |
 | 入力中 | Shift+Space | 空白を入力し、確定するまでの打鍵を変換しない (`I have a pen.`)。2 つ目からの空白は Space で入力する |
 | 入力中 | Enter | 表示している変換結果を確定 |
 | 入力中 | Backspace | かな 1 つ・英字 1 文字を削除 (`きょう` → `きょ` → 空、`google` → `googl`) |
@@ -108,6 +108,7 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/mushin ─┬─ server ─�
   - `plugins/transliterate`: かな・カタカナなどに置き換える動作。
   - `plugins/record`: 打ち間違いを直した入力の打鍵を記録します (上記)。
   - `plugins/symbols`: `->` を `→`、`.` を `。` にするなど、記号を置き換えます。パスと URL の記号 (`./..`・`https://`) は変えません。`Spelling` は、変換結果の記号を、`plugins/enabled` の表に書いた表記 (`…` → `...`) にします。`WordDot` は、変換結果で英数字に挟まれた `。` を `.` に戻します (`Foo.sendTo`)。
+  - `plugins/symbol_names`: 入力全体が記号の読みか英語名なら、その記号を、説明を付けて候補の後ろに加えます。IBus では候補の一覧に (`— (em dash、全角ダッシュ)`)、fcitx5 では選択中の候補の説明を補助テキストに表示します。記号の表は `symbols.tsv` です。
   - `plugins/spacing`: 日本語と英数字の間・数字と単位の間にスペースを入れます (`10kgの荷物` → `10 kg の荷物`)。笑いの `w` (`草ww`) の前後には入れません。
 - `server`: UI の実装。[PROTOCOL.md](PROTOCOL.md) の D-Bus プロトコルで、キーを受け取って表示と確定を送ります。
 - `engines`: 環境変数 `MUSHIN_ENGINE` で、使うエンジンの実装を選びます。
@@ -130,6 +131,7 @@ mushin は GPL-3.0-or-later です。rpm には次のものを同梱します。
 - [zenz-v3.2-small](https://huggingface.co/Miwa-Keita/zenz-v3.2-small-gguf) (Miwa Keita、CC BY-SA 4.0)
 - [llama.cpp](https://github.com/ggml-org/llama.cpp) (MIT)
 - [Mozc](https://github.com/google/mozc) の辞書 (BSD-3-Clause。IPAdic と沖縄辞書を含む)
+- 記号の表。出典は Mozc の記号辞書 (BSD-3-Clause)・[Unicode CLDR](https://cldr.unicode.org/) と Unicode Character Database (Unicode-3.0)・日本語版 Wikipedia の記号の記事 (CC BY-SA 4.0)
 - [Meltype](https://github.com/meltype/Meltype) の辞書 (GPL-3.0-or-later・CC BY-SA 4.0 ほか。ファイルごとの出典とライセンスは、rpm の `LICENSE.meltype-dictionary` にある)
 - [EDICT2](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project) を Mozc の辞書の形にした [mozcdic-ut-edict2](https://github.com/utuhiro78/mozcdic-ut-edict2) (Electronic Dictionary Research and Development Group、CC BY-SA 4.0)
 - 固有名詞と地名の [Mozc UT Dictionaries](https://github.com/utuhiro78/merge-ut-dictionaries)。出典は [SudachiDict](https://github.com/WorksApplications/SudachiDict) (Apache-2.0・BSD-3-Clause)・[mecab-ipadic-NEologd](https://github.com/neologd/mecab-ipadic-neologd) (Apache-2.0)・日本語版 Wikipedia (CC BY-SA 4.0)・日本郵便の郵便番号データ

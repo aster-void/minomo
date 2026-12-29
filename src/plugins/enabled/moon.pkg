@@ -5,6 +5,7 @@ import {
   "aster-void/mushin/plugins/key_bindings",
   "aster-void/mushin/plugins/record",
   "aster-void/mushin/plugins/spacing",
+  "aster-void/mushin/plugins/symbol_names",
   "aster-void/mushin/plugins/symbols",
   "aster-void/mushin/plugins/transliterate",
   "moonbitlang/core/env",

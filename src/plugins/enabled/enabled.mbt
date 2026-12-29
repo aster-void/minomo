@@ -28,6 +28,7 @@ pub fn plugins() -> Array[&@plugins.Plugin] {
     @symbols.Punctuation::{ },
     @symbols.WordDot::{ },
     @symbols.Spelling::{ table: [("…", "...")], },
+    @symbol_names.SymbolNames::new(),
     @spacing.SpaceScripts::{ },
     @spacing.SpaceUnits::{ },
   ]

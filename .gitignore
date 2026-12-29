@@ -2,3 +2,4 @@ _build/
 .mooncakes/
 dist/
 result
+src/plugins/symbol_names/symbols.mbt
