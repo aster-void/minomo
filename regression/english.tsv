@@ -1,0 +1,46 @@
+# 一覧にある語
+googledekensaku	Google で検索
+githubnorepository	GitHub の repository
+commitwopushsuru	commit を push する
+meetingnojikan	meeting の時間
+undosuru	undo する
+reprosita	repro した
+delegatesuru	delegate する
+apiwotataku	API を叩く
+apiswotukau	APIs を使う
+nohupdeugokasu	nohup で動かす
+
+# 数字か - を含む語
+e2etesuto	e2e テスト
+n8nde	n8n で
+pre-releaseban	pre-release 版
+re-makeban	re-make 版
+wi-finosettei	Wi-Fi の設定
+--helpwotukeru	--help をつける
+2nddesu	2nd です
+
+# ローマ字としても読める綴りは日本語
+demosore	でもそれ
+sitekudasai	してください
+undousuru	運動する
+imoutotoiku	妹と行く
+4okuninn	4 億人
+
+# 一覧に無い英単語の一部を、一覧の語にしない
+dot	dot
+camelCase	camelCase
+fooBarwotukau	fooBar を使う
+getElementByIdwotukau	getElementById を使う
+mRNAnohanasi	mRNA の話
+
+# 大文字で始まる綴り・変数名
+Hogedesu	Hoge です
+foo_barwotukau	foo_bar を使う
+korehaGoogledesu	これは Google です
+
+# 笑いの w
+kusaw	草w
+kusawww	草www
+kusawwwsorede	草wwwそれで
+kitaw!	きたw！
+wwwwotoru	www を取る

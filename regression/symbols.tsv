@@ -1,0 +1,25 @@
+# 約物
+ra-men,udon.	ラーメン、うどん。
+[nihonn]!	「日本」！
+komattacoto...	困ったこと...
+10~20	10〜20
+migi->hidari	右→左
+
+# 数字に挟まれた記号
+3.14desu	3.14 です
+2026/12/28	2026/12/28
+1,000enn	1,000 円
+
+# 英数字に挟まれた .
+Foo.sendTowoyobu	Foo.sendTo を呼ぶ
+README.mdwoyomu	README.md を読む
+main.rswohiraku	main.rs を開く
+example.comno	example.com の
+desu.korekara	です。これから
+GitHub.korekara	GitHub。これから
+desu.netto	です。ネット
+
+# パス・URL
+./srcwohiraku	./src を開く
+https://example.com/a	https://example.com/a
+~/.configwohiraku	~/.config を開く

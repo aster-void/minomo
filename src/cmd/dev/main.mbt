@@ -18,14 +18,22 @@ async fn main {
           "convert",
           about="IBus を使わず、行をまとめて変換する。かなも可",
         ),
+        FlagArg(
+          "regression",
+          about="stdin から「打鍵<TAB>期待値」の行 (regression/*.tsv) を読み、--convert の結果が違う行だけを「打鍵<TAB>期待値<TAB>結果」で出力する。空行と # で始まる行は読まない",
+        ),
       ],
       groups=[
         ArgGroup("mode", required=true, multiple=false, args=[
-          "type-chars", "convert",
+          "type-chars", "convert", "regression",
         ]),
       ],
     ),
   )
+  if matches.flags.get_or_default("regression", false) {
+    regression(@plugins.plug(@engines.load(), @enabled.plugins()))
+    return
+  }
   let process = if matches.flags.get_or_default("type-chars", false) {
     let client = if matches.flags.get_or_default("fcitx5", false) {
       Client::connect(Fcitx5, env("DBUS_SESSION_BUS_ADDRESS"))
@@ -66,6 +74,33 @@ fn convert(engine : &@engine.Engine, left : String, raw : String) -> Output {
     EngineError(reason) => { text: "", errors: [reason], }
   } noraise {
     { text, .. } => { text, errors: [], }
+  }
+}
+
+///|
+async fn regression(engine : &@engine.Engine) -> Unit {
+  let mut total = 0
+  let mut failed = 0
+  while stdin.text.read_line() is Some(line) {
+    if line == "" || line.has_prefix("#") {
+      continue
+    }
+    guard line.split_once("\t") is Some((raw, expected)) else {
+      fail("打鍵と期待値の組でない行: \{line}")
+    }
+    let { text, errors, } = convert(engine, "", raw.to_owned())
+    total += 1
+    if expected != text || !(errors is []) {
+      failed += 1
+      println("\{line}\t\{text}")
+    }
+    for error in errors {
+      eprintln("\{raw}: \{error}")
+    }
+  }
+  eprintln("\{total} 件中 \{failed} 件が不一致")
+  if failed > 0 {
+    @env.exit(1)
   }
 }
 
