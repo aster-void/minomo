@@ -1,5 +1,5 @@
 ///|
-/// data/dialect.txt の語。書式はファイルの先頭にある。
+/// data/dialect.txt と data/notation.txt の語。書式は dialect.txt の先頭にある。
 pub fn words(
   text : String,
   parts : Map[String, @dictionary.PartOfSpeech],
@@ -17,13 +17,13 @@ pub fn words(
     if line.strip_prefix("@") is Some(header) {
       guard header.split("\t").map(field => field.to_owned()).to_array()
         is [left, right, cost] else {
-        fail("方言の品詞: \{line}")
+        fail("品詞: \{line}")
       }
       group = Some((part(left), part(right), @string.parse_int(cost)))
       continue
     }
     guard group is Some((left, right, cost)) else {
-      fail("方言の語の前に品詞が無い: \{line}")
+      fail("語の前に品詞が無い: \{line}")
     }
     for word in line.split(" ") {
       let (reading, surface) = match word.split_once("/") {
