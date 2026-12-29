@@ -122,6 +122,28 @@ test "コストが負の語は、連接コストを下げる" {
 }
 
 ///|
+test "数詞の先頭への連接コストを下げる" {
+  let sources = sources([])
+  let parts = sources.parts.copy()
+  parts["名詞,接尾,助数詞,*,*,*,*"] = PartOfSpeech(0)
+  let connections = @dictionary.Connections::{
+    size: 7,
+    costs: Array::make(49, 2000),
+  }
+  let dictionary = @dictionary.Dictionary::parse(
+    build({ ..sources, parts, connections, }),
+  )
+  let connection = (right, left) => {
+    dictionary.connection(PartOfSpeech(right), PartOfSpeech(left))
+  }
+  assert_eq(connection(1, 4), 500)
+  // 数詞・助数詞の後ろと、数詞以外の語
+  assert_eq(connection(4, 4), 2000)
+  assert_eq(connection(0, 4), 2000)
+  assert_eq(connection(4, 1), 2000)
+}
+
+///|
 test "同じ綴りの英単語を拒否する" {
   let rejected = try
     build({ ..sources([]), english: ["GitHub", "Github"], })

@@ -85,13 +85,44 @@ fn with_preferred(sources : Sources) -> Sources {
 }
 
 ///|
+/// 数詞と助数詞以外の語から数詞への連接コストを下げる量。Mozc のコストでは、数詞の連接が普通の名詞より 1000〜2000 高く、`午後二時` が `午後虹` に負ける。
+/// 1500 は、0・1000 より正解が多かった。
+const NUMBER_BONUS : Int32 = 1500
+
+///|
+/// 数詞の中と助数詞の後ろでは下げない。下げると、数詞を細かく区切る変換 (`一日二百本`・`二点一球五キロ`) ほど優先される。
+fn with_number_bonus(sources : Sources) -> Sources {
+  let ids = (prefix : String) => {
+    sources.parts
+    .iter()
+    .filter(part => part.0.has_prefix(prefix))
+    .map(part => part.1.0)
+    .to_array()
+  }
+  let numbers = ids("名詞,数,")
+  let counters = ids("名詞,接尾,助数詞,")
+  let { size, costs, } = sources.connections
+  let costs = costs.copy()
+  for right in 0..<size {
+    if numbers.contains(right) || counters.contains(right) {
+      continue
+    }
+    for left in numbers {
+      let at = right * size + left
+      costs[at] = @cmp.maximum(costs[at] - NUMBER_BONUS, 0)
+    }
+  }
+  { ..sources, connections: { size, costs, }, }
+}
+
+///|
 /// `preprocess` は、打鍵からエンジンに渡す記号列を作る関数。英単語の見出しを、エンジンが受け取る記号列に揃える (`Node.js` → `node。js`)。
 pub fn build(sources : Sources, preprocess : (String) -> String) -> Bytes raise {
   guard sources.connections.costs.length() ==
     sources.connections.size * sources.connections.size else {
     fail("連接表の大きさが合わない")
   }
-  let sources = with_preferred(sources)
+  let sources = with_preferred(with_number_bonus(sources))
   fn id(name : String) -> Int32 raise {
     match sources.parts.get(name) {
       Some(id) => id.0
