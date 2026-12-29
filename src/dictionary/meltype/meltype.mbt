@@ -80,9 +80,9 @@ fn is_english(
   (readings is [] || readings.iter().any(r => !r.rare)) &&
   spelling.text.length() > 1 &&
   spelling.text == surface.to_lower() &&
-  @romaji.to_kana(spelling.text.to_array())
-  .iter()
-  .any(c => c.is_ascii_alphabetic())
+  @romaji.read(spelling.text.to_array()).any(unit => {
+    unit.is_rare || unit.kana.iter().any(c => c.is_ascii_alphabetic())
+  })
 }
 
 ///|

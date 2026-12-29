@@ -32,6 +32,9 @@ cases=(
   'I<S-Space>have a pen.' 'I have a pen.'                 # 空白を含む打鍵は変換しない
   'make<S-Space>it<BS><BS><BS>' '負け'
   'googlewotukau <S-Space>it works' 'Google を使う it works'
+  'yomodachinikarita' '友達に借りた'                      # 打ち間違い
+  'cinisitemiru' 'CI にしてみる'
+  'comattacoto...' '困ったこと...'
   'puzzledesu' 'puzzle です'                              # 英単語の中の zl を → にしない
 )
 # 候補窓は IBus だけが表示する

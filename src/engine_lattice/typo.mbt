@@ -78,7 +78,8 @@ fn corrections(
     if first < fixed.length() {
       for unit in @romaji.units(fixed, first) {
         let key = (unit.length + dropped, unit.kana)
-        if first + unit.length > last &&
+        if !unit.is_rare &&
+          first + unit.length > last &&
           found.get(key).map_or(true, known => cost < known) {
           found[key] = cost
         }
@@ -119,13 +120,14 @@ fn corrected_edges(
   worth : (Int32, Int32) -> Bool,
 ) -> Array[Edge] {
   let edges = []
-  // 最後は、直した打ち間違いのコスト。まだ直していなければ 0
-  let stack = [(at, dictionary.japanese(), "", [], 0)]
-  while stack.pop() is Some((position, prefix, reading, ends, typo)) {
+  // 最後の 2 つは、綴りと直した打ち間違いのコスト・直したかどうか
+  let stack = [(at, dictionary.japanese(), "", [], 0, false)]
+  while stack.pop()
+        is Some((position, prefix, reading, ends, typed_cost, is_corrected)) {
     // 打鍵を 1 つも使わない語は作らない
-    if typo > 0 && position > at && worth(position, typo) {
+    if is_corrected && position > at && worth(position, typed_cost) {
       for token in dictionary.tokens(prefix) {
-        let cost = token.cost + typo
+        let cost = token.cost + typed_cost
         if worth(position, cost) {
           edges.push({
             end: position,
@@ -140,20 +142,21 @@ fn corrected_edges(
     if position == symbols.length() {
       continue
     }
-    let advance = (length, kana, typo) => {
+    let advance = (length, kana, cost, is_corrected) => {
       if advance_all(dictionary, prefix, kana) is Some(next) {
         let end = position + length
         // 綴りが丸ごと抜けたかなは、打鍵が無いので、次のかなと一緒に消す
         let ends = if length == 0 { ends } else { [..ends, end] }
-        stack.push((end, next, reading + kana, ends, typo))
+        let cost = typed_cost + cost
+        stack.push((end, next, reading + kana, ends, cost, is_corrected))
       }
     }
     for unit in @romaji.units(symbols, position) {
-      advance(unit.length, unit.kana, typo)
+      advance(unit.length, unit.kana, spelling_cost(unit), is_corrected)
     }
-    if typo == 0 {
+    if !is_corrected {
       for correction in corrections[position] {
-        advance(correction.length, correction.kana, correction.cost)
+        advance(correction.length, correction.kana, correction.cost, true)
       }
     }
   }

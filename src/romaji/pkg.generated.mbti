@@ -20,6 +20,7 @@ pub fn units(ArrayView[Char], Int32) -> Array[Kana]
 pub struct Kana {
   length : Int32
   kana : String
+  is_rare : Bool
 }
 
 // Type aliases

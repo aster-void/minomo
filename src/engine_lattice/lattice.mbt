@@ -111,6 +111,11 @@ const UNFINISHED_ENGLISH_COST : Int32 = 25000
 const UNLISTED_KANA_COST : Int32 = 12000
 
 ///|
+/// 使う人が少ない綴り (`ca`) で読む、かな 1 つのコスト。
+/// 2500 以下では、文の中の `cafe`・`camera` がカタカナになる。上げるほど、この綴りで打つ人の変換が英単語になる。
+const RARE_SPELLING_COST : Int32 = 4000
+
+///|
 /// 大文字・数字・記号は、ほかに解釈が無い。
 const UNLISTED_SYMBOL_COST : Int32 = 3000
 
@@ -142,6 +147,15 @@ fn is_identifier(symbols : ArrayView[Char], at : Int32, end : Int32) -> Bool {
 }
 
 ///|
+fn spelling_cost(unit : @romaji.Kana) -> Int32 {
+  if unit.is_rare {
+    RARE_SPELLING_COST
+  } else {
+    0
+  }
+}
+
+///|
 fn unlisted(
   dictionary : @dictionary.Dictionary,
   symbols : ArrayView[Char],
@@ -157,7 +171,8 @@ fn unlisted(
   }
   let c = symbols[at]
   let edges = @romaji.units(symbols, at).map(unit => {
-    edge(unit.length, unit.kana, parts.noun, UNLISTED_KANA_COST)
+    let cost = UNLISTED_KANA_COST + spelling_cost(unit)
+    edge(unit.length, unit.kana, parts.noun, cost)
   })
   edges.push(
     match c {
@@ -234,17 +249,20 @@ fn edges(
       read += 1
     }
   }
-  let stack = [(at, dictionary.japanese(), "", [])]
-  while stack.pop() is Some((position, prefix, reading, ends)) {
+  // 最後は、綴りのコスト
+  let stack = [(at, dictionary.japanese(), "", [], 0)]
+  while stack.pop() is Some((position, prefix, reading, ends, spelling)) {
     read = @cmp.maximum(read, position + @romaji.LOOKAHEAD)
     for token in dictionary.tokens(prefix) {
+      let token = { ..token, cost: token.cost + spelling, }
       edges.push({ end: position, token, reading, kind: Japanese, ends, })
     }
     if position < symbols.length() {
       for unit in @romaji.units(symbols, position) {
         if advance_all(dictionary, prefix, unit.kana) is Some(next) {
           let end = position + unit.length
-          stack.push((end, next, reading + unit.kana, [..ends, end]))
+          let spelling = spelling + spelling_cost(unit)
+          stack.push((end, next, reading + unit.kana, [..ends, end], spelling))
         }
       }
     }

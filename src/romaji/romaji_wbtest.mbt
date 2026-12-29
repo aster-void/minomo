@@ -4,6 +4,7 @@ test "to_kana" {
     ("kyouhaiitenki", "きょうはいいてんき"),
     ("kitte", "きって"),
     ("matcha", "まtちゃ"),
+    ("cocacya", "こかちゃ"),
     ("konnnichiha", "こんにちは"),
     ("konnichiha", "こんいちは"),
     ("kan'i", "かんい"),
@@ -34,4 +35,16 @@ test "nn の後が母音なら、「ん」と「んn」の両方の解釈があ�
   assert_eq(kana(['n', 'n', 'a']), [(2, "ん"), (1, "ん")])
   assert_eq(kana(['n', 'n', 'k']), [(2, "ん")])
   assert_eq(kana(['n', 'n']), [(2, "ん")])
+}
+
+///|
+test "is_readable" {
+  let readable = ["kare", "sh", "kac", ""]
+  let unreadable = ["code", "google"]
+  for symbols in readable {
+    assert_true(is_readable(symbols.to_array(), 0))
+  }
+  for symbols in unreadable {
+    assert_true(!is_readable(symbols.to_array(), 0))
+  }
 }

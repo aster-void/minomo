@@ -213,6 +213,21 @@ let table : Map[String, String] = {
 }
 
 ///|
+/// 使う人が少ない綴り。英単語 (`code`・`ci`) の一部のことが多いので、`table` と区別する。
+let rare_table : Map[String, String] = {
+  "ca": "か",
+  "ci": "し",
+  "cu": "く",
+  "ce": "せ",
+  "co": "こ",
+  "cya": "ちゃ",
+  "cyi": "ちぃ",
+  "cyu": "ちゅ",
+  "cye": "ちぇ",
+  "cyo": "ちょ",
+}
+
+///|
 /// 促音になる子音。`nn` は「ん」。
 fn doubles(c : Char) -> Bool {
   c is ('b'..<='d' | 'f'..<='h' | 'j'..<='m' | 'p'..<='t' | 'v'..<='z')
@@ -228,6 +243,8 @@ fn is_vowel(c : Char) -> Bool {
 pub struct Kana {
   length : Int32
   kana : String
+  /// 使う人が少ない綴り (`ca`) か
+  is_rare : Bool
 }
 
 ///|
@@ -245,9 +262,15 @@ pub fn units(symbols : ArrayView[Char], at : Int32) -> Array[Kana] {
   let next = symbols.get(at + 1)
   let units = []
   for length = LOOKAHEAD; length > 0; length = length - 1 {
-    if at + length <= symbols.length() &&
-      table.get(String::from_array(symbols[at:at + length])) is Some(kana) {
-      units.push({ length, kana, })
+    if at + length > symbols.length() {
+      continue
+    }
+    let spelling = String::from_array(symbols[at:at + length])
+    if table.get(spelling) is Some(kana) {
+      units.push({ length, kana, is_rare: false, })
+    }
+    if rare_table.get(spelling) is Some(kana) {
+      units.push({ length, kana, is_rare: true, })
     }
   }
   let single = match (c, next) {
@@ -271,7 +294,7 @@ pub fn units(symbols : ArrayView[Char], at : Int32) -> Array[Kana] {
     _ => None
   }
   if single is Some(kana) {
-    units.push({ length: 1, kana, })
+    units.push({ length: 1, kana, is_rare: false, })
   }
   units
 }
@@ -289,7 +312,7 @@ pub fn read(symbols : ArrayView[Char]) -> Array[Kana] {
   while at < symbols.length() {
     let kana = match units(symbols, at) {
       [kana, ..] => kana
-      [] => { length: 1, kana: symbols[at].to_string(), }
+      [] => { length: 1, kana: symbols[at].to_string(), is_rare: false, }
     }
     read.push(kana)
     at += kana.length
@@ -327,9 +350,11 @@ pub fn is_pending(symbols : ArrayView[Char], at : Int32) -> Bool {
 }
 
 ///|
-/// `at` から末尾までを、かなと打ちかけの綴りだけで読めるか。
+/// `at` から末尾までを、かなと打ちかけの綴りだけで読めるか。使う人が少ない綴りは、読めないとみなす。
 pub fn is_readable(symbols : ArrayView[Char], at : Int32) -> Bool {
   at == symbols.length() ||
   is_pending(symbols, at) ||
-  units(symbols, at).any(unit => is_readable(symbols, at + unit.length))
+  units(symbols, at).any(unit => {
+    !unit.is_rare && is_readable(symbols, at + unit.length)
+  })
 }
