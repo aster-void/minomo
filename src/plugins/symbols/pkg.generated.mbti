@@ -23,6 +23,10 @@ pub(all) struct Spelling {
 }
 pub impl @plugins.Plugin for Spelling
 
+pub(all) struct WordDot {
+}
+pub impl @plugins.Plugin for WordDot
+
 // Type aliases
 
 // Traits

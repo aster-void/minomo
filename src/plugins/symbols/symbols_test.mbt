@@ -76,3 +76,18 @@ test "変換結果の記号の表記" {
   let text = @plugins.Plugin::postprocess(spelling, left="", "ええ……？")
   assert_eq(text, "ええ......？")
 }
+
+///|
+test "英数字に挟まれた句点" {
+  let cases = [
+    ("", "Foo。sendToを", "Foo.sendToを"),
+    ("Foo", "。sendTo", ".sendTo"),
+    ("", "Foo。", "Foo。"),
+    ("", "です。Foo。これ", "です。Foo。これ"),
+  ]
+  for case in cases {
+    let (left, text, expected) = case
+    let word_dot = @symbols.WordDot::{ }
+    assert_eq(@plugins.Plugin::postprocess(word_dot, left~, text), expected)
+  }
+}
