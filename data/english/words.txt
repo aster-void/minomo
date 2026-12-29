@@ -642,6 +642,7 @@ elegant
 element
 elevator
 elifndef
+em-dash
 email
 embed
 embedded
@@ -651,6 +652,7 @@ emit
 emotion
 empty
 emulator
+en-dash
 enable
 encode
 encoder
