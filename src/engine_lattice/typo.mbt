@@ -34,6 +34,16 @@ fn is_consonant(c : Char) -> Bool {
 }
 
 ///|
+/// `at` の `w` が、後ろに英字が続かない `w` の並びの 1 つか
+fn is_laughter(symbols : ArrayView[Char], at : Int32) -> Bool {
+  let mut end = at
+  while symbols.get(end) is Some('w') {
+    end += 1
+  }
+  end > at && !is_letter(symbols.get(end))
+}
+
+///|
 /// 打ち間違いを直してよい範囲の終わり。末尾の子音は、打ちかけか、笑いの `w` なので直さない。
 /// 1 打鍵だけの入力は、1 か所違いの語が多すぎるので直さない (`a` → が・な・は)。
 /// `unfinished` なら、最後のかなも、続きの打鍵で解釈が変わるので直さない。直すと、表示が打鍵のたびに変わる (`junba` → 準備、`kar` → お AR)。
@@ -56,7 +66,7 @@ fn typos_end(symbols : ArrayView[Char], unfinished~ : Bool) -> Int32 {
 
 ///|
 /// 記号列の `at` 文字目から始まるかなを、`end` より前の打ち間違いを 1 か所直して解釈したものすべて。
-/// 数字に続く子音は、辞書に無い単位 (`4km`) のことが多いので、直さない。
+/// 数字に続く子音は、辞書に無い単位 (`4km`) のことが多いので、直さない。笑いの `w` (`kitaw!`) も直さない。
 fn corrections(
   symbols : ArrayView[Char],
   at : Int32,
@@ -90,7 +100,10 @@ fn corrections(
     [..typed[:at], ..inserted, ..typed[at + removed:]]
   }
   for i = first
-      i < first + 4 && at - first + i < end && letters.contains(typed[i])
+      i < first + 4 &&
+     at - first + i < end &&
+     letters.contains(typed[i]) &&
+     !is_laughter(symbols, at - first + i)
       i = i + 1 {
     add(edit(i, 1, []), i, 1, EXTRA_COST)
     if at - first + i + 1 < end && letters.contains(typed[i + 1]) {

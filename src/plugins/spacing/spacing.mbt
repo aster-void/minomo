@@ -45,7 +45,24 @@ fn is_digit(c : Char) -> Bool {
 const PENDING_LENGTH : Int32 = 2
 
 ///|
-/// 日本語と英数字の間にスペースを入れる。
+/// `at` の文字が、日本語に続く笑いの `w` の並び (`草ww`) の 1 つか
+fn is_laughter(chars : Array[Char], at : Int32) -> Bool {
+  let mut start = at
+  while start >= 0 && chars[start] is 'w' {
+    start -= 1
+  }
+  let mut end = at
+  while chars.get(end) is Some('w') {
+    end += 1
+  }
+  end > at &&
+  start >= 0 &&
+  is_japanese(chars[start]) &&
+  !(chars.get(end) is Some(c) && (is_letter(c) || is_digit(c)))
+}
+
+///|
+/// 日本語と英数字の間にスペースを入れる。笑いの `w` の前後には入れない。
 /// 打ちかけのローマ字の前に入れると、子音を打つたびに表示がずれるので、末尾の短い小文字の前には入れない。
 pub(all) struct SpaceScripts {}
 
@@ -54,10 +71,11 @@ pub impl @plugins.Plugin for SpaceScripts with fn postprocess(_, left~, text) {
   insert_spaces(left, text, (chars, i) => {
     let is_word = c => is_letter(c) || is_digit(c)
     if is_japanese(chars[i]) {
-      is_word(chars[i - 1])
+      is_word(chars[i - 1]) && !is_laughter(chars, i - 1)
     } else {
       is_japanese(chars[i - 1]) &&
       is_word(chars[i]) &&
+      !is_laughter(chars, i) &&
       !(chars.length() - i <= PENDING_LENGTH &&
       chars[i:].all(c => c is ('a'..<='z')))
     }
