@@ -32,8 +32,8 @@ OS のキー配列をかな配列 (`jp` の `kana`) にすると、かな入力�
 podman があれば、ほかのディストリビューションの上でも rpm をビルドできます。
 
 ```bash
-git clone --recurse-submodules https://github.com/aster-void/mushin
-cd mushin
+git clone --recurse-submodules https://github.com/aster-void/minomo
+cd minomo
 packaging/build.sh 44   # Fedora のバージョン
 sudo dnf install ./dist/x86_64/{minomo-core,ibus-minomo}-*.rpm     # IBus
 sudo dnf install ./dist/x86_64/{minomo-core,fcitx5-minomo}-*.rpm   # fcitx5

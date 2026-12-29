@@ -30,7 +30,7 @@ Release: 1%{?dist}
 Summary: Minimal Japanese input method
 # Minomo AND zenz のモデル AND llama.cpp・SPIRV-Headers AND Mozc の辞書 AND shaderc・SPIRV-Tools AND glslang AND Meltype の辞書 (GPL-3.0-or-later・CC-BY-SA-4.0 のほか) AND EDICT2・Wikipedia (CC-BY-SA-4.0) AND SudachiDict (Apache-2.0 AND BSD-3-Clause) AND NEologd (Apache-2.0) AND Julia (MIT) AND WHATWG (BSD-3-Clause) AND 記号の表 (BSD-3-Clause AND Unicode-3.0 AND CC-BY-SA-4.0) AND SCOWL
 License: GPL-3.0-or-later AND CC-BY-SA-4.0 AND MIT AND BSD-3-Clause AND NAIST-2003 AND Apache-2.0 AND BSD-2-Clause AND GPL-3.0-or-later WITH Bison-exception-2.2 AND GPL-2.0-or-later AND CC-BY-4.0 AND CC0-1.0 AND Unicode-3.0 AND LicenseRef-SCOWL
-URL: https://github.com/aster-void/mushin
+URL: https://github.com/aster-void/minomo
 ExclusiveArch: x86_64
 
 # submodule を含む。packaging/build.sh が作る

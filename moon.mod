@@ -4,7 +4,7 @@ version = "0.1.0"
 
 readme = "README.md"
 
-repository = "https://github.com/aster-void/mushin"
+repository = "https://github.com/aster-void/minomo"
 
 license = "GPL-3.0-or-later"
 
