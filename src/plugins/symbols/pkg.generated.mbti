@@ -18,6 +18,10 @@ pub(all) struct Punctuation {
 }
 pub impl @plugins.Plugin for Punctuation
 
+pub(all) struct SoundMark {
+}
+pub impl @plugins.Plugin for SoundMark
+
 pub(all) struct Spelling {
   table : Array[(String, String)]
 }

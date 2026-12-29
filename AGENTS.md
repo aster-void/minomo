@@ -28,3 +28,8 @@
 - すべてを疎結合でpluggableにする
 - コアは最小、基本的にすべてのFeatureはプラグインで実装する
 - write good code
+
+## What we don't do
+
+- 文節単位の編集 (文節の選択・区切り直し・文節ごとの候補)
+- キーレイアウトの変更。OS が渡す keysym をそのまま使う

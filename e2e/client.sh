@@ -35,6 +35,10 @@ cases=(
   'yomodachinikarita' '友達に借りた'                      # 打ち間違い
   'cinisitemiru' 'CI にしてみる'
   'comattacoto...' '困ったこと...'
+  'kyouha\neq<BS>' '今日は'                               # 記号 1 つずつ削除する
+  'kyouha\neqha<BS>&ne;' '今日は≠≠'
+  'か゛っこうへいく、' '学校へ行く、'                       # OS のかな配列の keysym
+  'か゛<BS>は゜んをたへ゛る' 'パンを食べる'
   'em-dash <Up><Up>' '—'                                  # 記号の名前。最後の候補は打鍵のまま
   'puzzledesu' 'puzzle です'                              # 英単語の中の zl を → にしない
 )

@@ -23,6 +23,8 @@ IBus・fcitx5 用のミニマルな日本語入力です。
 
 無変換・変換・半角/全角キーが無いキーボードでは、IBus・fcitx5 の入力ソースの切り替えで直接入力にします。
 
+OS のキー配列をかな配列 (`jp` の `kana`) にすると、かな入力になります。打ち間違いの補正はローマ字入力だけに働きます。
+
 ## インストール
 
 ### Fedora (x86_64)
@@ -107,7 +109,8 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/mushin ─┬─ server ─�
   - `plugins/key_bindings`: `plugins/enabled` で指定したキーに、動作を割り当てます (`("C-h", delete_before_cursor)`)。動作は、プラグインの `on_key` と同じ形の関数で、どのパッケージからでも追加できます。
   - `plugins/transliterate`: かな・カタカナなどに置き換える動作。
   - `plugins/record`: 打ち間違いを直した入力の打鍵を記録します (上記)。
-  - `plugins/symbols`: `->` を `→`、`.` を `。` にするなど、記号を置き換えます。パスと URL の記号 (`./..`・`https://`) は変えません。`Spelling` は、変換結果の記号を、`plugins/enabled` の表に書いた表記 (`…` → `...`) にします。`WordDot` は、変換結果で英数字に挟まれた `。` を `.` に戻します (`Foo.sendTo`)。
+  - `plugins/symbols`: かな入力の `゛`・`゜` を直前のかなとまとめ (`SoundMark`)、`->` を `→`、`.` を `。` にするなど、記号を置き換えます。パスと URL の記号 (`./..`・`https://`) は変えません。`Spelling` は、変換結果の記号を、`plugins/enabled` の表に書いた表記 (`…` → `...`) にします。`WordDot` は、変換結果で英数字に挟まれた `。` を `.` に戻します (`Foo.sendTo`)。
+  - `plugins/notation`: LaTeX のコマンド (`\neq`・`\alpha`・`\mathbb{R}`) と HTML の文字参照 (`&ne;`・`&#8800;`) を記号にします。`Latex` と `Html` は別のプラグインです。コマンドの後ろにローマ字を続けて打てます (`\alphatosuru` → αとする)。最長の綴りをコマンドとみなすので、`\inta` は「∫あ」になります。表は `latex.tsv` と `html.tsv` にあり、ビルド時に埋め込みます。
   - `plugins/symbol_names`: 入力全体が記号の読みか英語名なら、その記号を、説明を付けて候補の後ろに加えます。IBus では候補の一覧に (`— (em dash、全角ダッシュ)`)、fcitx5 では選択中の候補の説明を補助テキストに表示します。記号の表は `symbols.tsv` です。
   - `plugins/spacing`: 日本語と英数字の間・数字と単位の間にスペースを入れます (`10kgの荷物` → `10 kg の荷物`)。笑いの `w` (`草ww`) の前後には入れません。
 - `server`: UI の実装。[PROTOCOL.md](PROTOCOL.md) の D-Bus プロトコルで、キーを受け取って表示と確定を送ります。
@@ -135,4 +138,5 @@ mushin は GPL-3.0-or-later です。rpm には次のものを同梱します。
 - [Meltype](https://github.com/meltype/Meltype) の辞書 (GPL-3.0-or-later・CC BY-SA 4.0 ほか。ファイルごとの出典とライセンスは、rpm の `LICENSE.meltype-dictionary` にある)
 - [EDICT2](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project) を Mozc の辞書の形にした [mozcdic-ut-edict2](https://github.com/utuhiro78/mozcdic-ut-edict2) (Electronic Dictionary Research and Development Group、CC BY-SA 4.0)
 - 固有名詞と地名の [Mozc UT Dictionaries](https://github.com/utuhiro78/merge-ut-dictionaries)。出典は [SudachiDict](https://github.com/WorksApplications/SudachiDict) (Apache-2.0・BSD-3-Clause)・[mecab-ipadic-NEologd](https://github.com/neologd/mecab-ipadic-neologd) (Apache-2.0)・日本語版 Wikipedia (CC BY-SA 4.0)・日本郵便の郵便番号データ
+- LaTeX のコマンドの表の元になった [Julia](https://github.com/JuliaLang/julia) の `latex_symbols.jl` (MIT) と、[HTML Standard](https://html.spec.whatwg.org/) の文字参照の表 (BSD-3-Clause)
 - [shaderc](https://github.com/google/shaderc) (Apache-2.0) と、その依存の [glslang](https://github.com/KhronosGroup/glslang) (BSD-3-Clause ほか)・[SPIRV-Tools](https://github.com/KhronosGroup/SPIRV-Tools) (Apache-2.0)・[SPIRV-Headers](https://github.com/KhronosGroup/SPIRV-Headers) (MIT)

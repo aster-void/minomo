@@ -27,7 +27,7 @@ Name: mushin
 Version: 0.1.0
 Release: 1%{?dist}
 Summary: Minimal Japanese input method
-# mushin AND zenz のモデル AND llama.cpp・SPIRV-Headers AND Mozc の辞書 AND shaderc・SPIRV-Tools AND glslang AND Meltype の辞書 (GPL-3.0-or-later・CC-BY-SA-4.0 のほか) AND EDICT2・Wikipedia (CC-BY-SA-4.0) AND SudachiDict (Apache-2.0 AND BSD-3-Clause) AND NEologd (Apache-2.0) AND 記号の表 (BSD-3-Clause AND Unicode-3.0 AND CC-BY-SA-4.0)
+# mushin AND zenz のモデル AND llama.cpp・SPIRV-Headers AND Mozc の辞書 AND shaderc・SPIRV-Tools AND glslang AND Meltype の辞書 (GPL-3.0-or-later・CC-BY-SA-4.0 のほか) AND EDICT2・Wikipedia (CC-BY-SA-4.0) AND SudachiDict (Apache-2.0 AND BSD-3-Clause) AND NEologd (Apache-2.0) AND Julia (MIT) AND WHATWG (BSD-3-Clause) AND 記号の表 (BSD-3-Clause AND Unicode-3.0 AND CC-BY-SA-4.0)
 License: GPL-3.0-or-later AND CC-BY-SA-4.0 AND MIT AND BSD-3-Clause AND NAIST-2003 AND Apache-2.0 AND BSD-2-Clause AND GPL-3.0-or-later WITH Bison-exception-2.2 AND GPL-2.0-or-later AND CC-BY-4.0 AND CC0-1.0 AND Unicode-3.0
 URL: https://github.com/aster-void/mushin
 ExclusiveArch: x86_64
@@ -161,14 +161,14 @@ cp mozc/src/data/dictionary_oss/README.txt LICENSE.mozc-dictionary
 cp meltype/THIRD-PARTY-NOTICES.md LICENSE.meltype-notices
 # 出典とライセンスは、辞書のファイルごとに先頭のコメントにある
 (cd meltype/dictionaries/words && awk 'FNR == 1 { header = 1; print "== " FILENAME } !/^#/ { header = 0 } header' *.txt) > LICENSE.meltype-dictionary
-cp packaging/LICENSE.{edict2,jawiki,neologd,sudachidict,symbols,unicode} .
+cp packaging/LICENSE.{edict2,jawiki,julia,neologd,sudachidict,symbols,unicode,whatwg} .
 cp shaderc/LICENSE LICENSE.shaderc
 cp shaderc/third_party/glslang/LICENSE.txt LICENSE.glslang
 cp shaderc/third_party/spirv-tools/LICENSE LICENSE.spirv-tools
 cp shaderc/third_party/spirv-headers/LICENSE LICENSE.spirv-headers
 
 %files core
-%license LICENSE LICENSE.llama.cpp LICENSE.mozc LICENSE.mozc-dictionary LICENSE.meltype-notices LICENSE.meltype-dictionary LICENSE.edict2 LICENSE.jawiki LICENSE.neologd LICENSE.sudachidict LICENSE.symbols LICENSE.unicode LICENSE.shaderc LICENSE.glslang LICENSE.spirv-tools LICENSE.spirv-headers
+%license LICENSE LICENSE.llama.cpp LICENSE.mozc LICENSE.mozc-dictionary LICENSE.meltype-notices LICENSE.meltype-dictionary LICENSE.edict2 LICENSE.jawiki LICENSE.julia LICENSE.neologd LICENSE.sudachidict LICENSE.symbols LICENSE.unicode LICENSE.whatwg LICENSE.shaderc LICENSE.glslang LICENSE.spirv-tools LICENSE.spirv-headers
 %doc README.md
 %{_libexecdir}/mushin
 %exclude %{_libexecdir}/mushin/ibus-engine-mushin

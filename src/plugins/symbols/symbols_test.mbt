@@ -91,3 +91,19 @@ test "英数字に挟まれた句点" {
     assert_eq(@plugins.Plugin::postprocess(word_dot, left~, text), expected)
   }
 }
+
+///|
+test "濁点と半濁点" {
+  let cases = [
+    ("か゛っこう", "がっこう"),
+    ("は゜ん", "ぱん"),
+    ("は゛ん", "ばん"),
+    ("う゛ぃ", "ゔぃ"),
+    ("か゜", "か゜"),
+    ("゛あ゛", "゛あ゛"),
+  ]
+  for case in cases {
+    let mark = @symbols.SoundMark::{ }
+    assert_eq(@plugins.Plugin::preprocess(mark, case.0), case.1)
+  }
+}

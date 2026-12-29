@@ -180,7 +180,11 @@ fn Client::type_line(
       .map(i => special_keys[i])
       .unwrap_or_else(() => {
         let char = rest.get_char(0).unwrap()
-        (char.to_string(), char.to_int(), 0)
+        let keyval = match @server.kana_keys.search(char) {
+          Some(i) => @server.KANA_KEYSYM + i
+          None => char.to_int()
+        }
+        (char.to_string(), keyval, 0)
       })
     self.press(context, name, keyval, modifiers)
     rest = rest.strip_prefix(name).unwrap()

@@ -1,0 +1,23 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/mushin/plugins/notation"
+
+import {
+  "aster-void/mushin/plugins",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+type Html
+pub fn Html::new() -> Self
+pub impl @plugins.Plugin for Html
+
+type Latex
+pub fn Latex::new() -> Self
+pub impl @plugins.Plugin for Latex
+
+// Type aliases
+
+// Traits
