@@ -123,7 +123,17 @@ fn corrections(
 }
 
 ///|
-/// `at` から始まり、打ち間違いを 1 か所直した、日本語の語すべて。`corrections` は、記号列の位置ごとの解釈。
+/// `corrections` が `at` のために読む範囲の終わり。`is_laughter` は、`w` の並びの次まで読む。
+fn corrections_read(symbols : ArrayView[Char], at : Int32) -> Int32 {
+  let mut read = at + 7
+  while symbols.get(read - 1) is Some('w') {
+    read += 1
+  }
+  read
+}
+
+///|
+/// `at` から始まり、打ち間違いを 1 か所直した、日本語の語すべてと、そのために読んだ範囲の終わり。`corrections` は、記号列の位置ごとの解釈。
 /// 終わりの位置とコストが `worth` を満たさない語は含めない。
 fn corrected_edges(
   dictionary : @dictionary.Dictionary,
@@ -131,12 +141,14 @@ fn corrected_edges(
   at : Int32,
   corrections : ArrayView[Array[Correction]],
   worth : (Int32, Int32) -> Bool,
-) -> Array[Edge] {
+) -> (Array[Edge], Int32) {
   let edges = []
+  let mut read = at
   // 最後の 2 つは、綴りと直した打ち間違いのコスト・直したかどうか
   let stack = [(at, dictionary.japanese(), "", [], 0, false)]
   while stack.pop()
         is Some((position, prefix, reading, ends, typed_cost, is_corrected)) {
+    read = @cmp.maximum(read, corrections_read(symbols, position))
     // 打鍵を 1 つも使わない語は作らない
     if is_corrected && position > at && worth(position, typed_cost) {
       for token in dictionary.tokens(prefix) {
@@ -173,7 +185,7 @@ fn corrected_edges(
       }
     }
   }
-  edges
+  (edges, read)
 }
 
 ///|
@@ -196,29 +208,63 @@ fn Search::correct(
   for at = length - 1; at >= 0; at = at - 1 {
     limits[at] = @cmp.minimum(lowest_cost(columns[at].paths), limits[at + 1])
   }
+  // 前回と同じ範囲だけを読んだ位置の途中結果を、`run` と同じように引き継ぐ
+  let mut same = 0
+  while limits.get(same) is Some(limit) && self.limits.get(same) == Some(limit) {
+    same += 1
+  }
+  if typos_end != self.typos_end {
+    same = @cmp.minimum(same, @cmp.minimum(typos_end, self.typos_end))
+  }
+  if self.corrected.length() != typos {
+    self.corrected.clear()
+    self.corrected.append(Array::makei(typos, _ => []))
+  }
+  let start = self.corrected.fold(init=length, (start, columns) => {
+    @cmp.minimum(start, unchanged(columns, same))
+  })
+  self.limits = limits.copy()
+  self.typos_end = typos_end
   let corrections = Array::makei(length, at => {
-    corrections(symbols, at, typos_end)
+    if at < start {
+      []
+    } else {
+      corrections(symbols, at, typos_end)
+    }
+  })
+  // `start` より前は、引き継いだ途中結果に含まれる
+  let join_limits = limits.mapi((at, limit) => {
+    if at < start {
+      @int.MIN_VALUE
+    } else {
+      limit
+    }
   })
   let corrected = []
-  let mut fewer = columns.map(column => column.paths)
-  for _ in 0..<typos {
+  let mut fewer = columns
+  for found in self.corrected {
+    found.truncate(start)
     let reached = Reached::all(length)
-    let paths = Array::makei(length, _ => [])
     for at in 0..<length {
-      paths[at] = reached[at].prune()
-      self.join(at, paths[at], columns[at].edges, limits, reached)
-      if fewer[at] is [] || at >= typos_end {
-        continue
+      let before = fewer[at].paths
+      if at >= start {
+        let paths = reached[at].prune()
+        let (edges, read) = if before is [] || at >= typos_end {
+          ([], at + 1)
+        } else {
+          let lowest = lowest_cost(before)
+          corrected_edges(dictionary, symbols, at, corrections, (end, cost) => {
+            lowest + cost < limits[end]
+          })
+        }
+        found.push({ paths, edges, read, })
       }
-      let lowest = lowest_cost(fewer[at])
-      let edges = corrected_edges(dictionary, symbols, at, corrections, (
-        end,
-        cost,
-      ) => lowest + cost < limits[end])
-      self.join(at, fewer[at], edges, limits, reached)
+      let { paths, edges, .. } = found[at]
+      self.join(at, paths, columns[at].edges, join_limits, reached)
+      self.join(at, before, edges, join_limits, reached)
     }
     corrected.append(reached[length].paths().to_array())
-    fewer = paths
+    fewer = found
   }
   corrected.retain(path => !typed.iter().any(t => t.text == path.text))
   connect(dictionary, corrected.iter(), @dictionary.boundary, limit).filter(path => {

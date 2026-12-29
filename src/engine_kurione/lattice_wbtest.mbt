@@ -113,15 +113,19 @@ test "途中結果を引き継いでも、最初から探索した結果と一�
       paths.map(p => (p.cost, p.text, p.reading(), p.ends()))
     }
     let symbols = symbols.to_array()
-    assert_eq(
-      show(search.run(symbols, 4)),
-      show(Search::new(dictionary).run(symbols, 4)),
-    )
+    for unfinished in [true, false] {
+      let convert = (search : Search) => {
+        let typed = search.run(symbols, 4, unfinished~)
+        let typos_end = typos_end(symbols, unfinished~)
+        (show(typed), show(search.correct(typed, 4, typos=2, typos_end~)))
+      }
+      assert_eq(convert(search), convert(Search::new(dictionary)))
+    }
   }
   for
     line in [
       "konnichihazennno", "rennainokitte", "OpennoFireshipkitte", "zennoxtsuno-n'a",
-      "Qui→etno5kittenn", "noquinoshitk", "kittenokitteno", "nozenn_openno",
+      "Qui→etno5kittenn", "noquinoshitk", "kittenokitteno", "nozenn_openno", "konnnitihhanorennaikitteww",
     ] {
     let symbols = line.to_array()
     for end in 1..<=symbols.length() {

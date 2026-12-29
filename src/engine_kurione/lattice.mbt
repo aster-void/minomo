@@ -480,7 +480,7 @@ priv struct Search {
   names : Bool
   /// 前回の左文脈
   mut left : String
-  /// 前回の記号列を、打っている途中とみなしたか
+  /// 記号列を、打っている途中とみなすか。結果が変わるのは、記号列の末尾まで読む語だけ
   mut unfinished : Bool
   /// 前回の記号列
   mut symbols : Array[Char]
@@ -488,6 +488,11 @@ priv struct Search {
   columns : Array[Column]
   /// 前回の記号列の末尾まで届いた変換の、最小のコスト。文末との連接コストは含まない
   mut lowest : Int32
+  /// 前回の `correct` の、直した打ち間違いの数ごと・位置ごとの途中結果。`edges` は、打ち間違いを直した語
+  corrected : Array[Array[Column]]
+  /// 前回の `correct` の `limits` と `typos_end`
+  mut limits : Array[Int32]
+  mut typos_end : Int32
 }
 
 ///|
@@ -503,6 +508,9 @@ fn Search::new(
     symbols: [],
     columns: [],
     lowest: 0,
+    corrected: [],
+    limits: [],
+    typos_end: 0,
   }
 }
 
@@ -520,7 +528,6 @@ fn Search::run(
     symbols.any(c => c is ('_' | ':' | '.' | '/')) || is_camel_case(symbols)
   }
   if left != self.left ||
-    unfinished != self.unfinished ||
     depends_on_context(symbols) ||
     depends_on_context(self.symbols) {
     self.columns.clear()
@@ -529,10 +536,11 @@ fn Search::run(
   while symbols.get(same) is Some(c) && self.symbols.get(same) == Some(c) {
     same += 1
   }
-  let start = self.columns
-    .search_by(column => column.read > same)
-    .unwrap_or(self.columns.length())
+  let start = unchanged(self.columns, same)
   self.columns.truncate(start)
+  for columns in self.corrected {
+    columns.truncate(@cmp.minimum(start, unchanged(columns, same)))
+  }
   self.left = left
   self.unfinished = unfinished
   self.symbols = symbols.copy()
@@ -573,6 +581,12 @@ fn Search::run(
   let paths = reached[symbols.length()].paths().to_array()
   self.lowest = lowest_cost(paths)
   connect(self.dictionary, paths.iter(), @dictionary.boundary, limit)
+}
+
+///|
+/// 先頭の `same` 文字だけが前回と同じときに、途中結果を引き継げる位置の数
+fn unchanged(columns : Array[Column], same : Int32) -> Int32 {
+  columns.search_by(column => column.read > same).unwrap_or(columns.length())
 }
 
 ///|
