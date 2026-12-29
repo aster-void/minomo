@@ -80,6 +80,7 @@ fn Kurione::score(
       match word.kind {
         English => bonus + ENGLISH_BONUS
         Corrected => bonus - TYPO_PENALTY
+        CorrectedEnglish => bonus + ENGLISH_BONUS - TYPO_PENALTY
         Japanese | Pending | Letter => bonus
       }
     })

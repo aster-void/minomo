@@ -71,6 +71,8 @@ priv enum Kind {
   Pending
   /// 打ち間違いを 1 か所直した、日本語の語
   Corrected
+  /// 打ち間違いを 1 か所直した英単語
+  CorrectedEnglish
   /// ほかに解釈が無い、小文字 1 文字
   Letter
 }
@@ -490,9 +492,10 @@ priv struct Search {
   mut lowest : Int32
   /// 前回の `correct` の、直した打ち間違いの数ごと・位置ごとの途中結果。`edges` は、打ち間違いを直した語
   corrected : Array[Array[Column]]
-  /// 前回の `correct` の `limits` と `typos_end`
+  /// 前回の `correct` の `limits` と、日本語と英単語の打ち間違いを直す範囲の終わり
   mut limits : Array[Int32]
   mut typos_end : Int32
+  mut english_typos_end : Int32
 }
 
 ///|
@@ -511,6 +514,7 @@ fn Search::new(
     corrected: [],
     limits: [],
     typos_end: 0,
+    english_typos_end: 0,
   }
 }
 
@@ -632,7 +636,7 @@ fn contains_name(text : String, name : String) -> Bool {
 /// 位置 `at` までの変換 `paths` に、そこから始まる語 `edges` をつなぎ、届いた位置の `reached` に足す。
 /// 届いた位置の `limits` 以上のコストになる変換は捨てる。
 ///
-/// 英字の隣の語の打ち間違いは直さない。直すと、一覧に無い英単語の続きが消える (`GitHub の actions` の `s`)。
+/// 英字の隣の語の打ち間違いは、日本語の語も英単語も直さない。直すと、一覧に無い英単語の続きが消える (`GitHub の actions` の `s`)。
 fn Search::join(
   self : Search,
   at : Int32,
@@ -686,11 +690,11 @@ fn Search::join(
         break
       }
       let is_beside_english = (
-          edge.kind is Corrected &&
+          edge.kind is (Corrected | CorrectedEnglish) &&
           is_letter(path.text.get_char(path.text.length() - 1))
         ) ||
         (
-          path.words is Word({ kind: Corrected, .. }, ..) &&
+          path.words is Word({ kind: Corrected | CorrectedEnglish, .. }, ..) &&
           is_letter(surface.get_char(0))
         )
       if cost >= limit || is_beside_english {

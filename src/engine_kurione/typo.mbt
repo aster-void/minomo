@@ -213,8 +213,17 @@ fn Search::correct(
   while limits.get(same) is Some(limit) && self.limits.get(same) == Some(limit) {
     same += 1
   }
-  if typos_end != self.typos_end {
-    same = @cmp.minimum(same, @cmp.minimum(typos_end, self.typos_end))
+  // 打ち終えた英単語 (`githb`) は、子音で終わることが多い
+  let english_end = if self.unfinished || @romaji.is_pending(symbols, typos_end) {
+    typos_end
+  } else {
+    length
+  }
+  for
+    ends in [(typos_end, self.typos_end), (english_end, self.english_typos_end)] {
+    if ends.0 != ends.1 {
+      same = @cmp.minimum(same, @cmp.minimum(ends.0, ends.1))
+    }
   }
   if self.corrected.length() != typos {
     self.corrected.clear()
@@ -225,6 +234,7 @@ fn Search::correct(
   })
   self.limits = limits.copy()
   self.typos_end = typos_end
+  self.english_typos_end = english_end
   let corrections = Array::makei(length, at => {
     if at < start {
       []
@@ -249,13 +259,26 @@ fn Search::correct(
       let before = fewer[at].paths
       if at >= start {
         let paths = reached[at].prune()
-        let (edges, read) = if before is [] || at >= typos_end {
+        let (edges, read) = if before is [] || at >= english_end {
           ([], at + 1)
         } else {
           let lowest = lowest_cost(before)
-          corrected_edges(dictionary, symbols, at, corrections, (end, cost) => {
-            lowest + cost < limits[end]
-          })
+          let worth = (end, cost) => lowest + cost < limits[end]
+          let (japanese, read) = corrected_edges(
+            dictionary, symbols, at, corrections, worth,
+          )
+          let (english, english_read) = corrected_english(
+            dictionary,
+            symbols,
+            at,
+            english_end,
+            // 続きを打つと別の語になるので、直すと表示が打鍵のたびに変わる (`inter` → winter)
+            (end, cost) => {
+              (!self.unfinished || end <= english_end) && worth(end, cost)
+            },
+            names=self.names,
+          )
+          ([..japanese, ..english], @cmp.maximum(read, english_read))
         }
         found.push({ paths, edges, read, })
       }
@@ -275,4 +298,94 @@ fn Search::correct(
 ///|
 fn lowest_cost(paths : Array[Path]) -> Int32 {
   paths.fold(init=@int.MAX_VALUE, (cost, path) => @cmp.minimum(cost, path.cost))
+}
+
+///|
+/// 打ち間違いを直す英単語の、最小の長さ。
+/// IME Bench の英混打ち間違い 296 問の正解は、3 で 182 問、4 で 177 問、5 で 154 問。一覧に無い固有名詞を含む 904 文のうち変換が変わる文は、3 で 124、4 で 85、5 で 61。
+const CORRECTED_ENGLISH_LETTERS : Int32 = 4
+
+///|
+/// `at` から始まり、`typos_end` より前の打ち間違いを 1 か所直した、英単語すべてと、そのために読んだ範囲の終わり。
+/// 打鍵のとおりで英単語になる綴りと、大文字か数字を含む綴り (`Fireship`・`x264`) は直さない。
+/// 終わりの位置とコストが `worth` を満たさない語は含めない。`names` は、英単語を辞書の表記にするか。
+fn corrected_english(
+  dictionary : @dictionary.Dictionary,
+  symbols : ArrayView[Char],
+  at : Int32,
+  typos_end : Int32,
+  worth : (Int32, Int32) -> Bool,
+  names~ : Bool,
+) -> (Array[Edge], Int32) {
+  let is_lowercase = i => symbols.get(i) is Some('a'..<='z')
+  let mut read = at + 1
+  let is_name = i => {
+    symbols.get(i) is Some(c) && (c.is_ascii_digit() || c.is_ascii_uppercase())
+  }
+  guard !is_name(at - 1) && dictionary.english() is Some(root) else {
+    return ([], read)
+  }
+  // 終わりの位置・表記・品詞ごとの、最小のコストの語
+  let found : Map[(Int32, String, @dictionary.PartOfSpeech), Edge] = Map([])
+  // 位置・見出し・直した綴り・直した打ち間違いのコスト・直したかどうか
+  let stack = [(at, root, "", 0, false)]
+  while stack.pop() is Some((position, prefix, spelling, typo, is_corrected)) {
+    read = @cmp.maximum(read, position + 2)
+    if is_corrected &&
+      spelling.length() >= CORRECTED_ENGLISH_LETTERS &&
+      !dictionary.is_english(
+        String::from_array(symbols[at:position]),
+        unfinished=false,
+      ) &&
+      !is_name(position) &&
+      !is_identifier(symbols, at, position) {
+      for token in dictionary.tokens(prefix) {
+        let cost = token.cost + typo
+        let surface = if names { token.surface } else { spelling }
+        let key = (position, surface, token.left)
+        if worth(position, cost) &&
+          found.get(key).map_or(true, known => cost < known.token.cost) {
+          found[key] = {
+            ..english(at, position, surface, token.left, cost),
+            kind: CorrectedEnglish,
+          }
+        }
+      }
+    }
+    guard is_lowercase(position) else { continue }
+    let c = symbols[position]
+    if dictionary.advance(prefix, c) is Some(next) {
+      stack.push((position + 1, next, "\{spelling}\{c}", typo, is_corrected))
+    }
+    let push = (end, prefix, spelling, cost) => {
+      stack.push((end, prefix, spelling, typo + cost, true))
+    }
+    let is_after_word = !(dictionary.tokens(prefix) is [])
+    // 英単語に続く末尾の 1 文字は、打ちかけのかなのことが多い (`designw`)
+    if !is_corrected &&
+      position < typos_end &&
+      !(is_after_word && position + 1 == symbols.length()) {
+      // 複数形の `s` は、余計な字ではない
+      if !(is_after_word && c == 's') {
+        push(position + 1, prefix, spelling, EXTRA_COST)
+      }
+      if position + 1 < typos_end && is_lowercase(position + 1) {
+        let first = symbols[position + 1]
+        if dictionary.advance(prefix, first) is Some(next) &&
+          dictionary.advance(next, c) is Some(next) {
+          push(position + 2, next, "\{spelling}\{first}\{c}", SWAPPED_COST)
+        }
+      }
+      for letter in letters {
+        if letter != '-' &&
+          letter != c &&
+          dictionary.advance(prefix, letter) is Some(next) {
+          let spelling = "\{spelling}\{letter}"
+          push(position + 1, next, spelling, WRONG_COST)
+          push(position, next, spelling, MISSING_COST)
+        }
+      }
+    }
+  }
+  (found.values().to_array(), read)
 }

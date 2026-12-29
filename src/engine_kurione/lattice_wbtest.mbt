@@ -127,6 +127,7 @@ test "途中結果を引き継いでも、最初から探索した結果と一�
     line in [
       "konnichihazennno", "rennainokitte", "OpennoFireshipkitte", "zennoxtsuno-n'a",
       "Qui→etno5kittenn", "noquinoshitk", "kittenokitteno", "nozenn_openno", "konnnitihhanorennaikitteww",
+      "nooepnnozemnkitte",
     ] {
     let symbols = line.to_array()
     for end in 1..<=symbols.length() {
@@ -187,6 +188,51 @@ test "打ち間違いを直す" {
   ])
   assert_eq(corrected("konnnirihakpnnnitiha", 2), [
     "こんにちはこんにちは",
+  ])
+}
+
+///|
+test "英単語の打ち間違いを直す" {
+  let dictionary = dictionary([word("の", 10, "の"), word("か", 10, "か")])
+  let search = Search::new(dictionary)
+  let corrected = (symbols : String, unfinished : Bool) => {
+    let symbols = symbols.to_array()
+    let typed = search.run(symbols, 8, unfinished~)
+    let typos_end = typos_end(symbols, unfinished~)
+    search
+    .correct(typed, 1, typos=1, typos_end~)
+    .map(path => (path.text, path.ends()))
+  }
+  let cases = [
+    // 余計な字・抜け・別の字・入れ替わり
+    ("opernkano", [("openかの", [1, 2, 3, 4, 5, 7, 9])]),
+    ("noopnkano", [("のopenかの", [2, 3, 4, 5, 7, 9])]),
+    ("oprnkano", [("openかの", [1, 2, 3, 4, 6, 8])]),
+    ("oepnkano", [("openかの", [1, 2, 3, 4, 6, 8])]),
+  ]
+  for case in cases {
+    let (symbols, expected) = case
+    assert_eq((symbols, corrected(symbols, true)), (symbols, expected))
+  }
+  let becomes_open = (symbols, unfinished) => {
+    corrected(symbols, unfinished).any(path => path.0.contains("open"))
+  }
+  // 正しい打鍵・複数形・大文字や数字を含む綴りは直さない
+  for
+    symbols in [
+      "openkano", "openskano", "Oepnkano", "oepn5kano", "5oepnkano", "oepn_nokano",
+    ] {
+    assert_eq((symbols, becomes_open(symbols, true)), (symbols, false))
+  }
+  // 続きを打つと別の語になる綴りは、変換キーを押してから直す。英単語に続く打ちかけのかなは残す
+  assert_false(becomes_open("oepn", true))
+  assert_true(becomes_open("oepn", false))
+  assert_false(becomes_open("openk", false))
+  // 辞書の表記にしない設定
+  let search = Search::new(dictionary, names=false)
+  let typed = search.run("zennmka".to_array(), 8)
+  assert_eq(search.correct(typed, 1, typos=1, typos_end=7).map(p => p.text), [
+    "zennか",
   ])
 }
 
