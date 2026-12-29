@@ -31,6 +31,7 @@ fn Chord::parse(text : String) -> Chord {
     "Zenkaku_Hankaku" => ZenkakuHankaku
     "Up" => Up
     "Down" => Down
+    "Tab" => Tab
     _ =>
       match name.to_array() {
         ['a'..<='z' as c] => Char(c)

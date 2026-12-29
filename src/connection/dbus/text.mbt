@@ -39,15 +39,15 @@ pub fn write_text(
 fn write_candidates(
   e : @moondbus.Encoder,
   candidates : @engine.Candidates,
-  index : Int32,
+  index : Int32?,
 ) -> Unit {
   e.variant_with("(sa{sv}uubbiavav)", e => {
     e.struct_with(e => {
       e.string("IBusLookupTable")
       e.array_with(8, _ => ())
       e.u32(candidates.length()) // ページの大きさ
-      e.u32(index)
-      e.bool(true) // 選択中の候補を強調する
+      e.u32(index.unwrap_or(0))
+      e.bool(index is Some(_)) // 選択中の候補を強調するか
       e.bool(true) // 最後の候補の次は先頭
       e.i32(1) // IBUS_ORIENTATION_VERTICAL
       e.array_with(1, e => {

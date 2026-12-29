@@ -25,7 +25,8 @@ pub(all) struct Preedit {
 #derive(Eq, Debug)
 pub(all) struct Selected {
   candidates : @engine.Candidates
-  index : Int32
+  /// 入力中の予測では None
+  index : Int32?
 }
 
 ///|
@@ -35,7 +36,7 @@ pub(all) enum Effect {
   Commit(String)
   /// 未確定文字列の表示。None なら消す
   Preedit(Preedit?)
-  /// 選べる候補。2 つ以上なければ None
+  /// 選べる候補か、入力中の予測。候補が 1 つだけのときと、予測が無いときは None
   Candidates(Selected?)
   /// 利用者に伝えるエラー。None なら消す
   Message(String?)
@@ -127,7 +128,8 @@ fn command(press : @key.Press) -> @core.Command {
     Enter => Commit
     Backspace => DeleteBack
     Escape => Cancel
-    Up | Down | F(_) | Henkan | Muhenkan | ZenkakuHankaku | Unknown => Exit
+    Up | Down | Tab | F(_) | Henkan | Muhenkan | ZenkakuHankaku | Unknown =>
+      Exit
   }
 }
 
@@ -174,7 +176,7 @@ fn Session::update(
   self.state = state
   let preedit : Preedit? = match @core.view(state) {
     Hidden => None
-    Composing(text) => Some({ text, converted: false, })
+    Composing(text, ..) => Some({ text, converted: false, })
     Converted(candidates, index~) =>
       Some({ text: candidates.at(index).text, converted: true, })
   }
@@ -204,7 +206,9 @@ fn Session::update(
 fn selected(state : @core.State) -> Selected? {
   match @core.view(state) {
     Converted(candidates, index~) if candidates.length() > 1 =>
-      Some({ candidates, index, })
+      Some({ candidates, index: Some(index), })
+    Composing(_, suggestions=[first, .. rest]) =>
+      Some({ candidates: { first, rest: rest.to_owned(), }, index: None, })
     _ => None
   }
 }

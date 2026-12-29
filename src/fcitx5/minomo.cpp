@@ -3,6 +3,7 @@
 #include <fcitx-utils/log.h>
 #include <fcitx/addonfactory.h>
 #include <fcitx/addonmanager.h>
+#include <fcitx/candidatelist.h>
 #include <fcitx/inputcontext.h>
 #include <fcitx/inputcontextmanager.h>
 #include <fcitx/inputcontextproperty.h>
@@ -14,7 +15,10 @@
 #include <cerrno>
 #include <cstring>
 #include <deque>
+#include <functional>
+#include <memory>
 #include <utility>
+#include <vector>
 
 namespace {
 
@@ -28,6 +32,7 @@ constexpr char FACTORY[] = "io.github.aster_void.Minomo1.Factory";
 constexpr char ENGINE[] = "io.github.aster_void.Minomo1.Engine";
 constexpr char SERVICE_INTERFACE[] = "io.github.aster_void.Minomo1.Service";
 constexpr char TEXT[] = "(sa{sv}sv)";
+constexpr char LOOKUP_TABLE[] = "(sa{sv}uubbiavav)";
 
 // 応答を待つ間は fcitx5 全体が止まる。CreateEngine では Minomo の起動も待つ
 constexpr uint64_t TIMEOUT_US = 2'000'000;
@@ -53,6 +58,48 @@ void writeText(dbus::Message &message, const std::string &text) {
             << Container(Container::Type::Variant, dbus::Signature("s")) << ""
             << ContainerEnd() << ContainerEnd() << ContainerEnd();
 }
+
+struct LookupTable {
+    std::vector<std::string> candidates;
+    // 選択中の候補が無ければ -1
+    int cursor;
+};
+
+LookupTable readLookupTable(dbus::Message &message) {
+    uint32_t cursor = 0;
+    bool cursorVisible = false;
+    std::vector<std::string> candidates;
+    message >> Container(Container::Type::Variant,
+                         dbus::Signature(LOOKUP_TABLE)) >>
+        Container(Container::Type::Struct,
+                  dbus::Signature("sa{sv}uubbiavav"));
+    message.skip(); // "IBusLookupTable"
+    message.skip(); // a{sv}
+    message.skip(); // ページの大きさ
+    message >> cursor >> cursorVisible;
+    message.skip(); // 最後の候補の次は先頭か
+    message.skip(); // 向き
+    message >> Container(Container::Type::Array, dbus::Signature("v"));
+    while (!message.end()) {
+        candidates.push_back(readText(message));
+    }
+    message >> ContainerEnd();
+    message.skip(); // 番号
+    message >> ContainerEnd() >> ContainerEnd();
+    return {std::move(candidates),
+            cursorVisible ? static_cast<int>(cursor) : -1};
+}
+
+class Candidate : public CandidateWord {
+public:
+    Candidate(const std::string &text, std::function<void()> click)
+        : CandidateWord(Text(text)), click_(std::move(click)) {}
+
+    void select(InputContext * /*ic*/) const override { click_(); }
+
+private:
+    std::function<void()> click_;
+};
 
 // fcitx5 の入力コンテキストと、Minomo のコンテキストの対応。
 class Context : public InputContextProperty {
@@ -196,6 +243,7 @@ private:
         const auto pending = std::exchange(pending_, {});
         commitPreedit();
         showAuxiliary("");
+        hideCandidates();
         for (const auto &[key, reply] : pending) {
             ic_.forwardKey(key);
         }
@@ -224,13 +272,50 @@ private:
 
     void receive(dbus::Message &signal) {
         const auto member = signal.member();
-        auto text = readText(signal);
         if (member == "CommitText") {
-            ic_.commitString(text);
+            ic_.commitString(readText(signal));
         } else if (member == "UpdatePreeditText") {
-            show(text);
+            show(readText(signal));
         } else if (member == "UpdateAuxiliaryText") {
-            showAuxiliary(text);
+            showAuxiliary(readText(signal));
+        } else if (member == "UpdateLookupTable") {
+            const auto table = readLookupTable(signal);
+            bool visible = false;
+            signal >> visible;
+            if (visible) {
+                showCandidates(table);
+            } else {
+                hideCandidates();
+            }
+        }
+    }
+
+    void showCandidates(const LookupTable &table) {
+        auto list = std::make_unique<CommonCandidateList>();
+        const auto size = table.candidates.size();
+        // 数字キーでは候補を選べないので、番号を表示しない
+        list->setLabels(std::vector<std::string>(size));
+        list->setPageSize(static_cast<int>(size));
+        list->setLayoutHint(CandidateLayoutHint::Vertical);
+        for (uint32_t i = 0; i < size; i++) {
+            list->append<Candidate>(table.candidates[i],
+                                    [this, i] { click(i); });
+        }
+        list->setGlobalCursorIndex(table.cursor);
+        ic_.inputPanel().setCandidateList(std::move(list));
+        ic_.updateUserInterface(UserInterfaceComponent::InputPanel);
+    }
+
+    void hideCandidates() {
+        ic_.inputPanel().setCandidateList(nullptr);
+        ic_.updateUserInterface(UserInterfaceComponent::InputPanel);
+    }
+
+    void click(uint32_t index) {
+        if (slot_) {
+            auto message = call(ENGINE, "CandidateClicked");
+            message << index << uint32_t{1} << uint32_t{0};
+            message.send();
         }
     }
 

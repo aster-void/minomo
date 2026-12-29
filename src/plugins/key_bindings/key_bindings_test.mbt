@@ -89,20 +89,29 @@ test "候補の選択は、端で反対側に回る。候補が無ければ、�
   ]
   let none = @key.no_modifiers
   assert_eq(
-    press(bindings, Down, none, selection={ index: 0, count: 3, }),
+    press(bindings, Down, none, selection={ index: Some(0), count: 3, }),
     Select(1),
   )
   assert_eq(
-    press(bindings, Down, none, selection={ index: 2, count: 3, }),
+    press(bindings, Down, none, selection={ index: Some(2), count: 3, }),
     Select(0),
   )
   assert_eq(
-    press(bindings, Up, none, selection={ index: 0, count: 3, }),
+    press(bindings, Up, none, selection={ index: Some(0), count: 3, }),
     Select(2),
   )
   assert_eq(
-    press(bindings, Up, none, selection={ index: 2, count: 3, }),
+    press(bindings, Up, none, selection={ index: Some(2), count: 3, }),
     Select(1),
+  )
+  // 入力中の予測
+  assert_eq(
+    press(bindings, Down, none, selection={ index: None, count: 3, }),
+    Select(0),
+  )
+  assert_eq(
+    press(bindings, Up, none, selection={ index: None, count: 3, }),
+    Select(2),
   )
   assert_eq(press(bindings, Down, none), Exit)
 }

@@ -49,7 +49,7 @@ pub(all) struct Response {
 pub fn Response::map_text(Self, (String) -> String) -> Self
 
 pub(all) struct Selection {
-  index : Int32
+  index : Int32?
   count : Int32
 }
 

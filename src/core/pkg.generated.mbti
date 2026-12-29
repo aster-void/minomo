@@ -33,6 +33,7 @@ pub(all) struct Live {
   source : Source
   text : String
   ends : Array[Int32]
+  suggestions : Array[@engine.Candidate]
 }
 
 #derive(Eq, @debug.Debug)
@@ -61,7 +62,7 @@ pub(all) struct Step {
 #derive(Eq, @debug.Debug)
 pub(all) enum View {
   Hidden
-  Composing(String)
+  Composing(String, suggestions~ : Array[@engine.Candidate])
   Converted(@engine.Candidates, index~ : Int32)
 }
 

@@ -40,6 +40,7 @@ pub(all) struct Input {
 pub(all) struct Live {
   text : String
   ends : Array[Int32]
+  suggestions : Array[Candidate]
 }
 
 // Type aliases

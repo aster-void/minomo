@@ -19,6 +19,7 @@ pub(all) struct Live {
   text : String
   /// Backspace で戻る位置。`@engine.Live` の `ends`
   ends : Array[Int32]
+  suggestions : Array[@engine.Candidate]
 }
 
 ///|
@@ -55,7 +56,7 @@ pub(all) enum Command {
   Cancel
   /// 未確定文字列の表示を置き換える。続く `Commit` などで、この文字列を確定する。
   Replace(String)
-  /// 変換中に、指定した番号の候補を選ぶ。範囲外の番号と、変換中以外では何もしない。
+  /// 指定した番号の候補を選ぶ。入力中なら、予測を候補にして変換中に進む。範囲外の番号では何もしない。
   Select(Int32)
   /// 確定して、押されたキーをアプリに渡す。
   Exit
@@ -73,11 +74,11 @@ pub(all) struct Step {
 }
 
 ///|
-/// UI が描画する内容。
+/// UI が描画する内容。`Composing` の `suggestions` は、表示している文字列に対する予測
 #derive(Eq, Debug)
 pub(all) enum View {
   Hidden
-  Composing(String)
+  Composing(String, suggestions~ : Array[@engine.Candidate])
   Converted(@engine.Candidates, index~ : Int32)
 }
 
@@ -110,8 +111,8 @@ fn fresh_live(
   match live {
     Some(l) if l.source == source => l
     _ => {
-      let { text, ends, } = engine.live(source.input())
-      { source, text, ends, }
+      let { text, ends, suggestions, } = engine.live(source.input())
+      { source, text, ends, suggestions, }
     }
   }
 }
@@ -181,6 +182,16 @@ fn with_raw(
 }
 
 ///|
+/// `raw` に対する予測。ライブ変換が追いついていなければ空
+fn Live::suggestions_for(self : Live, raw : String) -> Array[@engine.Candidate] {
+  if self.source.raw == raw {
+    self.suggestions
+  } else {
+    []
+  }
+}
+
+///|
 /// 変換する。失敗したら `state` のままにする。
 fn convert(state : State, engine : &@engine.Engine, source : Source) -> Step {
   try engine.convert(source.input()) catch {
@@ -222,6 +233,15 @@ pub fn handle(
     (Converted(source, candidates, ..), Select(index)) if index >= 0 &&
       index < candidates.length() =>
       Step::keep(Converted(source, candidates, index~), handled=true)
+    (Composing(raw~, live=Some(live)), Select(index)) if live.suggestions_for(
+        raw,
+      )
+      is [first, .. rest] &&
+      index >= 0 &&
+      index <= rest.length() => {
+      let candidates = with_raw({ first, rest: rest.to_owned(), }, raw)
+      Step::keep(Converted(live.source, candidates, index~), handled=true)
+    }
     (Composing(..) | Converted(_) | Replaced(_), Select(_)) =>
       Step::keep(state, handled=true)
     (Composing(raw~, ..), Convert) => convert(state, engine, { left, raw, })
@@ -270,13 +290,21 @@ pub fn idle(
 pub fn view(state : State) -> View {
   match state {
     Empty => Hidden
-    Composing(raw~, live=None) => Composing(raw)
-    Composing(raw~, live=Some(live)) =>
-      match raw.strip_prefix(live.source.raw) {
-        Some(pending) => Composing("\{live.text}\{pending}")
-        // Backspace の直後
-        None => Composing(live.text)
+    Composing(raw~, live~) => {
+      let text = match live {
+        None => raw
+        Some(live) =>
+          match raw.strip_prefix(live.source.raw) {
+            Some(pending) => "\{live.text}\{pending}"
+            // Backspace の直後
+            None => live.text
+          }
       }
+      Composing(
+        text,
+        suggestions=live.map_or([], live => live.suggestions_for(raw)),
+      )
+    }
     Converted(_, candidates, index~) => Converted(candidates, index~)
     Replaced(_, text) => Converted(@engine.Candidates::plain(text, []), index=0)
   }

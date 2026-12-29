@@ -1,5 +1,5 @@
 ///|
-/// 呼び出しを記録し、`<symbols>` を返すエンジン。`broken` の間は全メソッドが失敗する。
+/// 呼び出しを記録し、`<symbols>` を返すエンジン。`\` を含む打鍵には、予測を 2 つ返す。`broken` の間は全メソッドが失敗する。
 priv struct Fake {
   calls : Array[String]
   mut broken : Bool
@@ -24,7 +24,12 @@ impl @engine.Engine for Fake with fn live(self, input) {
   let length = input.symbols.length()
   // 2 文字ずつ区切る
   let ends = Array::makei((length + 1) / 2, i => Int32::min((i + 1) * 2, length))
-  { text: "<\{input.symbols}>", ends, }
+  let suggestions = if input.symbols.contains("\\") {
+    [@engine.Candidate::plain("s1"), @engine.Candidate::plain("s2")]
+  } else {
+    []
+  }
+  { text: "<\{input.symbols}>", ends, suggestions, }
 }
 
 ///|
@@ -80,12 +85,12 @@ fn Session::idle(self : Session) -> Unit raise @engine.EngineError {
 test "追いついていない打鍵は、変換済みの文字列の後ろに表示する" {
   let s = Session::new()
   s.type_("ka")
-  assert_eq(@core.view(s.state), Composing("ka"))
+  assert_eq(@core.view(s.state), Composing("ka", suggestions=[]))
   s.idle()
   s.type_("ki")
-  assert_eq(@core.view(s.state), Composing("<ka>ki"))
+  assert_eq(@core.view(s.state), Composing("<ka>ki", suggestions=[]))
   s.idle()
-  assert_eq(@core.view(s.state), Composing("<kaki>"))
+  assert_eq(@core.view(s.state), Composing("<kaki>", suggestions=[]))
   assert_eq(s.engine.calls, ["live L|ka", "live L|kaki"])
 }
 
@@ -175,6 +180,35 @@ test "Select は変換中の候補を選ぶ" {
   }
   ignore(s.press(Commit))
   assert_eq(s.committed.to_string(), "2ka")
+}
+
+///|
+test "予測は、選ぶまで確定に影響しない。選ぶと変換中になる" {
+  let s = Session::new()
+  s.type_("\\a")
+  s.idle()
+  let suggestions = ["s1", "s2"].map(@engine.Candidate::plain)
+  assert_eq(@core.view(s.state), Composing("<\\a>", suggestions~))
+  // ライブ変換が追いついていない
+  s.type_("b")
+  assert_eq(@core.view(s.state), Composing("<\\a>b", suggestions=[]))
+  ignore(s.press(Select(0)))
+  assert_eq(s.state.raw(), Some("\\ab"))
+  assert_false(s.state is Converted(_))
+  s.idle()
+  ignore(s.press(Select(2)))
+  assert_false(s.state is Converted(_))
+  ignore(s.press(Select(1)))
+  assert_eq(
+    @core.view(s.state),
+    Converted(@engine.Candidates::plain("s1", ["s2", "\\ab"]), index=1),
+  )
+  ignore(s.press(Commit))
+  assert_eq(s.engine.calls, ["live L|\\a", "live L|\\ab", "accepted L|\\ab|s2"])
+  s.type_("\\a")
+  s.idle()
+  ignore(s.press(Commit))
+  assert_eq(s.committed.to_string(), "s2<\\a>")
 }
 
 ///|

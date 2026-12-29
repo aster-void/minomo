@@ -7,7 +7,7 @@ async fn main {
       flags=[
         FlagArg(
           "type-chars",
-          about="IBus 経由で 1 文字ずつ打鍵し、行末で Enter を押す。行の中の空白は Space キー (変換)。<BS> <Esc> <Left> <Up> <Down> <S-Esc> <S-Space> <Henkan> <Muhenkan> <Zenkaku_Hankaku> <F6>〜<F10> <C-a> <C-h> <C-m> <C-[> <FocusOut> も使える。<Candidates> は、表示中の IBus の候補窓の内容か、fcitx5 の補助テキストを出力する",
+          about="IBus 経由で 1 文字ずつ打鍵し、行末で Enter を押す。行の中の空白は Space キー (変換)。<BS> <Esc> <Left> <Up> <Down> <Tab> <S-Esc> <S-Space> <Henkan> <Muhenkan> <Zenkaku_Hankaku> <F6>〜<F10> <C-a> <C-h> <C-m> <C-[> <FocusOut> も使える。<Candidates> は、表示中の候補の一覧を `[a|*b]` の形で出力する (`*` は選択中)。<Click> は、2 番目の候補をクリックする (fcitx5 だけ)",
         ),
         FlagArg(
           "fcitx5",

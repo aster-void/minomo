@@ -20,6 +20,7 @@ pub(all) enum Key {
   Escape
   Up
   Down
+  Tab
   F(Int32)
   Henkan
   Muhenkan

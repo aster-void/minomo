@@ -12,6 +12,7 @@ let special_keys : Array[(String, Int32, Int32)] = [
   ("<Left>", 0xFF51, 0),
   ("<Up>", 0xFF52, 0),
   ("<Down>", 0xFF54, 0),
+  ("<Tab>", 0xFF09, 0),
   ("<Henkan>", 0xFF23, 0),
   ("<Muhenkan>", 0xFF22, 0),
   ("<Zenkaku_Hankaku>", 0xFF2A, 0),
@@ -37,7 +38,7 @@ priv struct Client {
   // 打鍵中の行の結果
   mut committed : String
   mut preedit : String
-  /// 候補窓の内容。選択中の候補の前に `*` を付ける
+  /// 候補の一覧。選択中の候補の前に `*` を付ける
   mut candidates : String
   errors : Array[String]
 }
@@ -113,7 +114,7 @@ fn Client::create_context(self : Client) -> String raise {
   match self.framework {
     // IBUS_CAP_PREEDIT_TEXT | IBUS_CAP_AUXILIARY_TEXT | IBUS_CAP_LOOKUP_TABLE | IBUS_CAP_FOCUS | IBUS_CAP_SURROUNDING_TEXT
     IBus => self.notify(context, "SetCapabilities", "u", e => e.u32(0b101111))
-    // Preedit | FormattedPreedit | SurroundingText | ClientSideInputPanel (補助テキストを受け取る)
+    // Preedit | FormattedPreedit | SurroundingText | ClientSideInputPanel (候補の一覧とエラーを受け取る)
     Fcitx5 =>
       self.notify(context, "SetCapability", "t", e => {
         e.u32(0b1010010)
@@ -173,6 +174,14 @@ fn Client::type_line(
     }
     if rest.strip_prefix("<Candidates>") is Some(next) {
       self.committed = "\{self.committed}[\{self.candidates}]"
+      rest = next
+      continue
+    }
+    if rest.strip_prefix("<Click>") is Some(next) {
+      guard self.framework is Fcitx5 else {
+        fail("<Click> は fcitx5 だけで使える")
+      }
+      self.notify(context, "SelectCandidate", "i", e => e.i32(1))
       rest = next
       continue
     }
@@ -323,11 +332,13 @@ fn Client::receive(self : Client) -> (@dbus.Message, @dbus.HeaderFields) raise {
     Some("UpdateFormattedPreedit") => self.preedit = read_formatted(body)
     Some("UpdateClientSideUI") => {
       body.skip("a(si)i") // 未確定文字列、カーソル位置
-      let text = read_formatted(body)
-      if text.has_prefix("minomo: ") {
-        self.errors.push(text)
+      let message = read_formatted(body)
+      // fcitx5 も、入力メソッドの名前を補助テキストに表示する
+      if message.has_prefix("minomo: ") && !self.errors.contains(message) {
+        self.errors.push(message)
       }
-      self.candidates = text
+      body.skip("a(si)")
+      self.candidates = read_client_side_candidates(body)
     }
     Some("HidePreeditText") => self.preedit = ""
     Some("UpdateAuxiliaryText") => {
@@ -357,7 +368,30 @@ fn read_formatted(d : @dbus.Decoder) -> String raise {
 }
 
 ///|
-/// IBusLookupTable の候補を `|` でつなぐ。
+/// 候補を `|` でつなぎ、選択中の候補に `*` を付ける。
+fn join_candidates(texts : Array[String], selected : Int32?) -> String {
+  texts
+  .mapi((i, text) => if selected == Some(i) { "*\{text}" } else { text })
+  .join("|")
+}
+
+///|
+/// UpdateClientSideUI の候補 (`a(ss)`) と、選択中の候補の番号 (無ければ -1)
+fn read_client_side_candidates(d : @dbus.Decoder) -> String raise {
+  let length = d.u32()
+  d.align(8)
+  let end = d.pos + length
+  let texts = []
+  while d.pos < end {
+    d.align(8)
+    ignore(d.string()) // 番号の表示
+    texts.push(d.string())
+  }
+  join_candidates(texts, Some(d.u32()))
+}
+
+///|
+/// IBusLookupTable の候補
 fn read_candidates(d : @dbus.Decoder) -> String raise {
   let signature = d.signature()
   guard signature == "(sa{sv}uubbiavav)" else {
@@ -366,16 +400,16 @@ fn read_candidates(d : @dbus.Decoder) -> String raise {
   d.align(8)
   d.skip("sa{sv}u")
   let index = d.u32()
-  d.skip("bbi")
+  let is_selected = d.bool()
+  d.skip("bi")
   let length = d.u32()
   let end = d.pos + length
   let texts = []
   while d.pos < end {
-    let mark = if texts.length() == index { "*" } else { "" }
-    texts.push("\{mark}\{@minomo_dbus.read_text(d)}")
+    texts.push(@minomo_dbus.read_text(d))
   }
   d.skip("av") // 番号
-  texts.join("|")
+  join_candidates(texts, if is_selected { Some(index) } else { None })
 }
 
 ///|

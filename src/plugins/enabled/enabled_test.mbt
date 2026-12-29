@@ -35,7 +35,11 @@ impl @engine.Engine for Echo with fn reading(_, input) {
 ///|
 impl @engine.Engine for Echo with fn live(_, input) {
   let length = input.symbols.length()
-  { text: input.symbols, ends: Array::makei(length, i => i + 1), }
+  {
+    text: input.symbols,
+    ends: Array::makei(length, i => i + 1),
+    suggestions: [],
+  }
 }
 
 ///|
@@ -58,6 +62,7 @@ test "エンジンの入力と変換結果を、有効なプラグインで加�
   assert_eq(engine.live(input), {
     text: " 重さ≠10 kg、",
     ends: [1, 2, 4, 5, 6, 7, 8, 9],
+    suggestions: [],
   })
   assert_eq(
     engine.convert(input),

@@ -1,5 +1,5 @@
 ///|
-/// 公開先。メソッドとシグナルの形は共通で、名前と、表示できるものだけが違う。
+/// 公開先。メソッドとシグナルの形は共通で、名前と宛先だけが違う。
 pub(all) enum Bus {
   /// セッションバス。fcitx5 のアドオンが接続する
   Session
@@ -24,18 +24,6 @@ fn Bus::interface_prefix(self : Bus) -> String {
 }
 
 ///|
-/// 入力欄ごとの、クライアントに表示しているもの
-priv struct Context {
-  /// CreateEngine の呼び出し元
-  client : String
-  mut message : String?
-  /// 選択中の候補の説明
-  mut description : String?
-  /// 表示中の補助テキスト。表示していなければ空文字列
-  mut auxiliary : String
-}
-
-///|
 /// `Event` にして渡した呼び出しへの、まだ送っていない応答
 priv struct Call {
   sender : String
@@ -49,7 +37,8 @@ priv struct Call {
 struct DBus {
   conn : @moondbus.Connection
   bus : Bus
-  contexts : Map[String, Context]
+  /// 入力欄のパスごとの、CreateEngine の呼び出し元
+  clients : Map[String, String]
   mut created : Int32
   mut serial : Int32
   mut call : Call?
@@ -65,14 +54,7 @@ pub fn DBus::connect(
     "D-Bus に接続できない",
   )
   ignore(check(@moondbus.hello(conn), "Hello に失敗した"))
-  let self = {
-    conn,
-    bus,
-    contexts: Map([]),
-    created: 0,
-    serial: 2,
-    call: None,
-  }
+  let self = { conn, bus, clients: Map([]), created: 0, serial: 2, call: None, }
   // D-Bus が Minomo を起動したときは、応答の前に CreateEngine が届くことがある。応答は receive で確認する
   let e = @moondbus.Encoder::new()
   e.string(bus.name())
@@ -277,15 +259,10 @@ fn DBus::dispatch(
   if (iface, name) is (".Factory", "CreateEngine") {
     self.created += 1
     let path = "/\{self.bus.interface_prefix().replace_all(old=".", new="/")}/Engine/\{self.created}"
-    self.contexts[path] = {
-      client: sender,
-      message: None,
-      description: None,
-      auxiliary: "",
-    }
+    self.clients[path] = sender
     return Notify(Value("o", e => e.string(path)), Opened(path))
   }
-  guard self.contexts.contains(path) else { return unknown }
+  guard self.clients.contains(path) else { return unknown }
   match (iface, name) {
     (".Engine", "ProcessKeyEvent") => {
       let keysym = args.u32()
@@ -313,7 +290,7 @@ fn DBus::dispatch(
     // 番号は、表示中のページの中で数える。候補は 1 ページにすべて表示している
     (".Engine", "CandidateClicked") => Event(Select(args.u32()))
     (".Service", "Destroy") => {
-      self.contexts.remove(path)
+      self.clients.remove(path)
       Notify(Empty, Closed(path))
     }
     ("org.freedesktop.DBus.Properties", "Get") => {
@@ -342,34 +319,17 @@ fn DBus::dispatch(
 /// 確定と表示のシグナルを、応答より先に送る。クライアントは、応答を受け取るとキーをアプリに渡す。
 pub impl @connection.Connection for DBus with fn send(self, path, effects) {
   let mut handled = true
-  if self.contexts.get(path) is Some(context) {
+  if self.clients.get(path) is Some(client) {
     for effect in effects {
       match effect {
         Commit(text) =>
-          self.emit(context, path, "CommitText", "v", e => write_text(e, text))
-        Preedit(preedit) => self.show_preedit(context, path, preedit)
-        Candidates(selected) =>
-          match self.bus {
-            // 候補の一覧に、説明も表示する
-            IBus => self.show_candidates(context, path, selected)
-            Session =>
-              context.description = selected.bind(s => {
-                s.candidates.at(s.index).description
-              })
-          }
-        Message(message) => context.message = message
+          self.emit(client, path, "CommitText", "v", e => write_text(e, text))
+        Preedit(preedit) => self.show_preedit(client, path, preedit)
+        Candidates(selected) => self.show_candidates(client, path, selected)
+        Message(message) => self.show_message(client, path, message)
         PassKey => handled = false
       }
     }
-    self.show_auxiliary(
-      context,
-      path,
-      match (context.message, context.description) {
-        (Some(message), _) => "minomo: \{message}"
-        (None, Some(description)) => description
-        (None, None) => ""
-      },
-    )
   }
   if self.call is Some({ sender, serial, is_key, }) {
     self.call = None
@@ -388,7 +348,7 @@ pub impl @connection.Connection for DBus with fn send(self, path, effects) {
 ///|
 fn DBus::show_preedit(
   self : DBus,
-  context : Context,
+  client : String,
   path : String,
   preedit : @session.Preedit?,
 ) -> Unit raise @connection.ConnectionError {
@@ -397,7 +357,7 @@ fn DBus::show_preedit(
     Some({ text, converted: false, }) => (text, 1) // IBUS_ATTR_UNDERLINE_SINGLE
     Some({ text, converted: true, }) => (text, 2) // IBUS_ATTR_UNDERLINE_DOUBLE
   }
-  self.emit(context, path, "UpdatePreeditText", "vubu", e => {
+  self.emit(client, path, "UpdatePreeditText", "vubu", e => {
     write_text(e, text, underline~)
     e.u32(text.char_length())
     e.bool(preedit is Some(_))
@@ -408,42 +368,37 @@ fn DBus::show_preedit(
 ///|
 fn DBus::show_candidates(
   self : DBus,
-  context : Context,
+  client : String,
   path : String,
   selected : @session.Selected?,
 ) -> Unit raise @connection.ConnectionError {
   let { candidates, index, } = selected.unwrap_or({
     candidates: @engine.Candidates::plain("", []),
-    index: 0,
+    index: None,
   })
-  self.emit(context, path, "UpdateLookupTable", "vb", e => {
+  self.emit(client, path, "UpdateLookupTable", "vb", e => {
     write_candidates(e, candidates, index)
     e.bool(selected is Some(_))
   })
 }
 
 ///|
-/// 補助テキストの表示を `text` にする。空文字列なら消す。
-fn DBus::show_auxiliary(
+fn DBus::show_message(
   self : DBus,
-  context : Context,
+  client : String,
   path : String,
-  text : String,
+  message : String?,
 ) -> Unit raise @connection.ConnectionError {
-  if context.auxiliary == text {
-    return
-  }
-  context.auxiliary = text
-  self.emit(context, path, "UpdateAuxiliaryText", "vb", e => {
-    write_text(e, text)
-    e.bool(text != "")
+  self.emit(client, path, "UpdateAuxiliaryText", "vb", e => {
+    write_text(e, message.map_or("", message => "minomo: \{message}"))
+    e.bool(message is Some(_))
   })
 }
 
 ///|
 fn DBus::emit(
   self : DBus,
-  context : Context,
+  client : String,
   path : String,
   name : String,
   signature : String,
@@ -453,7 +408,7 @@ fn DBus::emit(
   write(e)
   let destination = match self.bus {
     // ほかのプロセスに入力内容を配信しない
-    Session => Some(context.client)
+    Session => Some(client)
     // ibus-daemon は、宛先のあるシグナルを処理しない
     IBus => None
   }

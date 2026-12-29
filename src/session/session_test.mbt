@@ -1,5 +1,5 @@
 ///|
-/// `<打鍵>` に変換し、候補が 2 つあるエンジン。打鍵に `!` があれば失敗する。
+/// `<打鍵>` に変換し、候補が 2 つあるエンジン。`\` には予測を 1 つ返す。打鍵に `!` があれば失敗する。
 priv struct Fake {}
 
 ///|
@@ -21,6 +21,11 @@ impl @engine.Engine for Fake with fn live(_, input) {
   {
     text: "<\{input.left}|\{input.symbols}>",
     ends: Array::makei(length, i => i + 1),
+    suggestions: if input.symbols == "\\" {
+      [@engine.Candidate::plain("予測")]
+    } else {
+      []
+    },
   }
 }
 
@@ -56,11 +61,11 @@ test "確定と表示を指示する" {
   assert_eq(s.idle(), [])
   let candidates = @engine.Candidates::plain("1a", ["2a", "a"])
   assert_eq(press(s, Space), [
-    Candidates(Some({ candidates, index: 0, })),
+    Candidates(Some({ candidates, index: Some(0), })),
     Preedit(Some({ text: "1a", converted: true, })),
   ])
   assert_eq(s.handle(Select(1)), [
-    Candidates(Some({ candidates, index: 1, })),
+    Candidates(Some({ candidates, index: Some(1), })),
     Preedit(Some({ text: "2a", converted: true, })),
   ])
   assert_eq(press(s, Unknown), [
@@ -70,6 +75,27 @@ test "確定と表示を指示する" {
     PassKey,
   ])
   assert_eq(press(s, Enter), [PassKey])
+}
+
+///|
+test "予測は、選択中の番号なしで表示する" {
+  let s = session()
+  ignore(press(s, Char('\\')))
+  assert_eq(s.idle(), [
+    Candidates(
+      Some({ candidates: @engine.Candidates::plain("予測", []), index: None, }),
+    ),
+    Preedit(Some({ text: "<|\\>", converted: false, })),
+  ])
+  assert_eq(s.handle(Select(0)), [
+    Candidates(
+      Some({
+        candidates: @engine.Candidates::plain("予測", ["\\"]),
+        index: Some(0),
+      }),
+    ),
+    Preedit(Some({ text: "予測", converted: true, })),
+  ])
 }
 
 ///|

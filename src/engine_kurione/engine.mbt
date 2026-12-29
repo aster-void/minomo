@@ -109,8 +109,8 @@ pub impl @engine.Engine for Kurione with fn reading(self, input) {
 ///|
 pub impl @engine.Engine for Kurione with fn live(self, input) {
   match self.rank(input, unfinished=true) {
-    [path, ..] => { text: path.text, ends: path.ends(), }
-    [] => { text: "", ends: [], }
+    [path, ..] => { text: path.text, ends: path.ends(), suggestions: [], }
+    [] => { text: "", ends: [], suggestions: [], }
   }
 }
 

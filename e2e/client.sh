@@ -46,20 +46,19 @@ cases=(
   'korehats' 'これはts'                                   # ライブ変換では、末尾を打っている途中とみなす
   'korehats ' 'これは TS'
   'puzzledesu' 'puzzle です'                              # 英単語の中の zl を → にしない
-)
-# 候補窓は IBus だけが表示する
-ibus_cases=(
+  # 候補の一覧
   '- <Candidates>' '[*-|‐ (ハイフン)|– (en dash、二分ダッシュ)|— (em dash、全角ダッシュ)|― (horizontal bar、水平線)|− (マイナス記号)|ー (長音記号)|〜 (波ダッシュ)|⁻ (上付きマイナス)|₋ (下付き文字 subscript minus)]-'
   'a  <Candidates>' '[あ|*亜|ア|在|有|a]亜'
   'a <Down><Candidates>' '[あ|*亜|ア|在|有|a]亜'
   'a <BS><Candidates>' '[]あ'
   'a <FocusOut><Candidates>' 'あ[]'
+  # 予測
+  'a<Tab>' 'あ<Tab>'
 )
 
-# 選択中の候補の説明は、fcitx5 の補助テキストに表示する
+# IBus の候補窓のクリックは、ibus-daemon のパネルからしか送れない
 fcitx5_cases=(
-  'em-dash <Up><Candidates>' '[em dash、全角ダッシュ]—'
-  'em-dash <Up><Down><Candidates>' '[]em-dash'
+  'a <Click><Candidates>' '[あ|*亜|ア|在|有|a]亜'
 )
 
 # check <名前> <ケースの配列の名前> [dev.sh の引数]
@@ -82,9 +81,8 @@ check() {
   fi
 }
 
-ibus_cases=("${cases[@]}" "${ibus_cases[@]}")
 fcitx5_cases=("${cases[@]}" "${fcitx5_cases[@]}")
-check ibus ibus_cases &
+check ibus cases &
 ibus=$!
 status=0
 check fcitx5 fcitx5_cases --fcitx5 || status=1

@@ -19,6 +19,7 @@ pub fn plugins(
       ("C-h", @key_bindings.delete_before_cursor),
       ("C-m", @key_bindings.commit),
       ("Down", @key_bindings.next_candidate),
+      ("Tab", @key_bindings.next_candidate),
       ("Up", @key_bindings.previous_candidate),
       ("F6", @transliterate.hiragana),
       ("F7", @transliterate.katakana),

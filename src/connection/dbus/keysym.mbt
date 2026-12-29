@@ -43,6 +43,7 @@ fn read_press(keysym : Int32, state : Int32) -> @key.Press? {
     // 通常のキーとテンキー
     0xff52 | 0xff97 => Up
     0xff54 | 0xff99 => Down
+    0xff09 => Tab
     0xffbe..<=0xffc9 => F(keysym - 0xffbe + 1)
     0xff23 => Henkan
     0xff22 => Muhenkan

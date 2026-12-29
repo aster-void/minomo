@@ -31,7 +31,7 @@ pub impl @plugins.Plugin for Memes with fn on_convert(self, request, next~) {
     let known = [response.candidates.first, ..response.candidates.rest]
     [..others, ..known.filter(c => found.iter().all(f => f.text != c.text))]
   } else {
-    []
+    response.candidates.rest
   }
   { ..response, candidates: { first, rest, }, }
 }

@@ -57,6 +57,8 @@ pub(all) struct Live {
   text : String
   /// `symbols` を、かな 1 つ (`kyo`・`nn`)・英字 1 文字・記号 1 つの単位に区切る位置 (文字数)。昇順で、最後は `symbols` の長さ。
   ends : Array[Int32]
+  /// 打鍵の続きの予測。良い順に並ぶ
+  suggestions : Array[Candidate]
 }
 
 ///|

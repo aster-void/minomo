@@ -129,7 +129,7 @@ pub impl @engine.Engine for PlainZenz with fn live(self, input) {
   for unit in @romaji.read(input.symbols.to_array()) {
     ends.push(ends.last().unwrap_or(0) + unit.length)
   }
-  { text: "\{text}\{pending}", ends, }
+  { text: "\{text}\{pending}", ends, suggestions: [], }
 }
 
 ///|

@@ -33,16 +33,17 @@ pub(all) struct KeyEvent {
   command : @core.Command
   /// 未確定文字列の打鍵。未確定文字列が無ければ None
   raw : String?
-  /// 選べる候補が 2 つ以上なければ None
+  /// 選べる候補も予測も無ければ None
   selection : Selection?
   /// 打鍵を、日本語はかな、英単語は英字のままにして読む。エンジンを呼ぶので、使うときだけ呼び出す。
   reading : (String) -> String raise @engine.EngineError
 }
 
 ///|
-/// 変換中の候補の選択
+/// 候補か、入力中の予測の選択
 pub(all) struct Selection {
-  index : Int32
+  /// 予測を選ぶ前は None
+  index : Int32?
   /// 候補の数
   count : Int32
 }

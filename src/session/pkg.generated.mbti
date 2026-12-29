@@ -40,7 +40,7 @@ pub(all) struct Preedit {
 #derive(Eq, @debug.Debug)
 pub(all) struct Selected {
   candidates : @engine.Candidates
-  index : Int32
+  index : Int32?
 }
 
 type Session

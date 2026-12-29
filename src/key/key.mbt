@@ -10,12 +10,13 @@ pub(all) enum Key {
   Escape
   Up
   Down
+  Tab
   /// ファンクションキー。1 から始まる
   F(Int32)
   Henkan
   Muhenkan
   ZenkakuHankaku
-  /// Minomo が区別しないキー (Tab・Home など)
+  /// Minomo が区別しないキー (Home・End など)
   Unknown
 }
 
@@ -55,6 +56,7 @@ pub fn Press::name(self : Press) -> String {
     Escape => "Esc"
     Up => "Up"
     Down => "Down"
+    Tab => "Tab"
     F(n) => "F\{n}"
     Henkan => "Henkan"
     Muhenkan => "Muhenkan"

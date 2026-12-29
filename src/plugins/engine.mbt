@@ -80,8 +80,13 @@ fn Plugged::run(
     let plain = text => @engine.Candidates::plain(text, [])
     match purpose {
       Live => {
-        let { text, ends, } = self.engine.live(input)
-        { symbols, candidates: plain(text), ends: typed_ends(symbols, ends), }
+        let { text, ends, suggestions, } = self.engine.live(input)
+        let first = @engine.Candidate::plain(text)
+        {
+          symbols,
+          candidates: { first, rest: suggestions, },
+          ends: typed_ends(symbols, ends),
+        }
       }
       Candidates =>
         { symbols, candidates: self.engine.convert(input), ends: [], }
@@ -100,7 +105,7 @@ impl @engine.Engine for Plugged with fn reading(self, input) {
 ///|
 impl @engine.Engine for Plugged with fn live(self, input) {
   let { candidates, ends, .. } = self.run(input, Live)
-  { text: candidates.first.text, ends, }
+  { text: candidates.first.text, ends, suggestions: candidates.rest, }
 }
 
 ///|

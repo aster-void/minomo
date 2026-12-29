@@ -10,7 +10,11 @@ impl @engine.Engine for Fake with fn reading(_, input) {
 ///|
 impl @engine.Engine for Fake with fn live(_, input) {
   let length = input.symbols.length()
-  { text: input.symbols, ends: Array::makei(length, i => i + 1), }
+  {
+    text: input.symbols,
+    ends: Array::makei(length, i => i + 1),
+    suggestions: [],
+  }
 }
 
 ///|
