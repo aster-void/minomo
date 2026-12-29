@@ -15,7 +15,7 @@ impl @engine.Engine for Fake with fn live(_, input) {
 
 ///|
 impl @engine.Engine for Fake with fn convert(_, input) {
-  { first: "1\{input.symbols}", rest: ["2\{input.symbols}"], }
+  @engine.Candidates::plain("1\{input.symbols}", ["2\{input.symbols}"])
 }
 
 ///|

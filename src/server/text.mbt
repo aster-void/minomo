@@ -31,7 +31,7 @@ pub fn write_text(e : @dbus.Encoder, text : String, underline? : Int32) -> Unit 
 }
 
 ///|
-/// IBusLookupTable のシリアライズ形式。全部の候補を 1 ページに表示する。
+/// IBusLookupTable のシリアライズ形式。全部の候補を 1 ページに、説明を付けて表示する。
 fn write_candidates(
   e : @dbus.Encoder,
   candidates : @engine.Candidates,
@@ -48,7 +48,14 @@ fn write_candidates(
       e.i32(1) // IBUS_ORIENTATION_VERTICAL
       e.array_with(1, e => {
         for i in 0..<candidates.length() {
-          write_text(e, candidates.at(i))
+          let { text, description, } = candidates.at(i)
+          write_text(
+            e,
+            match description {
+              Some(description) => "\{text} (\{description})"
+              None => text
+            },
+          )
         }
       })
       // 空にすると番号が表示されるが、数字キーでは候補を選べない

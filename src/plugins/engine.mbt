@@ -82,13 +82,26 @@ impl @engine.Engine for Plugged with fn live(self, input) {
 ///|
 impl @engine.Engine for Plugged with fn convert(self, input) {
   if self.is_literal(input) {
-    return { first: input.symbols, rest: [], }
+    return @engine.Candidates::plain(input.symbols, [])
   }
-  let { first, rest, } = self.engine.convert(self.preprocess(input))
-  {
-    first: self.postprocess(input.left, first),
-    rest: rest.map(text => self.postprocess(input.left, text)),
+  let symbols = preprocess(self.plugins, input.symbols)
+  let { first, rest, } = self.engine.convert({ ..input, symbols, })
+  let candidates = [first, ..rest].map(candidate => {
+    ..candidate,
+    text: self.postprocess(input.left, candidate.text),
+  })
+  for plugin in self.plugins {
+    for added in plugin.candidates(raw=input.symbols, symbols~) {
+      match candidates.search_by(known => known.text == added.text) {
+        None => candidates.push(added)
+        Some(i) =>
+          if candidates[i].description is None {
+            candidates[i] = added
+          }
+      }
+    }
   }
+  { first: candidates[0], rest: candidates[1:].to_owned(), }
 }
 
 ///|

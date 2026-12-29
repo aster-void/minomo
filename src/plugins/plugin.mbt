@@ -15,6 +15,11 @@ pub(open) trait Plugin {
   ) -> @core.Step raise @engine.EngineError = _
   /// 変換結果を、表示・確定する文字列に加工する。配列の先頭のプラグインから適用する。打鍵のままの候補には適用しない。
   fn postprocess(Self, left~ : String, text : String) -> String = _
+  /// エンジンの候補の後ろに加える候補。`raw` は打鍵のまま、`symbols` は `preprocess` で加工した記号列。
+  /// エンジンの候補と同じ文字列なら、加える代わりに、その候補の説明にする。`postprocess` は適用しない。
+  fn candidates(Self, raw~ : String, symbols~ : String) -> Array[
+    @engine.Candidate,
+  ] = _
 }
 
 ///|
@@ -37,6 +42,13 @@ impl Plugin with fn on_key(_, event, next~) {
 impl Plugin with fn postprocess(_, left~, text) {
   ignore(left)
   text
+}
+
+///|
+impl Plugin with fn candidates(_, raw~, symbols~) {
+  ignore(raw)
+  ignore(symbols)
+  []
 }
 
 ///|

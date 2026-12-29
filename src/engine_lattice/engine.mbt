@@ -104,15 +104,15 @@ pub impl @engine.Engine for Lattice with fn convert(self, input) {
   let kana = @romaji.to_kana(input.symbols.to_array())
   match self.rank(input, unfinished=false).map(path => path.text) {
     [first, .. rest] =>
-      {
+      @engine.Candidates::plain(
         first,
-        rest: if first == kana || rest.contains(kana) {
+        if first == kana || rest.contains(kana) {
           rest.to_owned()
         } else {
           [..rest, kana]
         },
-      }
-    [] => { first: kana, rest: [], }
+      )
+    [] => @engine.Candidates::plain(kana, [])
   }
 }
 

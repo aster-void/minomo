@@ -113,11 +113,11 @@ fn Client::create_context(self : Client) -> String raise {
   match self.framework {
     // IBUS_CAP_PREEDIT_TEXT | IBUS_CAP_AUXILIARY_TEXT | IBUS_CAP_LOOKUP_TABLE | IBUS_CAP_FOCUS | IBUS_CAP_SURROUNDING_TEXT
     IBus => self.notify(context, "SetCapabilities", "u", e => e.u32(0b101111))
-    // Preedit | FormattedPreedit | SurroundingText
+    // Preedit | FormattedPreedit | SurroundingText | ClientSideInputPanel (補助テキストを受け取る)
     Fcitx5 =>
       self.notify(context, "SetCapability", "t", e => {
         e.u32(0b1010010)
-        e.u32(0)
+        e.u32(1 << 7)
       })
   }
   self.notify(context, "FocusIn", "", _ => ())
@@ -315,16 +315,14 @@ fn Client::receive(self : Client) -> (@dbus.Message, @dbus.HeaderFields) raise {
     }
     // fcitx5
     Some("CommitString") => self.committed = "\{self.committed}\{body.string()}"
-    Some("UpdateFormattedPreedit") => {
-      let length = body.u32()
-      body.align(8)
-      let end = body.pos + length
-      self.preedit = ""
-      while body.pos < end {
-        body.align(8)
-        self.preedit = "\{self.preedit}\{body.string()}"
-        ignore(body.u32()) // 書式
+    Some("UpdateFormattedPreedit") => self.preedit = read_formatted(body)
+    Some("UpdateClientSideUI") => {
+      body.skip("a(si)i") // 未確定文字列、カーソル位置
+      let text = read_formatted(body)
+      if text.has_prefix("mushin: ") {
+        self.errors.push(text)
       }
+      self.candidates = text
     }
     Some("HidePreeditText") => self.preedit = ""
     Some("UpdateAuxiliaryText") => {
@@ -336,6 +334,21 @@ fn Client::receive(self : Client) -> (@dbus.Message, @dbus.HeaderFields) raise {
     _ => ()
   }
   (message, fields)
+}
+
+///|
+/// fcitx5 の書式付き文字列 (`a(si)`) の本文
+fn read_formatted(d : @dbus.Decoder) -> String raise {
+  let length = d.u32()
+  d.align(8)
+  let end = d.pos + length
+  let mut text = ""
+  while d.pos < end {
+    d.align(8)
+    text = "\{text}\{d.string()}"
+    ignore(d.u32()) // 書式
+  }
+  text
 }
 
 ///|

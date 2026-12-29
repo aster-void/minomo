@@ -147,7 +147,9 @@ fn Input::to_line(self : Input, typed : String, committed : String) -> String {
     "committed": Json::string(committed),
   }
   if self.shown is Candidates({ first, rest, }, index) {
-    line["candidates"] = Json::array([first, ..rest].map(Json::string))
+    line["candidates"] = Json::array(
+      [first, ..rest].map(c => Json::string(c.text)),
+    )
     line["selected"] = Json::number(index.to_double())
   }
   "\{Json::object(line).stringify()}\n"

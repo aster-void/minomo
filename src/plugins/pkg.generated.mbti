@@ -42,4 +42,5 @@ pub(open) trait Plugin {
   fn is_literal(Self, String) -> Bool = _
   fn on_key(Self, KeyEvent, next~ : (KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError = _
   fn postprocess(Self, left~ : String, String) -> String = _
+  fn candidates(Self, raw~ : String, symbols~ : String) -> Array[@engine.Candidate] = _
 }

@@ -39,7 +39,8 @@ priv struct Context {
   mut left : String
   /// パスワード欄。全キーをアプリに渡し、エンジンを呼ばない。
   mut secret : Bool
-  mut error_shown : Bool
+  /// 表示中の補助テキスト。表示していなければ空文字列
+  mut auxiliary : String
 }
 
 ///|
@@ -227,7 +228,7 @@ fn Server::dispatch(
       state: Empty,
       left: "",
       secret: false,
-      error_shown: false,
+      auxiliary: "",
     }
     return Value("o", e => e.string(path))
   }
@@ -247,6 +248,7 @@ fn Server::dispatch(
     // 未確定の文字列は、クライアントが確定する (PREEDIT_COMMIT)
     (".Engine", "FocusOut") | (".Engine", "Reset") | (".Engine", "Disable") => {
       self.update_candidates(context, Empty)
+      self.update_auxiliary(context, "")
       context.state = Empty
       context.left = ""
       Empty
@@ -365,7 +367,7 @@ fn Server::update(
     let (text, underline) = match after {
       Hidden => ("", 0)
       Composing(text) => (text, 1) // IBUS_ATTR_UNDERLINE_SINGLE
-      Converted(candidates, index~) => (candidates.at(index), 2) // IBUS_ATTR_UNDERLINE_DOUBLE
+      Converted(candidates, index~) => (candidates.at(index).text, 2) // IBUS_ATTR_UNDERLINE_DOUBLE
     }
     self.emit(context, "UpdatePreeditText", "vubu", e => {
       write_text(e, text, underline~)
@@ -374,18 +376,33 @@ fn Server::update(
       e.u32(1) // PREEDIT_COMMIT
     })
   }
-  if error is Some(EngineError(reason)) {
-    self.emit(context, "UpdateAuxiliaryText", "vb", e => {
-      write_text(e, "mushin: \{reason}")
-      e.bool(true)
-    })
-  } else if context.error_shown {
-    self.emit(context, "UpdateAuxiliaryText", "vb", e => {
-      write_text(e, "")
-      e.bool(false)
-    })
+  self.update_auxiliary(
+    context,
+    match (error, self.bus, after) {
+      (Some(EngineError(reason)), _, _) => "mushin: \{reason}"
+      // IBus では、候補窓に表示する
+      (None, Session, Converted(candidates, index~)) =>
+        candidates.at(index).description.unwrap_or("")
+      _ => ""
+    },
+  )
+}
+
+///|
+/// 補助テキストの表示を `text` にする。空文字列なら消す。
+fn Server::update_auxiliary(
+  self : Server,
+  context : Context,
+  text : String,
+) -> Unit raise ServerError {
+  if context.auxiliary == text {
+    return
   }
-  context.error_shown = error is Some(_)
+  context.auxiliary = text
+  self.emit(context, "UpdateAuxiliaryText", "vb", e => {
+    write_text(e, text)
+    e.bool(text != "")
+  })
 }
 
 ///|
@@ -407,7 +424,9 @@ fn Server::update_candidates(
 ) -> Unit raise ServerError {
   let after = candidates(state)
   guard self.bus is IBus && candidates(context.state) != after else { return }
-  let (candidates, index) = after.unwrap_or(({ first: "", rest: [], }, 0))
+  let (candidates, index) = after.unwrap_or(
+    (@engine.Candidates::plain("", []), 0),
+  )
   self.emit(context, "UpdateLookupTable", "vb", e => {
     write_candidates(e, candidates, index)
     e.bool(after is Some(_))

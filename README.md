@@ -100,7 +100,7 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/mushin ─┬─ server ─�
 
 - `engine`: 変換エンジンの trait。エンジンは、プラグインが加工した打鍵を受け取り、ローマ字の解釈や日英分割も担当します。
 - `core`: 入力の状態マシン。UI とエンジンの実装を知りません。
-- `plugins`: プラグインの trait。打鍵の加工 (`preprocess`)・変換しない打鍵の判定 (`is_literal`)・キー処理 (`on_key`)・変換結果の加工 (`postprocess`) のうち、必要なものを実装します。
+- `plugins`: プラグインの trait。打鍵の加工 (`preprocess`)・変換しない打鍵の判定 (`is_literal`)・キー処理 (`on_key`)・変換結果の加工 (`postprocess`)・候補の追加 (`candidates`) のうち、必要なものを実装します。
   - `plugins/enabled`: 有効にするプラグインと、キーの割り当て。使わないプラグインは、ここから外してビルドします。
   - `plugins/english_sentence`: 空白を含む打鍵を英語の文とみなし、変換せずに確定します。
   - `plugins/ime_switch`: 直接入力と切り替えます。切り替える動作は、`plugins/key_bindings` でキーに割り当てます。

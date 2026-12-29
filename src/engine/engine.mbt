@@ -8,11 +8,31 @@ pub(all) struct Input {
 }
 
 ///|
+/// 変換の候補。`description` は、見た目で区別できない記号の名前などで、確定する文字列には含めない。
+#derive(Eq, Debug)
+pub(all) struct Candidate {
+  text : String
+  description : String?
+}
+
+///|
+/// 説明の無い候補
+pub fn Candidate::plain(text : String) -> Candidate {
+  { text, description: None, }
+}
+
+///|
 /// `convert` の結果。空にならないことを型で保証する。
 #derive(Eq, Debug)
 pub(all) struct Candidates {
-  first : String
-  rest : Array[String]
+  first : Candidate
+  rest : Array[Candidate]
+}
+
+///|
+/// 説明の無い候補だけの `Candidates`
+pub fn Candidates::plain(first : String, rest : Array[String]) -> Candidates {
+  { first: Candidate::plain(first), rest: rest.map(Candidate::plain), }
 }
 
 ///|
@@ -22,7 +42,7 @@ pub fn Candidates::length(self : Candidates) -> Int32 {
 
 ///|
 /// `index` は `[0, length)`。範囲外は呼び出し側のバグなので abort する。
-pub fn Candidates::at(self : Candidates, index : Int32) -> String {
+pub fn Candidates::at(self : Candidates, index : Int32) -> Candidate {
   if index == 0 {
     self.first
   } else {
@@ -51,7 +71,7 @@ pub(open) trait Engine {
   fn reading(Self, Input) -> String raise EngineError
   /// 打鍵のたびに呼ばれるライブ変換。
   fn live(Self, Input) -> Live raise EngineError
-  /// 変換キーで呼ばれる。打鍵のままの候補は `core` が加える。
+  /// 変換キーで呼ばれる。打鍵のままの候補は `core` が、記号の名前などによる候補はプラグインが加える。
   fn convert(Self, Input) -> Candidates raise EngineError
   /// `output` が確定された後に呼ばれる。`output` は、変換結果をプラグインで加工した文字列、打鍵のまま、`Replace` の文字列のどれか。
   fn accepted(Self, Input, output : String) -> Unit raise EngineError

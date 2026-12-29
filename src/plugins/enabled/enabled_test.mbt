@@ -17,7 +17,7 @@ impl @engine.Engine for Echo with fn live(_, input) {
 
 ///|
 impl @engine.Engine for Echo with fn convert(_, input) {
-  { first: input.symbols, rest: ["\{input.symbols}2"], }
+  @engine.Candidates::plain(input.symbols, ["\{input.symbols}2"])
 }
 
 ///|
@@ -36,10 +36,28 @@ test "エンジンの入力と変換結果を、有効なプラグインで加�
     text: " 重さ≠10 kg、",
     ends: [1, 2, 4, 5, 6, 7, 8, 9],
   })
-  assert_eq(engine.convert(input), {
-    first: " 重さ≠10 kg、",
-    rest: [" 重さ≠10 kg、2"],
-  })
+  assert_eq(
+    engine.convert(input),
+    @engine.Candidates::plain(" 重さ≠10 kg、", [" 重さ≠10 kg、2"]),
+  )
   engine.accepted(input, "確定")
   assert_eq(echo.accepted, [("重さ≠10kg、", "確定")])
+}
+
+///|
+struct Named {}
+
+///|
+impl @plugins.Plugin for Named with fn candidates(_, raw~, symbols~) {
+  ignore(raw)
+  [{ text: symbols, description: Some("説明"), }]
+}
+
+///|
+test "エンジンの候補と同じ文字列には、説明だけを加える" {
+  let engine = @plugins.plug(Echo::{ accepted: [], }, [Named::{ }])
+  assert_eq(engine.convert({ left: "", symbols: "÷", }), {
+    first: { text: "÷", description: Some("説明"), },
+    rest: [@engine.Candidate::plain("÷2")],
+  })
 }

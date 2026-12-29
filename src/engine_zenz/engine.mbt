@@ -151,7 +151,7 @@ pub impl @engine.Engine for Generative with fn live(self, input) {
 pub impl @engine.Engine for Generative with fn convert(self, input) {
   let first = @engine.Engine::live(self, input).text
   let kana = @romaji.to_kana(input.symbols.to_array())
-  { first, rest: if kana == first { [] } else { [kana] }, }
+  @engine.Candidates::plain(first, if kana == first { [] } else { [kana] })
 }
 
 ///|

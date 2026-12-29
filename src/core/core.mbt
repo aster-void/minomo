@@ -151,7 +151,7 @@ fn commit(
       } noraise {
         live => (live.source, live.text)
       }
-    Converted(source, candidates, index~) => (source, candidates.at(index))
+    Converted(source, candidates, index~) => (source, candidates.at(index).text)
     Replaced(source, text) => (source, text)
   }
   let error = try engine.accepted(source.input(), output) catch {
@@ -169,10 +169,10 @@ fn with_raw(
   raw : String,
 ) -> @engine.Candidates {
   let { first, rest, } = candidates
-  if first == raw || rest.contains(raw) {
+  if first.text == raw || rest.any(c => c.text == raw) {
     candidates
   } else {
-    { first, rest: [..rest, raw], }
+    { first, rest: [..rest, @engine.Candidate::plain(raw)], }
   }
 }
 
@@ -266,6 +266,6 @@ pub fn view(state : State) -> View {
         None => Composing(live.text)
       }
     Converted(_, candidates, index~) => Converted(candidates, index~)
-    Replaced(_, text) => Converted({ first: text, rest: [], }, index=0)
+    Replaced(_, text) => Converted(@engine.Candidates::plain(text, []), index=0)
   }
 }

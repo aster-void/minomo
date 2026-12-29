@@ -15,12 +15,20 @@ pub(all) suberror EngineError {
 
 // Types and methods
 #derive(Eq, @debug.Debug)
-pub(all) struct Candidates {
-  first : String
-  rest : Array[String]
+pub(all) struct Candidate {
+  text : String
+  description : String?
 }
-pub fn Candidates::at(Self, Int32) -> String
+pub fn Candidate::plain(String) -> Self
+
+#derive(Eq, @debug.Debug)
+pub(all) struct Candidates {
+  first : Candidate
+  rest : Array[Candidate]
+}
+pub fn Candidates::at(Self, Int32) -> Candidate
 pub fn Candidates::length(Self) -> Int32
+pub fn Candidates::plain(String, Array[String]) -> Self
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Input {

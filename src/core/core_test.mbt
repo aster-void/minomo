@@ -30,7 +30,7 @@ impl @engine.Engine for Fake with fn live(self, input) {
 ///|
 impl @engine.Engine for Fake with fn convert(self, input) {
   self.call("convert \{input.left}|\{input.symbols}")
-  { first: "1\{input.symbols}", rest: ["2\{input.symbols}"], }
+  @engine.Candidates::plain("1\{input.symbols}", ["2\{input.symbols}"])
 }
 
 ///|
@@ -185,7 +185,7 @@ test "Replace は表示を置き換え、確定・変換・取り消しができ
   ignore(s.press(Replace("カ")))
   assert_eq(
     @core.view(s.state),
-    Converted({ first: "カ", rest: [], }, index=0),
+    Converted(@engine.Candidates::plain("カ", []), index=0),
   )
   ignore(s.press(Replace("ｶ")))
   s.type_("k")
@@ -239,7 +239,7 @@ test "最後の候補は打鍵のままにし、Backspace は入力中に戻る"
   guard @core.view(s.state) is Converted(candidates, ..) else {
     fail("変換中")
   }
-  assert_eq(candidates, { first: "1a->b", rest: ["2a->b", "a->b"], })
+  assert_eq(candidates, @engine.Candidates::plain("1a->b", ["2a->b", "a->b"]))
   ignore(s.press(Backspace))
   assert_eq(s.state, Composing(raw="a->b", live=None))
 }
