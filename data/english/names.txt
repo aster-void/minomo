@@ -1,3 +1,25 @@
+.com
+.cpp
+.css
+.csv
+.dev
+.html
+.jp
+.jpg
+.js
+.json
+.log
+.md
+.org
+.png
+.py
+.rs
+.toml
+.tsv
+.txt
+.xml
+.yaml
+.yml
 1Password
 Abema
 ActiveRecord
@@ -5,6 +27,7 @@ Actix
 Adidas
 Adobe
 Agoda
+ahamo
 AirDrop
 Airflow
 Akamai
@@ -13,6 +36,7 @@ Algolia
 AlmaLinux
 Alpine
 Amazon
+amd64
 AngularJS
 Anker
 Apache
@@ -25,6 +49,7 @@ Arch
 Arduino
 Argo
 ARM
+arm64
 Asana
 asdf
 AtCoder
@@ -46,6 +71,7 @@ Backlog
 Base64
 Bash
 Bazel
+Beabadoobee
 Bedrock
 BigCommerce
 Binance
@@ -124,6 +150,9 @@ Dovecot
 DuckDB
 Duolingo
 DynamoDB
+e-Gov
+e-Tax
+e5489
 EC-CUBE
 EC2
 Eclipse
@@ -141,7 +170,9 @@ Expedia
 Expo
 ext4
 F#
+F-Droid
 Facetime
+FANZA
 Fargate
 Fastify
 Fastly
@@ -179,6 +210,9 @@ Go
 GoodNotes
 GoogleDrive
 GoPro
+GPT-4o
+GPT-5
+gpt4o
 Gradle
 GraphQL
 Grok
@@ -200,6 +234,7 @@ Hono
 Houdini
 Huawei
 Hugo
+Huihui
 Hulu
 Hyper-V
 IAM
@@ -212,6 +247,7 @@ Insta360
 IntelliJ
 Ionic
 iTerm
+iZotope
 Jasmine
 Java
 Jekyll
@@ -227,6 +263,7 @@ Juniper
 JUnit
 JupyterLab
 Kakoune
+Kali
 Karabiner
 KDE
 KeePass
@@ -237,10 +274,12 @@ Kinect
 kintone
 Krita
 KVM
+Kyash
 Lambda
 lazygit
 LeetCode
 Lenovo
+Libya
 LightGBM
 LINE
 LinkedIn
@@ -253,6 +292,7 @@ Logstash
 Looker
 ls
 Lua
+Luau
 Lutris
 M5Stack
 Mac
@@ -273,6 +313,7 @@ Mozilla
 MSVC
 MSYS2
 mypy
+n8n
 Nagios
 navidrome
 Neon
@@ -317,6 +358,7 @@ Pinia
 pip
 pipx
 Pixelmator
+Pixelorama
 Pixiv
 PlanetScale
 Plasma
@@ -327,6 +369,7 @@ Podman
 Poetry
 Pokemon
 Postfix
+povo
 PowerShell
 Prettier
 Procreate
@@ -400,6 +443,7 @@ SolidJS
 Solr
 Spark
 Speakerdeck
+Spider-Man
 Splatoon
 SQLAlchemy
 SQS
@@ -417,6 +461,7 @@ SvelteKit
 Sway
 Syncthing
 systemctl
+T-SQL
 Tabelog
 Tableau
 Tanstack
@@ -437,6 +482,7 @@ tRPC
 Turbopack
 Turborepo
 Twilio
+u-he
 Ubuntu
 Udemy
 udev
@@ -476,6 +522,7 @@ webpack
 WebRTC
 WebSocket
 WebStorm
+WebUI
 wget
 Whisper
 Wi-Fi
@@ -491,8 +538,11 @@ Workers
 WPF
 WSL
 X11
+x64
+x86
 Xamarin
 Xcode
+Xeon
 XGBoost
 Xiaomi
 Xorg
@@ -507,6 +557,7 @@ Zabbix
 ZBrush
 Zenbook
 Zenn
+zenz
 ZFS
 Zod
 Zscaler
