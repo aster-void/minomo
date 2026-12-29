@@ -230,3 +230,32 @@ test "左文脈と表記を揃える" {
   assert_eq(convert("", "tasika"), "確か")
   assert_eq(convert("橋。", "hasi"), "箸")
 }
+
+///|
+test "1 か所だけを替えた変換" {
+  let dictionary = dictionary([
+    word("れんあい", 100, "恋愛"),
+    word("の", 10, "の"),
+    word("ぶん", 100, "文"),
+    word("ぶん", 300, "分"),
+  ])
+  let search = Search::new(dictionary)
+  let variants = (symbols : String, limit : Int32) => {
+    let path = search.run(symbols.to_array(), 1, unfinished=false)[0]
+    search
+    .variants(path, [], limit)
+    .map(v => (v.path.text, v.part.text, v.original.text))
+  }
+  // コストの低い順。比べるのは、替えた所の次の語まで
+  assert_eq(variants("rennainobunnno", 1), [
+    ("恋愛の分の", "恋愛の分の", "恋愛の文の"),
+  ])
+  assert_eq(variants("bunnnorennaino", 100).iter().take(1).to_array(), [
+    ("分の恋愛の", "分の", "文の"),
+  ])
+  let texts = variants("rennaino", 100).map(v => v.0)
+  for text in ["れんあいの", "レンアイの", "rennaiの"] {
+    assert_true(texts.contains(text))
+  }
+  assert_eq(variants("rennai", 100), [])
+}

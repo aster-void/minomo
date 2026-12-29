@@ -38,6 +38,15 @@ const TYPOS : Int32 = 2
 const TYPO_PENALTY : Double = 14
 
 ///|
+/// 変換キーを押したときに zenz に採点させる、1 位の 1 か所だけを替えた候補の数。
+/// `meltype/benchmark` の 575 問のうち、先頭から 10 個に正解があるのは、0 個で 517 問、12 個で 532 問、57 個で 538 問。1 個につき 6 ms かかる (Ryzen 7 7735HS)。
+const VARIANTS : Int32 = 12
+
+///|
+/// 一度に採点させる数の上限。llama.c の `MAX_TEXTS`
+const BATCH : Int32 = 20
+
+///|
 /// zenz の対数確率に対する、ラティスのコストの重み。Mozc のコストの単位 (-500 log 確率) を含む。
 const COST_WEIGHT : Double = 0.6 / 500
 
@@ -47,12 +56,61 @@ const COST_WEIGHT : Double = 0.6 / 500
 const ENGLISH_BONUS : Double = 3
 
 ///|
-/// 変換結果を良い順に返す。`unfinished` は、打ちかけの入力かどうか。
+/// zenz の点とラティスのコストを合わせた、`paths` それぞれの点。互いの比較にだけ使える。zenz の文脈長に収まらなければ None
+fn Kurione::score(
+  self : Kurione,
+  left : String,
+  paths : Array[Path],
+) -> Array[Double]? raise @engine.EngineError {
+  let words = paths.map(path => path.words.to_array())
+  // 打ちかけのローマ字は、その前の変換の点を変えるので採点させない
+  let texts = words.map(words => {
+    words
+    .iter()
+    .filter(word => !(word.kind is Pending))
+    .map(word => word.token.surface)
+    .join("")
+  })
+  let scores = self.zenz.score(left, texts) catch {
+    TooLong => return None
+    error => raise EngineError("zenz: \{error}")
+  }
+  let points = paths.mapi((i, path) => {
+    let bonus = words[i].fold(init=0.0, (bonus, word) => {
+      match word.kind {
+        English => bonus + ENGLISH_BONUS
+        Corrected => bonus - TYPO_PENALTY
+        Japanese | Pending | Letter => bonus
+      }
+    })
+    scores[i] - path.cost.to_double() * COST_WEIGHT + bonus
+  })
+  Some(points)
+}
+
+///|
+priv struct Ranked {
+  /// 良い順に並べた変換と、その点
+  scored : Array[(Double, Path)]
+  /// 採点していない変換。コストの低い順
+  rest : Array[Path]
+}
+
+///|
+fn Ranked::best(self : Ranked) -> Path? {
+  match self {
+    { scored: [(_, path), ..], .. } | { rest: [path, ..], .. } => Some(path)
+    _ => None
+  }
+}
+
+///|
+/// 変換結果を返す。`unfinished` は、打ちかけの入力かどうか。
 fn Kurione::rank(
   self : Kurione,
   input : @engine.Input,
   unfinished~ : Bool,
-) -> Array[Path] raise @engine.EngineError {
+) -> Ranked raise @engine.EngineError {
   let symbols = input.symbols.to_array()
   let found = self.search.run(symbols, CANDIDATES, left=input.left, unfinished~)
   // コストの低い順に並んでいる
@@ -68,67 +126,90 @@ fn Kurione::rank(
   )
   let paths = [..typed, ..corrected]
   if paths.length() <= 1 {
-    return found
+    return { scored: [], rest: found, }
   }
-  let words = paths.map(path => path.words.to_array())
-  // 打ちかけのローマ字は、その前の変換の点を変えるので採点させない
-  let texts = words.map(words => {
-    words
-    .iter()
-    .filter(word => !(word.kind is Pending))
-    .map(word => word.token.surface)
-    .join("")
-  })
-  let scores = self.zenz.score(input.left, texts) catch {
+  match self.score(input.left, paths) {
     // zenz の文脈長に収まらない長文は、ラティスの順のまま返す
-    TooLong => return found
-    error => raise EngineError("zenz: \{error}")
+    None => { scored: [], rest: found, }
+    Some(points) => {
+      let ranked = paths.mapi((i, path) => (points[i], path))
+      ranked.sort_by((a, b) => b.0.compare(a.0))
+      let rest = found[scored:]
+        .iter()
+        .filter(path => !corrected.iter().any(c => c.text == path.text))
+      { scored: ranked, rest: rest.to_array(), }
+    }
   }
-  let ranked = paths.mapi((i, path) => {
-    let bonus = words[i].fold(init=0.0, (bonus, word) => {
-      match word.kind {
-        English => bonus + ENGLISH_BONUS
-        Corrected => bonus - TYPO_PENALTY
-        Japanese | Pending | Letter => bonus
-      }
-    })
-    (scores[i] - path.cost.to_double() * COST_WEIGHT + bonus, path)
-  })
-  ranked.sort_by((a, b) => b.0.compare(a.0))
-  let rest = found[scored:]
-    .iter()
-    .filter(path => !corrected.iter().any(c => c.text == path.text))
-  [..ranked.map(r => r.1), ..rest]
+}
+
+///|
+/// 1 位の `best` の 1 か所だけを替えた変換と、`best` に対する点の差
+fn Kurione::variants(
+  self : Kurione,
+  left : String,
+  best : Path,
+  known : Array[Path],
+) -> Array[(Double, Path)] raise @engine.EngineError {
+  let scored = []
+  let mut variants = self.search.variants(best, known, VARIANTS)[:]
+  while !(variants is []) {
+    // 点は、同時に採点した変換とだけ比べられる
+    let paths : Array[Path] = []
+    let indices = []
+    let index = (path : Path) => {
+      paths
+      .search_by(p => p.text == path.text)
+      .unwrap_or_else(() => {
+        paths.push(path)
+        paths.length() - 1
+      })
+    }
+    while variants is [variant, .. rest] && paths.length() + 2 <= BATCH {
+      indices.push((index(variant.part), index(variant.original), variant.path))
+      variants = rest
+    }
+    guard self.score(left, paths) is Some(points) else { break }
+    for entry in indices {
+      let (part, original, path) = entry
+      scored.push((points[part] - points[original], path))
+    }
+  }
+  scored
 }
 
 ///|
 pub impl @engine.Engine for Kurione with fn reading(self, input) {
-  self.rank(input, unfinished=true).get(0).map_or("", path => path.reading())
+  self.rank(input, unfinished=true).best().map_or("", path => path.reading())
 }
 
 ///|
 pub impl @engine.Engine for Kurione with fn live(self, input) {
-  match self.rank(input, unfinished=true) {
-    [path, ..] => { text: path.text, ends: path.ends(), suggestions: [], }
-    [] => { text: "", ends: [], suggestions: [], }
+  match self.rank(input, unfinished=true).best() {
+    Some(path) => { text: path.text, ends: path.ends(), suggestions: [], }
+    None => { text: "", ends: [], suggestions: [], }
   }
 }
 
 ///|
 pub impl @engine.Engine for Kurione with fn convert(self, input) {
   let kana = @romaji.to_kana(input.symbols.to_array())
-  match self.rank(input, unfinished=false).map(path => path.text) {
-    [first, .. rest] =>
-      @engine.Candidates::plain(
-        first,
-        if first == kana || rest.contains(kana) {
-          rest.to_owned()
-        } else {
-          [..rest, kana]
-        },
-      )
-    [] => @engine.Candidates::plain(kana, [])
+  let ranked = self.rank(input, unfinished=false)
+  guard ranked.best() is Some(best) else {
+    return @engine.Candidates::plain(kana, [])
   }
+  let others = ranked.scored.map(r => (r.0 - ranked.scored[0].0, r.1))
+  others.append(self.variants(input.left, best, ranked.scored.map(r => r.1)))
+  others.sort_by((a, b) => b.0.compare(a.0))
+  let seen = Set::from_array([best.text])
+  let rest = [..others.map(r => r.1), ..ranked.rest]
+    .iter()
+    .map(path => path.text)
+    .filter(text => seen.insert_and_check(text))
+    .to_array()
+  if ![best.text, ..rest].contains(kana) {
+    rest.push(kana)
+  }
+  @engine.Candidates::plain(best.text, rest)
 }
 
 ///|

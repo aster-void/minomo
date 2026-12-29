@@ -747,3 +747,154 @@ fn is_unfinished_kana(
 fn is_letter(c : Char?) -> Bool {
   c is Some('a'..<='z' | 'A'..<='Z')
 }
+
+///|
+/// ある変換の、続く語の 1 か所だけを替えた変換
+priv struct Variant {
+  path : Path
+  /// `path` と元の変換の、替えた所の `FOLLOWING` 語後までの部分。続きは同じなので、この 2 つの差だけを比べる
+  part : Path
+  original : Path
+}
+
+///|
+/// `path` の中の、続く `SPAN` 語までの 1 か所だけを替えた変換を、コストの低い順に最大 `limit` 個返す。`known` にあるものは除く。
+/// `path` は、直前の `run` か `correct` の結果。
+///
+/// `run` の候補は、長い文では、安く替えられる語だけを替えたものばかりになる。
+fn Search::variants(
+  self : Search,
+  path : Path,
+  known : Array[Path],
+  limit : Int32,
+) -> Array[Variant] {
+  let { dictionary, symbols, columns, .. } = self
+  let words = path.words.to_array()
+  // 1 語だけの文では、`run` の候補が足りている
+  if words.length() == 1 {
+    return []
+  }
+  // 語の前までの変換。最後は文全体
+  let before = [
+    Path::{ cost: 0, right: @dictionary.boundary, text: "", words: Start, },
+  ]
+  for word in words {
+    before.push(before[before.length() - 1].append_word(dictionary, word))
+  }
+  let found = []
+  for from in 0..<words.length() {
+    for to in (from + 1)..<=@cmp.minimum(from + SPAN, words.length()) {
+      let start = if from == 0 { 0 } else { words[from - 1].end }
+      let end = words[to - 1].end
+      let limits = Array::makei(symbols.length() + 1, at => {
+        if at <= end {
+          @int.MAX_VALUE
+        } else {
+          @int.MIN_VALUE
+        }
+      })
+      let reached = Reached::all(end)
+      reached[start].0[before[from].right] = [before[from]]
+      for at in start..<end {
+        self.join(at, reached[at].prune(), columns[at].edges, limits, reached)
+      }
+      let replaced = reached[end].paths().to_array()
+      for edge in respelled(dictionary, symbols, start, words[from:to]) {
+        replaced.push(before[from].append_word(dictionary, edge))
+      }
+      let following = @cmp.minimum(to + FOLLOWING, words.length())
+      let append = (path : Path, words : ArrayView[Edge]) => {
+        words
+        .iter()
+        .fold(init=path, (path, word) => path.append_word(dictionary, word))
+      }
+      for replaced in replaced {
+        let part = append(replaced, words[to:following])
+        found.push(Variant::{
+          path: append(part, words[following:]),
+          part,
+          original: before[following],
+        })
+      }
+    }
+  }
+  found.sort_by_key(variant => {
+    variant.path.cost +
+    dictionary.connection(variant.path.right, @dictionary.boundary)
+  })
+  let seen = Set::from_iter([path, ..known].iter().map(path => path.text))
+  found
+  .iter()
+  .filter(variant => seen.insert_and_check(variant.path.text))
+  .take(limit)
+  .to_array()
+}
+
+///|
+/// `at` から始まる `words` を 1 語とみなして、かな・カタカナ・打鍵のままにしたもの
+fn respelled(
+  dictionary : @dictionary.Dictionary,
+  symbols : ArrayView[Char],
+  at : Int32,
+  words : ArrayView[Edge],
+) -> Array[Edge] {
+  let edges = []
+  let last = words[words.length() - 1]
+  if words.iter().all(word => word.kind is (Japanese | Corrected)) {
+    let kana = words.iter().map(word => word.reading).join("")
+    let cost = words
+      .iter()
+      .fold(init=RESPELLED_COST, (cost, word) => cost + word.token.cost)
+    for surface in [kana, @romaji.to_katakana(kana)] {
+      edges.push({
+        ..last,
+        token: {
+          left: words[0].token.left,
+          right: last.token.right,
+          cost,
+          surface,
+        },
+      })
+    }
+  }
+  let typed = symbols[at:last.end]
+  if typed.iter().all(c => c.is_ascii_alphabetic()) {
+    edges.push(
+      english(
+        at,
+        last.end,
+        String::from_array(typed),
+        dictionary.unlisted().noun,
+        CAPITALIZED_COST + CAPITALIZED_LETTER_COST * typed.length(),
+      ),
+    )
+  }
+  edges
+}
+
+///|
+/// `variants` で、まとめて替える語の最大の数
+const SPAN : Int32 = 2
+
+///|
+/// `variants` の、替えた所の後ろで比べる語の数
+const FOLLOWING : Int32 = 1
+
+///|
+/// 語をかなとカタカナにするコスト。語のコストに足す。下げると、かなだけを替えた候補が一覧の前に並ぶ。
+const RESPELLED_COST : Int32 = 6000
+
+///|
+fn Path::append_word(
+  self : Path,
+  dictionary : @dictionary.Dictionary,
+  word : Edge,
+) -> Path {
+  let { left, right, cost, surface, } = word.token
+  {
+    cost: self.cost + dictionary.connection(self.right, left) + cost,
+    right,
+    text: self.text + surface,
+    words: Word(word, previous=self.words),
+  }
+}
