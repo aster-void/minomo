@@ -23,3 +23,12 @@ desu.netto	です。ネット
 ./srcwohiraku	./src を開く
 https://example.com/a	https://example.com/a
 ~/.configwohiraku	~/.config を開く
+
+# LaTeX のコマンド・HTML の文字参照
+\neqdesu	≠です
+\alphatosuru	αとする
+\inwotukau	∈を使う
+\intoha	∈とは
+\mathbb{R}noyouso	ℝの要素
+&copy;2026	©2026
+tukau&hearts;	使う♥

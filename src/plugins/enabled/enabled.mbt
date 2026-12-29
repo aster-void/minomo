@@ -23,6 +23,9 @@ pub fn plugins() -> Array[&@plugins.Plugin] {
     ]),
     ime_switch,
     @english_sentence.EnglishSentence::{ },
+    // Ligature は、綴りの一部 (`zh`) も置き換えるので、記法を先に適用する
+    @notation.Latex::new(),
+    @notation.Html::new(),
     // Punctuation は `/=` の `/` なども置き換えるので、Ligature を先に適用する
     @symbols.Ligature::{ },
     @symbols.Punctuation::{ },

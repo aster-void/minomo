@@ -2,3 +2,5 @@ _build/
 .mooncakes/
 dist/
 result
+# moon の pre-build が TSV から作る
+src/plugins/notation/*_table.mbt

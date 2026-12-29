@@ -3,6 +3,7 @@ import {
   "aster-void/mushin/plugins/english_sentence",
   "aster-void/mushin/plugins/ime_switch",
   "aster-void/mushin/plugins/key_bindings",
+  "aster-void/mushin/plugins/notation",
   "aster-void/mushin/plugins/record",
   "aster-void/mushin/plugins/spacing",
   "aster-void/mushin/plugins/symbols",
