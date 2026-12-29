@@ -26,6 +26,7 @@ pub fn plugins() -> Array[&@plugins.Plugin] {
     // Punctuation は `/=` の `/` なども置き換えるので、Ligature を先に適用する
     @symbols.Ligature::{ },
     @symbols.Punctuation::{ },
+    @symbols.Spelling::{ table: [("…", "..."), ("〜", "～")], },
     @spacing.SpaceScripts::{ },
     @spacing.SpaceUnits::{ },
   ]

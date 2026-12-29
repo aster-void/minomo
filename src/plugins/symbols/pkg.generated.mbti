@@ -18,6 +18,11 @@ pub(all) struct Punctuation {
 }
 pub impl @plugins.Plugin for Punctuation
 
+pub(all) struct Spelling {
+  table : Array[(String, String)]
+}
+pub impl @plugins.Plugin for Spelling
+
 // Type aliases
 
 // Traits

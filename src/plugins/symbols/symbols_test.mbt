@@ -69,3 +69,14 @@ test "数字に挟まれた記号は変えない" {
   inspect(preprocess("2026-12-28,3.14,1/2"), content="2026-12-28,3.14,1/2")
   inspect(preprocess("3."), content="3。")
 }
+
+///|
+test "変換結果の記号の表記" {
+  let spelling = @symbols.Spelling::{ table: [("…", "..."), ("〜", "～")], }
+  let text = @plugins.Plugin::postprocess(
+    spelling,
+    left="",
+    "ええ……〜？",
+  )
+  assert_eq(text, "ええ......～？")
+}
