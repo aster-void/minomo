@@ -8,8 +8,11 @@ fn main {
       [_, "--ibus"] => (IBus, ctx.required_env("IBUS_ADDRESS"))
       _ => fail("usage: minomo [--ibus]")
     }
-    let plugins = @enabled.plugins(ctx)
-    let engine = @plugins.plug(@engines.load(ctx), plugins)
+    let engine = @engines.load(ctx)
+    let plugins = @enabled.plugins(ctx, is_english=(word, unfinished) => {
+      engine.is_english(word, unfinished~)
+    })
+    let engine = @plugins.plug(engine, plugins)
     @connection.run(@dbus.DBus::connect(bus, address~), open=() => {
       @session.Session::new(engine, plugins, notice?=ctx.config_error)
     })

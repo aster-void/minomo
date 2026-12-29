@@ -73,6 +73,15 @@ pub(open) trait Engine {
   fn live(Self, Input) -> Live raise EngineError
   /// 変換キーで呼ばれる。打鍵のままの候補は `core` が、記号の名前などによる候補はプラグインが加える。
   fn convert(Self, Input) -> Candidates raise EngineError
+  /// 空白で区切った打鍵の中の `word` が英単語か。`unfinished` なら、英単語の書き出しも含む。
+  /// 既定の実装は、空白を含む打鍵をすべて英語の文とみなす。
+  fn is_english(Self, String, unfinished~ : Bool) -> Bool = _
   /// `output` が確定された後に呼ばれる。`output` は、変換結果をプラグインで加工した文字列、打鍵のまま、`Replace` の文字列のどれか。
   fn accepted(Self, Input, output : String) -> Unit raise EngineError
+}
+
+///|
+impl Engine with fn is_english(_, _, unfinished~) {
+  ignore(unfinished)
+  true
 }

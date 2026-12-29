@@ -49,5 +49,6 @@ pub(open) trait Engine {
   fn reading(Self, Input) -> String raise EngineError
   fn live(Self, Input) -> Live raise EngineError
   fn convert(Self, Input) -> Candidates raise EngineError
+  fn is_english(Self, String, unfinished~ : Bool) -> Bool = _
   fn accepted(Self, Input, String) -> Unit raise EngineError
 }

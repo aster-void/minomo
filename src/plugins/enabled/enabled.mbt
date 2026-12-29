@@ -1,6 +1,10 @@
 ///|
 /// 有効にするプラグイン。使わないプラグインは、この配列から外してビルドする。
-pub fn plugins(ctx : @ctx.Ctx) -> Array[&@plugins.Plugin] {
+/// `is_english` は `@engine.Engine::is_english` の `word` と `unfinished` を取る
+pub fn plugins(
+  ctx : @ctx.Ctx,
+  is_english~ : (String, Bool) -> Bool,
+) -> Array[&@plugins.Plugin] {
   let { format, record, .. } = ctx.config
   let ime_switch = @ime_switch.ImeSwitch::new()
   let plugins : Array[&@plugins.Plugin] = [
@@ -23,7 +27,7 @@ pub fn plugins(ctx : @ctx.Ctx) -> Array[&@plugins.Plugin] {
       ("F10", @transliterate.as_typed),
     ]),
     ime_switch,
-    @english_sentence.EnglishSentence::{ },
+    @english_sentence.EnglishSentence::new(is_english~),
     @symbol_names.SymbolNames::new(),
     // 書式の設定によらず表記どおりに出すので、書式のプラグインより外側に置く
     @memes.Memes::new(),

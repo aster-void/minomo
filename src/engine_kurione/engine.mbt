@@ -135,3 +135,8 @@ pub impl @engine.Engine for Kurione with fn convert(self, input) {
 pub impl @engine.Engine for Kurione with fn accepted(_, _, _) {
   ()
 }
+
+///|
+pub impl @engine.Engine for Kurione with fn is_english(self, word, unfinished~) {
+  self.search.dictionary.is_english(word, unfinished~)
+}

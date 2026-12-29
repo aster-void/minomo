@@ -43,7 +43,7 @@ async fn main {
   let ctx = @ctx.Ctx::load(@unix.platform())
   let config = matches.values.get("config").bind(paths => paths.get(0))
   if matches.flags.get_or_default("regression", false) {
-    regression(engine(configure(ctx, config)))
+    regression(engine(configure(ctx, config)).0)
     return
   }
   let process = if matches.flags.get_or_default("type-chars", false) {
@@ -55,11 +55,10 @@ async fn main {
     (left, raw) => client.type_line(left, raw)
   } else if matches.flags.get_or_default("candidates", false) {
     let ctx = configure(ctx, config)
-    let plugins = @enabled.plugins(ctx)
-    let engine = @plugins.plug(@engines.load(ctx), plugins)
+    let (engine, plugins) = engine(ctx)
     (left, raw) => choices(engine, plugins, left, raw)
   } else {
-    let engine = engine(configure(ctx, config))
+    let (engine, _) = engine(configure(ctx, config))
     (left, raw) => convert(engine, left, raw)
   }
   let mut failed = false
@@ -173,6 +172,10 @@ fn configure(ctx : @ctx.Ctx, path : String?) -> @ctx.Ctx raise {
 }
 
 ///|
-fn engine(ctx : @ctx.Ctx) -> &@engine.Engine raise {
-  @plugins.plug(@engines.load(ctx), @enabled.plugins(ctx))
+fn engine(ctx : @ctx.Ctx) -> (&@engine.Engine, Array[&@plugins.Plugin]) raise {
+  let engine = @engines.load(ctx)
+  let plugins = @enabled.plugins(ctx, is_english=(word, unfinished) => {
+    engine.is_english(word, unfinished~)
+  })
+  (@plugins.plug(engine, plugins), plugins)
 }

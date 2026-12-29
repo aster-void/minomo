@@ -59,10 +59,13 @@ fn main {
         Some(_) => fail("Meltype の辞書にある英単語: \{word}")
       }
     }
-    // ローマ字として読める語 (`hats`) は、日本語の打鍵の途中と一致するので入れない
-    let common_english = list(text(scowl)).filter(word => {
-      !@romaji.is_readable(word.to_array(), 0)
-    })
+    // 短い語とローマ字として読める語 (`hats`) は、日本語の打鍵の途中と一致するので、空白で区切った打鍵だけに使う
+    let is_common = (word : String) => {
+      word.length() > 3 && !@romaji.is_readable(word.to_array(), 0)
+    }
+    let scowl = list(text(scowl))
+    let common_english = scowl.filter(is_common)
+    let spaced_english = scowl.filter(word => !is_common(word))
     let excluded = []
     for line in list(text("\{lists}/excluded-readings.tsv")) {
       guard line.split_once("\t") is Some((reading, surface)) else {
@@ -70,11 +73,14 @@ fn main {
       }
       excluded.push((reading.to_owned(), surface.to_owned()))
     }
-    let plugins = @enabled.plugins({
-      platform: @unix.platform(),
-      config: @config.Config::default(),
-      config_error: None,
-    })
+    let plugins = @enabled.plugins(
+      {
+        platform: @unix.platform(),
+        config: @config.Config::default(),
+        config_error: None,
+      },
+      is_english=(_, _) => false,
+    )
     @unix.write_file(
       out,
       @dictionary.build(
@@ -86,6 +92,7 @@ fn main {
           parts,
           english,
           common_english,
+          spaced_english,
           excluded,
         },
         symbols => {

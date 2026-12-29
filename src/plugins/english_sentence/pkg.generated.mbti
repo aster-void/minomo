@@ -12,8 +12,8 @@ import {
 // Errors
 
 // Types and methods
-pub(all) struct EnglishSentence {
-}
+type EnglishSentence
+pub fn EnglishSentence::new(is_english~ : (String, Bool) -> Bool) -> Self
 pub impl @plugins.Plugin for EnglishSentence
 
 // Type aliases

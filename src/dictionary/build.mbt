@@ -16,6 +16,8 @@ pub(all) struct Sources {
   english : Array[String]
   /// 一覧に無い英単語。小文字だけの綴り
   common_english : Array[String]
+  /// 日本語の打鍵には混ぜず、空白で区切った打鍵が英単語かの判定だけに使う語。小文字だけの綴り
+  spaced_english : Array[String]
   /// 除く語 (読み・表記)
   excluded : Array[(String, String)]
 }
@@ -182,6 +184,9 @@ pub fn build(sources : Sources, preprocess : (String) -> String) -> Bytes raise 
         COMMON_ENGLISH_LETTER_COST * word.length()
       rows.push(("\{ENGLISH}\{key}", noun, noun, cost, word))
     }
+  }
+  for word in sources.spaced_english {
+    rows.push(("\{SPACED_ENGLISH}\{word}", noun, noun, 0, word))
   }
   rows.sort_by((a, b) => {
     // `Dictionary::advance` が引く順序。`compare` は長さを先に比べる

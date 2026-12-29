@@ -37,6 +37,7 @@ pub(all) enum Purpose {
 }
 
 ///|
+#derive(Eq, Debug)
 pub(all) struct Request {
   left : String
   symbols : Array[Symbol]

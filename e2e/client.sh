@@ -30,8 +30,9 @@ cases=(
   'korehapendesu<F9>' 'これはぺんです'
   '<F7>a' '<F7>あ'
   './srcwohiraku' './src を開く'
-  'I<S-Space>have a pen.' 'I have a pen.'                 # 空白を含む打鍵は変換しない
+  'I<S-Space>have a pen.' 'I have a pen.'                 # 英単語だけの打鍵は変換しない
   'make<S-Space>it<BS><BS><BS>' '負け'
+  'claude<S-Space>code wotukau <Down>' 'claude code をつかう'    # 英単語の後の Space は空白、ほかの後は変換
   'googlewotukau <S-Space>it works' 'Google を使う it works'
   'yomodachinikarita' '友達に借りた'                      # 打ち間違い
   'cinisitemiru' 'CI にしてみる'

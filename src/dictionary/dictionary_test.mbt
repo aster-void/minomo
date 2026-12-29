@@ -37,6 +37,7 @@ fn sources(words : Array[@dictionary.Word]) -> @dictionary.Sources {
     },
     english: ["GitHub", "Node.js"],
     common_english: ["github", "citadel"],
+    spaced_english: ["make"],
     excluded: [("ぜん", "前")],
   }
 }
@@ -168,4 +169,18 @@ test "途中で切れたファイルを拒否する" {
     }
     assert_true(rejected)
   }
+}
+
+///|
+test "英単語かを判定する" {
+  let dictionary = @dictionary.Dictionary::parse(build(sources([])))
+  let is_english = (word, unfinished) => {
+    dictionary.is_english(word, unfinished~)
+  }
+  for word in ["github", "GitHub", "citadel", "make", "Make"] {
+    assert_true(is_english(word, false))
+  }
+  assert_false(is_english("mak", false))
+  assert_true(is_english("mak", true))
+  assert_false(is_english("makes", true))
 }

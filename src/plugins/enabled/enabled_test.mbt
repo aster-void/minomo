@@ -2,16 +2,23 @@
 fn plugins(
   config~ : @config.Config = @config.Config::default(),
 ) -> Array[&@plugins.Plugin] {
-  @enabled.plugins({
-    platform: {
-      env: _ => None,
-      now: () => 0,
-      read: _ => None,
-      append: (_, _) => false,
+  @enabled.plugins(
+    {
+      platform: {
+        env: _ => None,
+        now: () => 0,
+        read: _ => None,
+        append: (_, _) => false,
+      },
+      config,
+      config_error: None,
     },
-    config,
-    config_error: None,
-  })
+    is_english=(word, unfinished) => {
+      ["I", "am", "a", "pen"]
+      .iter()
+      .any(w => w == word || (unfinished && w.has_prefix(word)))
+    },
+  )
 }
 
 ///|
@@ -111,4 +118,28 @@ test "設定で書式を選ぶ" {
     engine.live({ left: "", symbols: "重さ10kg(約)...", }).text,
     "重さ10kg(約)…",
   )
+}
+
+///|
+test "空白で区切った打鍵のうち、英単語でないものだけを変換する" {
+  let echo = Echo::{ accepted: [], }
+  let engine = @plugins.plug(echo, plugins())
+  let input = (symbols : String) => @engine.Input::{ left: "", symbols, }
+  assert_eq(engine.live(input("pen a->b a")), {
+    text: "pen a→b a",
+    ends: [1, 2, 3, 4, 5, 7, 8, 9, 10],
+  })
+  // 打っている途中の英単語は、末尾だけ英単語とみなす
+  assert_eq(engine.live(input("I->pe pe->")).text, "I→pe pe→")
+  let texts = symbols => {
+    let { first, rest, } = engine.convert(input(symbols))
+    [first, ..rest].map(c => c.text)
+  }
+  assert_eq(texts("kana a pen"), ["kana a pen", "kana2 a pen"])
+  assert_eq(texts("kana kaki"), ["kana kaki", "kana kaki2", "kana2 kaki"])
+  assert_eq(texts("I am a pen."), ["I am a pen."])
+  // 語が英単語なら、続く記号も打鍵のまま残す
+  assert_eq(texts("I am a->pen"), ["I am a->pen"])
+  engine.accepted(input("a->b pen"), "確定")
+  assert_eq(echo.accepted, [("a→b pen", "確定")])
 }

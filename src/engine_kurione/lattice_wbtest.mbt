@@ -34,6 +34,7 @@ fn dictionary(words : Array[@dictionary.Word]) -> @dictionary.Dictionary raise {
         },
         english: ["Zenn", "open", "quizlet"],
         common_english: [],
+        spaced_english: [],
         excluded: [],
       },
       symbols => symbols.replace(old="zl", new="→"),

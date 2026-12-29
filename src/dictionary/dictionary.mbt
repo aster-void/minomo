@@ -155,6 +155,29 @@ pub fn Dictionary::english(self : Dictionary) -> Prefix? {
 }
 
 ///|
+/// `Sources` の `spaced_english` の語の見出しの先頭に付ける文字
+const SPACED_ENGLISH : Char = '\u{2}'
+
+///|
+/// 英単語か。`unfinished` なら、英単語の書き出しも含む。大文字と小文字は区別しない。
+pub fn Dictionary::is_english(
+  self : Dictionary,
+  word : String,
+  unfinished~ : Bool,
+) -> Bool {
+  [ENGLISH, SPACED_ENGLISH]
+  .iter()
+  .any(kind => {
+    let mut prefix = self.advance(self.japanese(), kind)
+    for c in word {
+      guard prefix is Some(p) else { break }
+      prefix = self.advance(p, c.to_ascii_lowercase())
+    }
+    prefix is Some(p) && (unfinished || !(self.tokens(p) is []))
+  })
+}
+
+///|
 /// 見出しの `depth` 番目のコード単位。見出しがそこで終わっていれば -1。
 fn Dictionary::unit_at(self : Dictionary, key : Int32, depth : Int32) -> Int32 {
   let at = u32(self.bytes, self.key_offsets + key * 4) + depth

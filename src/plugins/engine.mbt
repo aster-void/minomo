@@ -33,19 +33,25 @@ pub fn preprocess(
   plugins : Array[&Plugin],
   typed : String,
 ) -> String? raise @engine.EngineError {
-  let mut received = None
+  let mut received = false
   let convert = wrap(plugins, request => {
-    received = Some(text(request.symbols))
+    received = true
     {
       symbols: request.symbols,
       candidates: @engine.Candidates::plain("", []),
       ends: [],
     }
   })
-  ignore(
-    convert({ left: "", symbols: typed_symbols(typed), purpose: Reading, }),
-  )
-  received
+  let { symbols, .. } = convert({
+    left: "",
+    symbols: typed_symbols(typed),
+    purpose: Reading,
+  })
+  if received {
+    Some(text(symbols))
+  } else {
+    None
+  }
 }
 
 ///|
@@ -107,4 +113,9 @@ impl @engine.Engine for Plugged with fn accepted(self, input, output) {
   if preprocess(self.plugins, input.symbols) is Some(symbols) {
     self.engine.accepted({ ..input, symbols, }, output)
   }
+}
+
+///|
+impl @engine.Engine for Plugged with fn is_english(self, word, unfinished~) {
+  self.engine.is_english(word, unfinished~)
 }
