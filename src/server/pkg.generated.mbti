@@ -9,6 +9,10 @@ import {
 }
 
 // Values
+pub const KANA_KEYSYM : Int32 = 0x4a1
+
+pub let kana_keys : ReadOnlyArray[Char]
+
 pub fn read_text(@src.Decoder) -> String raise @src.DecodeError
 
 pub fn run(&@engine.Engine, Array[&@plugins.Plugin], Bus, address~ : String) -> Unit raise ServerError

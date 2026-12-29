@@ -37,6 +37,8 @@ cases=(
   'comattacoto...' '困ったこと...'
   'kyouha\neq<BS>' '今日は'                               # 記号 1 つずつ削除する
   'kyouha\neqha<BS>&ne;' '今日は≠≠'
+  'か゛っこうへいく、' '学校へ行く、'                       # OS のかな配列の keysym
+  'か゛<BS>は゜んをたへ゛る' 'パンを食べる'
   'puzzledesu' 'puzzle です'                              # 英単語の中の zl を → にしない
 )
 # 候補窓は IBus だけが表示する
