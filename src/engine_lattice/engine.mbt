@@ -47,7 +47,7 @@ fn Lattice::rank(
   unfinished~ : Bool,
 ) -> Array[Path] raise @engine.EngineError {
   let symbols = input.symbols.to_array()
-  let typed = self.search.run(symbols, CANDIDATES)
+  let typed = self.search.run(symbols, CANDIDATES, left=input.left)
   let corrected = self.search.correct(
     typed,
     CORRECTED_CANDIDATES,

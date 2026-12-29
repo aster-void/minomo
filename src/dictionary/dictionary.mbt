@@ -29,7 +29,7 @@ pub(all) struct Unlisted {
 /// 辞書。`build` が作るファイルの中身をそのまま持ち、引くたびに読む。
 ///
 /// ファイルは次の順に並ぶ (リトルエンディアン、文字列は UTF-16)。
-/// - `magic`・見出しの数・語の数・品詞の数・`Unlisted` の 4 つ (各 u32)
+/// - `magic`・見出しの数・語の数・品詞の数・`Unlisted` の 4 つ・固有名詞の品詞の最初と最後の番号 (各 u32)
 /// - 見出しの文字列の開始位置と、見出しの最初の語の番号 (各 u32 が見出しの数 + 1 個)
 /// - 語の表記の開始位置 (u32 が語の数 + 1 個)
 /// - 語の左品詞・右品詞・コスト (各 u16)
@@ -41,6 +41,8 @@ struct Dictionary {
   keys : Int32
   parts : Int32
   unlisted : Unlisted
+  /// 固有名詞の品詞の、最初と最後の番号
+  proper_nouns : (Int32, Int32)
   key_offsets : Int32
   first_tokens : Int32
   surface_offsets : Int32
@@ -51,10 +53,10 @@ struct Dictionary {
 }
 
 ///|
-const MAGIC : Int32 = 0x314E484D
+const MAGIC : Int32 = 0x324E484D
 
 ///|
-const HEADER : Int32 = 32
+const HEADER : Int32 = 40
 
 ///|
 fn u16(bytes : Bytes, at : Int32) -> Int32 {
@@ -103,6 +105,7 @@ pub fn Dictionary::parse(bytes : Bytes) -> Dictionary raise {
       letter: PartOfSpeech(u32(bytes, 24)),
       symbol: PartOfSpeech(u32(bytes, 28)),
     },
+    proper_nouns: (u32(bytes, 32), u32(bytes, 36)),
     key_offsets,
     first_tokens,
     surface_offsets,
@@ -116,6 +119,12 @@ pub fn Dictionary::parse(bytes : Bytes) -> Dictionary raise {
 ///|
 pub fn Dictionary::unlisted(self : Dictionary) -> Unlisted {
   self.unlisted
+}
+
+///|
+pub fn Dictionary::is_proper_noun(self : Dictionary, token : Token) -> Bool {
+  let (first, last) = self.proper_nouns
+  token.right.0 >= first && token.right.0 <= last
 }
 
 ///|

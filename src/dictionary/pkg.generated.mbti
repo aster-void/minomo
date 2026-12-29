@@ -22,6 +22,7 @@ type Dictionary
 pub fn Dictionary::advance(Self, Prefix, Char) -> Prefix?
 pub fn Dictionary::connection(Self, PartOfSpeech, PartOfSpeech) -> Int32
 pub fn Dictionary::english(Self) -> Prefix?
+pub fn Dictionary::is_proper_noun(Self, Token) -> Bool
 pub fn Dictionary::japanese(Self) -> Prefix
 pub fn Dictionary::load(String) -> Self raise
 pub fn Dictionary::parse(Bytes) -> Self raise

@@ -99,6 +99,17 @@ pub fn build(sources : Sources, preprocess : (String) -> String) -> Bytes raise 
     }
   }
   let noun = id("名詞,一般,*,*,*,*,*")
+  let proper_nouns = sources.parts
+    .iter()
+    .filter(part => part.0.has_prefix("名詞,固有名詞,"))
+    .map(part => part.1.0)
+    .to_array()
+  proper_nouns.sort()
+  guard proper_nouns is [first_proper_noun, ..] &&
+    proper_nouns.last() is Some(last_proper_noun) &&
+    last_proper_noun - first_proper_noun + 1 == proper_nouns.length() else {
+    fail("固有名詞の品詞の番号が連続していない")
+  }
   let excluded = Set::from_iter(sources.excluded.iter())
   let rows : Array[(String, Int32, Int32, Int32, String)] = []
   for word in sources.words {
@@ -180,6 +191,8 @@ pub fn build(sources : Sources, preprocess : (String) -> String) -> Bytes raise 
       id("名詞,数,アラビア数字,*,*,*,*"),
       id("記号,アルファベット,*,*,*,*,*"),
       id("記号,一般,*,*,*,*,*"),
+      first_proper_noun,
+      last_proper_noun,
     ] {
     out.write_int_le(n)
   }

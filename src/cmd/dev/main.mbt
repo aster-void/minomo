@@ -20,7 +20,7 @@ async fn main {
         ),
         FlagArg(
           "regression",
-          about="stdin から「打鍵<TAB>期待値」の行 (regression/*.tsv) を読み、--convert の結果が違う行だけを「打鍵<TAB>期待値<TAB>結果」で出力する。空行と # で始まる行は読まない",
+          about="stdin から「打鍵<TAB>期待値」か「打鍵<TAB>期待値<TAB>左文脈」の行 (regression/*.tsv) を読み、--convert の結果が違う行だけを、行の後ろに結果を付けて出力する。空行と # で始まる行は読まない",
         ),
       ],
       groups=[
@@ -85,10 +85,12 @@ async fn regression(engine : &@engine.Engine) -> Unit {
     if line == "" || line.has_prefix("#") {
       continue
     }
-    guard line.split_once("\t") is Some((raw, expected)) else {
-      fail("打鍵と期待値の組でない行: \{line}")
+    let (raw, expected, left) = match line.split("\t").to_array() {
+      [raw, expected] => (raw, expected, "")
+      [raw, expected, left] => (raw, expected, left.to_owned())
+      _ => fail("打鍵と期待値の組でない行: \{line}")
     }
-    let { text, errors, } = convert(engine, "", raw.to_owned())
+    let { text, errors, } = convert(engine, left, raw.to_owned())
     total += 1
     if expected != text || !(errors is []) {
       failed += 1

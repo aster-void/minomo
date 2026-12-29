@@ -97,6 +97,14 @@ const BEAM : Int32 = 16
 const REPEATED_COST : Int32 = 800
 
 ///|
+/// 左文脈と表記が同じ、固有名詞 (`齋藤`) とかなの語 (`たしかに`) の、下げるコスト
+const SAME_AS_LEFT_COST : Int32 = 800
+
+///|
+/// 左文脈と表記を揃える、かなの語の最小の長さ。`あと`・`とき` のような短い語は、書く人の好みでなく文法で表記が変わる。
+const SAME_AS_LEFT_KANA : Int32 = 3
+
+///|
 /// 右品詞ごとに残す変換の数
 const PATHS_PER_PART : Int32 = 8
 
@@ -434,6 +442,8 @@ priv struct Column {
 /// 記号列を変換の候補にする探索。打鍵ごとの記号列は前回と先頭の大部分が一致するので、変わらない位置の途中結果を引き継ぐ。
 priv struct Search {
   dictionary : @dictionary.Dictionary
+  /// 前回の左文脈
+  mut left : String
   /// 前回の記号列
   mut symbols : Array[Char]
   /// 前回の記号列の、位置ごとの途中結果
@@ -444,7 +454,7 @@ priv struct Search {
 
 ///|
 fn Search::new(dictionary : @dictionary.Dictionary) -> Search {
-  { dictionary, symbols: [], columns: [], lowest: 0, }
+  { dictionary, left: "", symbols: [], columns: [], lowest: 0, }
 }
 
 ///|
@@ -453,12 +463,15 @@ fn Search::run(
   self : Search,
   symbols : Array[Char],
   limit : Int32,
+  left~ : String = "",
 ) -> Array[Path] {
   // `is_identifier` は前後の記号を、`is_camel_case` は後ろの大文字を見るので、`read` では引き継げる位置が決まらない
   let depends_on_context = (symbols : Array[Char]) => {
     symbols.any(c => c is ('_' | ':' | '.' | '/')) || is_camel_case(symbols)
   }
-  if depends_on_context(symbols) || depends_on_context(self.symbols) {
+  if left != self.left ||
+    depends_on_context(symbols) ||
+    depends_on_context(self.symbols) {
     self.columns.clear()
   }
   let mut same = 0
@@ -469,6 +482,7 @@ fn Search::run(
     .search_by(column => column.read > same)
     .unwrap_or(self.columns.length())
   self.columns.truncate(start)
+  self.left = left
   self.symbols = symbols.copy()
   // `start` より前は、引き継いだ途中結果に含まれるので空のまま
   let reached = Reached::all(symbols.length())
@@ -490,7 +504,8 @@ fn Search::run(
       let (edges, read) = if paths is [] {
         ([], at)
       } else {
-        edges(self.dictionary, symbols, at)
+        let (edges, read) = edges(self.dictionary, symbols, at)
+        (edges.map(edge => self.prefer_left(edge)), read)
       }
       self.columns.push({ paths, edges, read, })
     }
@@ -500,6 +515,45 @@ fn Search::run(
   let paths = reached[symbols.length()].paths().to_array()
   self.lowest = lowest_cost(paths)
   connect(self.dictionary, paths.iter(), @dictionary.boundary, limit)
+}
+
+///|
+/// 左文脈と同じ表記を優先する。
+///
+/// 対象は、文脈から表記が決まらない固有名詞と、かなで書くかどうかが書く人の好みになる語だけ。
+/// 漢字の普通の語は、同音異義語 (`橋` と `箸`) を取り違えるので優先しない。
+fn Search::prefer_left(self : Search, edge : Edge) -> Edge {
+  let surface = edge.token.surface
+  let is_same = edge.kind is Japanese &&
+    (if self.dictionary.is_proper_noun(edge.token) {
+      contains_name(self.left, surface)
+    } else {
+      surface.length() >= SAME_AS_LEFT_KANA &&
+      surface.iter().all(c => c is ('ぁ'..<='ゖ' | 'ァ'..<='ヺ' | 'ー')) &&
+      self.left.contains(surface)
+    })
+  guard is_same else { return edge }
+  {
+    ..edge,
+    token: { ..edge.token, cost: edge.token.cost - SAME_AS_LEFT_COST, },
+  }
+}
+
+///|
+/// `text` に `name` があるか。1 文字の名前 (`原`) は、ほかの語 (`大原`・`原因`) の一部を除く。
+fn contains_name(text : String, name : String) -> Bool {
+  if name.length() > 1 {
+    return text.contains(name)
+  }
+  let mut rest = text[:]
+  while rest.split_once(name) is Some((before, after)) {
+    if !before.iter().last().map_or(false, is_kanji) &&
+      !after.get_char(0).map_or(false, is_kanji) {
+      return true
+    }
+    rest = after
+  }
+  false
 }
 
 ///|

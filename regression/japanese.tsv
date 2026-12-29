@@ -49,3 +49,14 @@ yondakotogaaru	読んだことがある
 kotonakiwoeta	事なきを得た
 komattatokihasoudansuru	困ったときは相談する
 tokihakanenari	時は金なり
+
+# 左文脈と表記を揃える固有名詞と、かなの語
+saitousannhayasumi	齋藤さんは休み	齋藤さんに連絡した。
+saitousannhayasumi	斉藤さんは休み	斉藤さんに連絡した。
+tasikaniiikanngaeda	たしかにいい考えだ	たしかにそうだ。
+tasikaniiikanngaeda	確かにいい考えだ	確かにそうだ。
+
+# 左文脈と揃えない、文法で表記が変わる語
+ato,gyuunyuumokau	あと、牛乳も買う	帰った後で話す。
+eigawomiru	映画を見る	使ってみる。
+hasiwowataru	橋を渡る	箸で食べる。

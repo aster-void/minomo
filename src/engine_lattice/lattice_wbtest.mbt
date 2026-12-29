@@ -202,3 +202,26 @@ test "typos_end" {
     assert_eq((symbols, end(true), end(false)), (symbols, unfinished, finished))
   }
 }
+
+///|
+test "左文脈と表記を揃える" {
+  let dictionary = dictionary([
+    word("はら", 100, "腹"),
+    word("はら", 600, "原", left=2, right=2),
+    word("たしか", 100, "確か"),
+    word("たしか", 600, "たしか"),
+    word("はし", 100, "箸"),
+    word("はし", 600, "橋"),
+  ])
+  let search = Search::new(dictionary)
+  let convert = (left : String, symbols : String) => {
+    search.run(symbols.to_array(), 1, left~)[0].text
+  }
+  assert_eq(convert("", "hara"), "腹")
+  assert_eq(convert("原さん。", "hara"), "原")
+  // `大原`・`原因` の `原` は、名前でない
+  assert_eq(convert("大原さんの原因。", "hara"), "腹")
+  assert_eq(convert("たしかに。", "tasika"), "たしか")
+  assert_eq(convert("", "tasika"), "確か")
+  assert_eq(convert("橋。", "hasi"), "箸")
+}
