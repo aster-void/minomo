@@ -69,6 +69,8 @@ priv enum Kind {
   English
   /// 末尾の、打ちかけのローマ字
   Pending
+  /// 打ち間違いを 1 か所直した、日本語の語
+  Corrected
 }
 
 ///|
@@ -344,9 +346,21 @@ fn connect(
 priv struct Reached(Map[@dictionary.PartOfSpeech, Array[Path]])
 
 ///|
+/// 長さ `length` の記号列の、すべての位置
+fn Reached::all(length : Int32) -> Array[Reached] {
+  Array::makei(length + 1, _ => Reached(Map([])))
+}
+
+///|
+fn Reached::paths(self : Reached) -> Iter[Path] {
+  self.0.values().flat_map(group => group.iter())
+}
+
+///|
 /// 右品詞を、コストの低い順に最大 `BEAM` 種類に絞る。
 fn Reached::prune(self : Reached) -> Array[Path] {
-  let groups = self.0.values().to_array()
+  // `limits` ですべて捨てると、空のグループが残る
+  let groups = self.0.values().filter(group => !(group is [])).to_array()
   groups.sort_by((a, b) => a[0].cost.compare(b[0].cost))
   let kept = []
   for group in groups.iter().take(BEAM) {
@@ -374,11 +388,13 @@ priv struct Search {
   mut symbols : Array[Char]
   /// 前回の記号列の、位置ごとの途中結果
   columns : Array[Column]
+  /// 前回の記号列の末尾まで届いた変換の、最小のコスト。文末との連接コストは含まない
+  mut lowest : Int32
 }
 
 ///|
 fn Search::new(dictionary : @dictionary.Dictionary) -> Search {
-  { dictionary, symbols: [], columns: [], }
+  { dictionary, symbols: [], columns: [], lowest: 0, }
 }
 
 ///|
@@ -403,8 +419,13 @@ fn Search::run(
   self.columns.truncate(start)
   self.symbols = symbols.copy()
   // `start` より前は、引き継いだ途中結果に含まれるので空のまま
-  let reached : Array[Reached] = Array::makei(symbols.length() + 1, _ => {
-    Reached(Map([]))
+  let reached = Reached::all(symbols.length())
+  let limits = Array::makei(symbols.length() + 1, at => {
+    if at < start {
+      @int.MIN_VALUE
+    } else {
+      @int.MAX_VALUE
+    }
   })
   if start == 0 {
     reached[0].0[@dictionary.boundary] = [
@@ -421,32 +442,36 @@ fn Search::run(
       }
       self.columns.push({ paths, edges, read, })
     }
-    self.join(at, start, reached)
+    let { paths, edges, .. } = self.columns[at]
+    self.join(at, paths, edges, limits, reached)
   }
-  connect(
-    self.dictionary,
-    reached[symbols.length()].0.values().flat_map(group => group.iter()),
-    @dictionary.boundary,
-    limit,
-  )
+  let paths = reached[symbols.length()].paths().to_array()
+  self.lowest = lowest_cost(paths)
+  connect(self.dictionary, paths.iter(), @dictionary.boundary, limit)
 }
 
 ///|
-/// 位置 `at` までの変換に、そこから始まり `start` 以降で終わる語をつなぐ。
+/// 位置 `at` までの変換 `paths` に、そこから始まる語 `edges` をつなぎ、届いた位置の `reached` に足す。
+/// 届いた位置の `limits` 以上のコストになる変換は捨てる。
+///
+/// 英字の隣の語の打ち間違いは直さない。直すと、一覧に無い英単語の続きが消える (`GitHub の actions` の `s`)。
 fn Search::join(
   self : Search,
   at : Int32,
-  start : Int32,
+  paths : Array[Path],
+  edges : Array[Edge],
+  limits : Array[Int32],
   reached : Array[Reached],
 ) -> Unit {
-  let { paths, edges, .. } = self.columns[at]
+  let lowest = lowest_cost(paths)
   // 左品詞ごとの、連接コストを足した変換
   let joined : Map[@dictionary.PartOfSpeech, Array[Path]] = Map([])
   for edge in edges {
-    if edge.end < start {
+    let { left, right, cost, surface, } = edge.token
+    let limit = limits[edge.end]
+    if paths is [] || lowest + cost >= limit {
       continue
     }
-    let { left, right, cost, surface, } = edge.token
     let before = joined.get_or_init(left, () => {
       connect(self.dictionary, paths.iter(), left, PATHS_PER_PART)
     })
@@ -464,6 +489,17 @@ fn Search::join(
         cost >= group[PATHS_PER_PART - 1].cost {
         break
       }
+      let is_beside_english = (
+          edge.kind is Corrected &&
+          is_letter(path.text.get_char(path.text.length() - 1))
+        ) ||
+        (
+          path.words is Word({ kind: Corrected, .. }, ..) &&
+          is_letter(surface.get_char(0))
+        )
+      if cost >= limit || is_beside_english {
+        continue
+      }
       insert(
         group,
         {
@@ -476,4 +512,9 @@ fn Search::join(
       )
     }
   }
+}
+
+///|
+fn is_letter(c : Char?) -> Bool {
+  c is Some('a'..<='z' | 'A'..<='Z')
 }

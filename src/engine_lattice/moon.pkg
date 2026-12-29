@@ -4,6 +4,7 @@ import {
   "aster-void/mushin/romaji",
   "aster-void/mushin/zenz",
   "moonbitlang/core/cmp",
+  "moonbitlang/core/int",
 }
 
 import {

@@ -139,3 +139,65 @@ test "途中結果を引き継いでも、最初から探索した結果と一�
     }
   }
 }
+
+///|
+test "打ち間違いを直す" {
+  let dictionary = dictionary([
+    word("こんにちは", 100, "こんにちは"),
+    word("よ", 10, "よ"),
+    word("かいぜん", 100, "改善"),
+    word("あん", 100, "案"),
+  ])
+  let search = Search::new(dictionary)
+  let correct = (symbols : String, typos : Int32) => {
+    let typed = search.run(symbols.to_array(), 8)
+    search.correct(typed, 1, typos~, typos_end=symbols.length())
+  }
+  let corrected = (symbols, typos) => correct(symbols, typos).map(p => p.text)
+  let cases = [
+    // 余計な字・抜け・別の字・入れ替わり
+    ("konnnitihha", ["こんにちは"]),
+    ("konnnitha", ["こんにちは"]),
+    ("konnnirtiha", ["こんにちは"]),
+    ("konnniriha", ["こんにちは"]),
+    ("konnnitiahyo", ["こんにちはよ"]),
+    ("kaizenan", ["改善案"]),
+    // 正しい打鍵・数字の直後・記号は直さない
+    ("konnnitihayo", []),
+    ("5yyo", []),
+    ("5kmyo", []),
+    ("[yo", []),
+    // 英字の隣は直さない
+    ("opensyo", []),
+  ]
+  for case in cases {
+    let (symbols, expected) = case
+    assert_eq((symbols, corrected(symbols, 1)), (symbols, expected))
+  }
+  assert_eq(correct("konnnitihhayo", 1)[0].ends(), [2, 4, 6, 8, 11, 13])
+  // 直す数の上限
+  assert_eq(corrected("konnnirihakpnnnitiha", 1), [
+    "こんにりはこんにちは",
+  ])
+  assert_eq(corrected("konnnirihakpnnnitiha", 2), [
+    "こんにちはこんにちは",
+  ])
+}
+
+///|
+test "typos_end" {
+  let cases = [
+    ("sorega", 4, 6),
+    ("soreg", 2, 4),
+    ("sorega。", 7, 7),
+    ("soredaww", 4, 6),
+    ("k", 0, 0),
+    ("a", 0, 0),
+    ("ka", 0, 2),
+  ]
+  for case in cases {
+    let (symbols, unfinished, finished) = case
+    let end = unfinished => typos_end(symbols.to_array(), unfinished~)
+    assert_eq((symbols, end(true), end(false)), (symbols, unfinished, finished))
+  }
+}

@@ -18,6 +18,19 @@ pub fn Lattice::load(dictionary~ : String, model~ : String) -> Lattice raise {
 const CANDIDATES : Int32 = 8
 
 ///|
+/// `CANDIDATES` とは別に zenz に採点させる、打ち間違いを直した候補の数。`CANDIDATES` との合計は、llama.c の `MAX_TEXTS` まで。
+const CORRECTED_CANDIDATES : Int32 = 4
+
+///|
+/// 1 つの文で直す打ち間違いの数
+const TYPOS : Int32 = 2
+
+///|
+/// 直した打ち間違い 1 か所の減点。ラティスのコストに含む打ち間違いの確率だけでは、正しい打鍵を直す (「ぐえー」→「グレー」)。
+/// 12 以下では、一覧に無い英単語 (`bcp`) を直すことが増える。上げるほど、直せる打ち間違いが減る。
+const TYPO_PENALTY : Double = 14
+
+///|
 /// zenz の対数確率に対する、ラティスのコストの重み。Mozc のコストの単位 (-500 log 確率) を含む。
 const COST_WEIGHT : Double = 0.6 / 500
 
@@ -27,12 +40,21 @@ const COST_WEIGHT : Double = 0.6 / 500
 const ENGLISH_BONUS : Double = 3
 
 ///|
-/// 変換結果を良い順に返す。
+/// 変換結果を良い順に返す。`unfinished` は、打ちかけの入力かどうか。
 fn Lattice::rank(
   self : Lattice,
   input : @engine.Input,
+  unfinished~ : Bool,
 ) -> Array[Path] raise @engine.EngineError {
-  let paths = self.search.run(input.symbols.to_array(), CANDIDATES)
+  let symbols = input.symbols.to_array()
+  let typed = self.search.run(symbols, CANDIDATES)
+  let corrected = self.search.correct(
+    typed,
+    CORRECTED_CANDIDATES,
+    typos=TYPOS,
+    typos_end=typos_end(symbols, unfinished~),
+  )
+  let paths = [..typed, ..corrected]
   if paths.length() <= 1 {
     return paths
   }
@@ -47,15 +69,18 @@ fn Lattice::rank(
   })
   let scores = self.zenz.score(input.left, texts) catch {
     // zenz の文脈長に収まらない長文は、ラティスの順のまま返す
-    TooLong => return paths
+    TooLong => return typed
     error => raise EngineError("zenz: \{error}")
   }
   let ranked = paths.mapi((i, path) => {
-    let score = scores[i] -
-      path.cost.to_double() * COST_WEIGHT +
-      words[i].filter(word => word.kind is English).length().to_double() *
-      ENGLISH_BONUS
-    (score, path)
+    let bonus = words[i].fold(init=0.0, (bonus, word) => {
+      match word.kind {
+        English => bonus + ENGLISH_BONUS
+        Corrected => bonus - TYPO_PENALTY
+        Japanese | Pending => bonus
+      }
+    })
+    (scores[i] - path.cost.to_double() * COST_WEIGHT + bonus, path)
   })
   ranked.sort_by((a, b) => b.0.compare(a.0))
   ranked.map(r => r.1)
@@ -63,12 +88,12 @@ fn Lattice::rank(
 
 ///|
 pub impl @engine.Engine for Lattice with fn reading(self, input) {
-  self.rank(input).get(0).map_or("", path => path.reading())
+  self.rank(input, unfinished=true).get(0).map_or("", path => path.reading())
 }
 
 ///|
 pub impl @engine.Engine for Lattice with fn live(self, input) {
-  match self.rank(input) {
+  match self.rank(input, unfinished=true) {
     [path, ..] => { text: path.text, ends: path.ends(), }
     [] => { text: "", ends: [], }
   }
@@ -77,7 +102,7 @@ pub impl @engine.Engine for Lattice with fn live(self, input) {
 ///|
 pub impl @engine.Engine for Lattice with fn convert(self, input) {
   let kana = @romaji.to_kana(input.symbols.to_array())
-  match self.rank(input).map(path => path.text) {
+  match self.rank(input, unfinished=false).map(path => path.text) {
     [first, .. rest] =>
       {
         first,
