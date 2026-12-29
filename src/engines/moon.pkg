@@ -1,6 +1,6 @@
 import {
   "aster-void/minomo/engine",
-  "aster-void/minomo/engine_kurage",
+  "aster-void/minomo/engine_kurione",
   "aster-void/minomo/engine_plain_zenz",
   "moonbitlang/core/env",
 }

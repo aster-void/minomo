@@ -78,7 +78,7 @@ nix develop -c ./install.sh ~/.local
 
 ### エンジンの切り替え
 
-環境変数 `MINOMO_ENGINE` に `kurage` (既定) か `plain-zenz` を指定します。インストールした Minomo では `~/.config/environment.d/minomo.conf` に書き、ログインし直します。開発中は `MINOMO_ENGINE=plain-zenz ./dev.sh --convert` のように指定します。
+環境変数 `MINOMO_ENGINE` に `kurione` (既定) か `plain-zenz` を指定します。インストールした Minomo では `~/.config/environment.d/minomo.conf` に書き、ログインし直します。開発中は `MINOMO_ENGINE=plain-zenz ./dev.sh --convert` のように指定します。
 
 ### 打ち間違いの記録
 
@@ -95,7 +95,7 @@ nix develop -c ./install.sh ~/.local
 IBus ───────────────┐
 fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/minomo ─┬─ server ── plugins ── core ── engine
                                              ├─ plugins/enabled ── plugins/* ── plugins
-                                             └─ engines ─┬─ engine_kurage ─────┬─ dictionary
+                                             └─ engines ─┬─ engine_kurione ────┬─ dictionary
                                                          │                     ├─ romaji
                                                          │                     └─ zenz
                                                          └─ engine_plain_zenz ─┬─ romaji
@@ -117,7 +117,7 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/minomo ─┬─ server ─�
   - `plugins/spacing`: 日本語と英数字の間・数字と単位の間にスペースを入れます (`10kgの荷物` → `10 kg の荷物`)。笑いの `w` (`草ww`) の前後には入れません。
 - `server`: UI の実装。[PROTOCOL.md](PROTOCOL.md) の D-Bus プロトコルで、キーを受け取って表示と確定を送ります。
 - `engines`: 環境変数 `MINOMO_ENGINE` で、使うエンジンの実装を選びます。
-- `engine_kurage`: エンジンの実装 (既定)。打鍵の各位置から始まる日本語の語と英単語をつなぎ、コストの低い 8 文を zenz に採点させます。固有名詞とかなの語は、左文脈と同じ表記 (`齋藤`・`たしかに`) のコストを下げます。日本語の打ち間違いを 2 か所まで直した文も、直さない文より低コストなら加えます (`yomodachi` → 友達)。ライブ変換では、末尾を打っている途中の語とみなします (`korehats` → これはts、変換キーを押すと これは TS)。
+- `engine_kurione`: エンジンの実装 (既定)。打鍵の各位置から始まる日本語の語と英単語をつなぎ、コストの低い 8 文を zenz に採点させます。固有名詞とかなの語は、左文脈と同じ表記 (`齋藤`・`たしかに`) のコストを下げます。日本語の打ち間違いを 2 か所まで直した文も、直さない文より低コストなら加えます (`yomodachi` → 友達)。ライブ変換では、末尾を打っている途中の語とみなします (`korehats` → これはts、変換キーを押すと これは TS)。
 - `engine_plain_zenz`: エンジンの実装。読みを zenz に渡し、生成した文字列をそのまま変換結果にします。英単語は区別しません。
 - `dictionary`: 辞書のファイルの作成 (`cmd/build_dictionary`) と読み込み。取得元の書式は `dictionary/mozc`・`dictionary/meltype`・`dictionary/mozc_ut` が読みます。
 - `zenz`: libllama で zenz を呼び出し、文の採点と、読みからの変換結果の生成をします。
@@ -126,6 +126,7 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/minomo ─┬─ server ─�
 - `cmd/minomo`: UI の実装を選ぶ場所。エンジンを追加するときは、`Engine` を実装して `engines` を変更します。
 
 `regression/*.tsv` は、打鍵と期待する変換結果 (と左文脈) の組です。`cat regression/*.tsv | ./dev.sh --regression` で、結果が違う行だけを出力します。
+`bench/ime-benchmark.py` は、[ime-benchmark-system](https://github.com/Capitata-dev/ime-benchmark-system) の問題を変換し、公開されているほかの IME の結果と並べた正解率の表を出力します。
 `e2e/client.sh` は、隔離した IBus と fcitx5 に D-Bus で打鍵し、確定した文字列を期待値と比べるテストです (コンテナと画面は使いません)。
 `e2e/run.sh` は、rpm をビルドしてコンテナに入れ、仮想の画面で GUI アプリに打鍵するテストです (podman が必要です)。
 

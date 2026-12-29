@@ -1,6 +1,6 @@
 ///|
 /// 本物の辞書を使う。`./dev.sh --convert </dev/null` で作り、次のように実行する。
-/// `MINOMO_DICTIONARY=$(echo $PWD/_build/dictionary-*) nix develop -c moon bench --release -p aster-void/minomo/engine_kurage`
+/// `MINOMO_DICTIONARY=$(echo $PWD/_build/dictionary-*) nix develop -c moon bench --release -p aster-void/minomo/engine_kurione`
 test "探索" (b : @bench.T) {
   guard @env.get_env_var("MINOMO_DICTIONARY") is Some(path) else {
     fail("環境変数 MINOMO_DICTIONARY が無い")

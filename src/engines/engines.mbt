@@ -1,9 +1,9 @@
 ///|
 /// 環境変数 `MINOMO_ENGINE` で選んだエンジンを読み込む。
 pub fn load() -> &@engine.Engine raise {
-  match @env.get_env_var("MINOMO_ENGINE").unwrap_or("kurage") {
-    "kurage" =>
-      @engine_kurage.Kurage::load(
+  match @env.get_env_var("MINOMO_ENGINE").unwrap_or("kurione") {
+    "kurione" =>
+      @engine_kurione.Kurione::load(
         dictionary=env("MINOMO_DICTIONARY"),
         model=env("MINOMO_MODEL"),
       )
@@ -11,7 +11,7 @@ pub fn load() -> &@engine.Engine raise {
     "plain-zenz" =>
       @engine_plain_zenz.PlainZenz::load(model=env("MINOMO_MODEL"))
       as &@engine.Engine
-    name => fail("MINOMO_ENGINE は kurage か plain-zenz: \{name}")
+    name => fail("MINOMO_ENGINE は kurione か plain-zenz: \{name}")
   }
 }
 

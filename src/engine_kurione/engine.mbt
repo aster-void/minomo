@@ -1,12 +1,12 @@
 ///|
 /// 辞書のラティスで変換の候補を作り、zenz で並べ替えるエンジン
-struct Kurage {
+struct Kurione {
   search : Search
   zenz : @zenz.Zenz
 }
 
 ///|
-pub fn Kurage::load(dictionary~ : String, model~ : String) -> Kurage raise {
+pub fn Kurione::load(dictionary~ : String, model~ : String) -> Kurione raise {
   {
     search: Search::new(@dictionary.Dictionary::load(dictionary)),
     zenz: @zenz.Zenz::load(model),
@@ -41,8 +41,8 @@ const ENGLISH_BONUS : Double = 3
 
 ///|
 /// 変換結果を良い順に返す。`unfinished` は、打ちかけの入力かどうか。
-fn Kurage::rank(
-  self : Kurage,
+fn Kurione::rank(
+  self : Kurione,
   input : @engine.Input,
   unfinished~ : Bool,
 ) -> Array[Path] raise @engine.EngineError {
@@ -87,12 +87,12 @@ fn Kurage::rank(
 }
 
 ///|
-pub impl @engine.Engine for Kurage with fn reading(self, input) {
+pub impl @engine.Engine for Kurione with fn reading(self, input) {
   self.rank(input, unfinished=true).get(0).map_or("", path => path.reading())
 }
 
 ///|
-pub impl @engine.Engine for Kurage with fn live(self, input) {
+pub impl @engine.Engine for Kurione with fn live(self, input) {
   match self.rank(input, unfinished=true) {
     [path, ..] => { text: path.text, ends: path.ends(), }
     [] => { text: "", ends: [], }
@@ -100,7 +100,7 @@ pub impl @engine.Engine for Kurage with fn live(self, input) {
 }
 
 ///|
-pub impl @engine.Engine for Kurage with fn convert(self, input) {
+pub impl @engine.Engine for Kurione with fn convert(self, input) {
   let kana = @romaji.to_kana(input.symbols.to_array())
   match self.rank(input, unfinished=false).map(path => path.text) {
     [first, .. rest] =>
@@ -117,6 +117,6 @@ pub impl @engine.Engine for Kurage with fn convert(self, input) {
 }
 
 ///|
-pub impl @engine.Engine for Kurage with fn accepted(_, _, _) {
+pub impl @engine.Engine for Kurione with fn accepted(_, _, _) {
   ()
 }
