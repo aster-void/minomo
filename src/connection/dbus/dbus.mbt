@@ -121,7 +121,8 @@ fn DBus::write(
 priv enum Reply {
   Empty
   Value(String, (@moondbus.Encoder) -> Unit)
-  UnknownMethod(String)
+  /// org.freedesktop.DBus.Error の後の名前と、説明
+  Error(String, String)
 }
 
 ///|
@@ -146,9 +147,13 @@ fn DBus::reply(
           serial,
         )
       }
-      UnknownMethod(name) =>
+      Error(name, message) =>
         @moondbus.build_error(
-          sender, call, "org.freedesktop.DBus.Error.UnknownMethod", name, serial,
+          sender,
+          call,
+          "org.freedesktop.DBus.Error.\{name}",
+          message,
+          serial,
         )
     },
   )
@@ -219,10 +224,9 @@ fn DBus::read(
     name,
     @moondbus.Decoder::new(message.body),
   ) catch {
-    @moondbus.DecodeError::DecodeError(reason) =>
-      raise ConnectionError(
-        "\{iface}.\{name} の引数を読めない: \{reason}",
-      )
+    // 理由には、届いた値が入る。NUL を含む文字列を送ると、D-Bus に切断される
+    @moondbus.DecodeError::DecodeError(_) =>
+      Reply(Error("InvalidArgs", "\{iface}.\{name}"))
     _ => panic()
   }
   // NO_REPLY_EXPECTED
@@ -263,7 +267,9 @@ fn DBus::dispatch(
   name : String,
   args : @moondbus.Decoder,
 ) -> Dispatched raise {
-  let unknown : Dispatched = Reply(UnknownMethod("\{path} \{iface}.\{name}"))
+  let unknown : Dispatched = Reply(
+    Error("UnknownMethod", "\{path} \{iface}.\{name}"),
+  )
   let iface = match iface.strip_prefix(self.bus.interface_prefix()) {
     Some(suffix) => suffix.to_owned()
     None => iface

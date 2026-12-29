@@ -158,8 +158,9 @@ fn Client::type_line(
         IBus => @minomo_dbus.write_text(e, left)
         Fcitx5 => e.string(left)
       }
-      e.u32(left.char_length()) // カーソル
-      e.u32(left.char_length()) // 選択範囲の端
+      // Qt と同じく UTF-16 の長さで送る。絵文字があると、文字数を超える
+      e.u32(left.length()) // カーソル
+      e.u32(left.length()) // 選択範囲の端
     })
   }
   let mut rest = line[:]

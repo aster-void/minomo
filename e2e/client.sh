@@ -7,6 +7,7 @@ cd "$(dirname "$0")/.."
 cases=(
   'korehapendesu' 'これはペンです'
   $'API\tkana' ' かな'                                    # 左文脈
+  $'API😀\tkana' 'かな'                                   # カーソルの位置が、左文脈の文字数を超える
   'kyouha <Left>a' '今日は<Left>あ'                       # 確定してからキーをアプリに渡す
   'kyouha<C-a>' '今日は<C-a>'
   'kyouha<FocusOut>korehapendesu' '今日はこれはペンです'
