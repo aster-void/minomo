@@ -53,12 +53,17 @@ cases=(
   'a <BS><Candidates>' '[]あ'
   'a <FocusOut><Candidates>' 'あ[]'
   # 予測
+  'tanosii\bigcu<Candidates>' '[楽しい⋃ (\bigcup)|楽しい⨃ (\bigcupdot)]楽しい\bigcu'
+  'tanosii\bigcu<Tab><Candidates>' '[*楽しい⋃ (\bigcup)|楽しい⨃ (\bigcupdot)|tanosii\bigcu]楽しい⋃'
+  '\bigcu <Down><Candidates>' '[⋃ (\bigcup)|*⨃ (\bigcupdot)|\bigcu]⨃'
+  '\bigcu<Up><BS><Candidates>' '[⋃ (\bigcup)|⨃ (\bigcupdot)]\bigcu'
   'a<Tab>' 'あ<Tab>'
 )
 
 # IBus の候補窓のクリックは、ibus-daemon のパネルからしか送れない
 fcitx5_cases=(
   'a <Click><Candidates>' '[あ|*亜|ア|在|有|a]亜'
+  '\bigcu<Click><Candidates>' '[⋃ (\bigcup)|*⨃ (\bigcupdot)|\bigcu]⨃'
 )
 
 # check <名前> <ケースの配列の名前> [dev.sh の引数]

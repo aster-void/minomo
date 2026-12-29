@@ -46,7 +46,7 @@ pub fn plugins(
   plugins.append([
     @symbols.Spelling::{ table: [("…", format.ellipsis)], },
     // 打鍵は、配列の先頭のプラグインから加工する。Ligature は、綴りの一部 (`zh`) も置き換えるので、記法を先に適用する
-    @notation.Latex::new(),
+    @notation.Commands::new(emoji=() => Map([])),
     @notation.Html::new(),
     // Punctuation は `/=` の `/` なども置き換えるので、Ligature を先に適用する
     @symbols.Ligature::{ },

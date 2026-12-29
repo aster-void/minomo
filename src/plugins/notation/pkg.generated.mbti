@@ -11,13 +11,13 @@ import {
 // Errors
 
 // Types and methods
+type Commands
+pub fn Commands::new(emoji~ : () -> Map[String, String]) -> Self
+pub impl @plugins.Plugin for Commands
+
 type Html
 pub fn Html::new() -> Self
 pub impl @plugins.Plugin for Html
-
-type Latex
-pub fn Latex::new() -> Self
-pub impl @plugins.Plugin for Latex
 
 // Type aliases
 
