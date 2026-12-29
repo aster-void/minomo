@@ -394,6 +394,7 @@ PureScript
 PuTTY
 PyCharm
 pyenv
+Pyright
 pytest
 Qdrant
 QEMU
@@ -451,6 +452,7 @@ Solidity
 SolidJS
 Solr
 Sotheby's
+spaCy
 Spark
 Speakerdeck
 Spider-Man
