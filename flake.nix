@@ -43,7 +43,7 @@
         MINOMO_MOZC = "${mozc}/src/data/dictionary_oss";
         MINOMO_MELTYPE = "${meltype}/dictionaries/words";
         MINOMO_MOZC_UT = pkgs.runCommand "mozc-ut.txt" { } ''
-          bash ${./data/mozc-ut.sh} \
+          bash ${./dictionary/scripts/mozc-ut.sh} \
             ${mozcUt "edict2" "8fe8f7918baf513c3d7e243807dfcda2d5c30139" "1e62cb480101cbcc5a84ba981b370909e9f43973c1b7c6063c04a12eccd72530"} \
             ${mozcUt "place-names" "e2383cdb232f5624db02be8f445f4f63f95ecc43" "229e21c29c9ce5ccffd61183f97700f2625ffc65685d1fc6cdc3bb86b313728e"} \
             ${mozcUt "sudachidict" "13129ddebe1cb8eabb63feccbe157adec4e1de01" "1b9555338cc36606a5f497a2f57a0f9b948fa02d8c13d18ee9cfb5c99fb9d86e"} \
@@ -52,7 +52,7 @@
             > $out
         '';
         MINOMO_SCOWL = pkgs.runCommand "scowl.txt" { } ''
-          bash ${./data/scowl.sh} ${scowl} > $out
+          bash ${./dictionary/scripts/scowl.sh} ${scowl} > $out
         '';
       };
     };

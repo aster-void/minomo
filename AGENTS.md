@@ -15,7 +15,7 @@
   | コマンド | 変更なし | clone や worktree を作った直後 | |
   |---|---|---|---|
   | `moon test` | 1 秒 | 1 分 | |
-  | `./dev.sh --convert` | 1 秒 | 30 秒 | `data` か `src/dictionary` を変えると、辞書の作り直しで +5 秒 |
+  | `./dev.sh --convert` | 1 秒 | 30 秒 | `dictionary` か `src/dictionary` を変えると、辞書の作り直しで +5 秒 |
   | `./dev.sh --regression` (`regression/*.tsv` の全件) | 7 秒 | (未計測) | |
   | `e2e/client.sh` | 1 分 | 3 分 | |
   | `packaging/build.sh` | 10 秒 | 3〜5 分 | `ccache` のキャッシュ (`packaging/Containerfile`) が空なら 7〜14 分 |

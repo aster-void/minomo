@@ -4,7 +4,7 @@
 const COST : Int32 = 9000
 
 ///|
-/// data/mozc-ut.sh の出力 (読み・表記)。すべての語が名詞。
+/// dictionary/scripts/mozc-ut.sh の出力 (読み・表記)。すべての語が名詞。
 pub fn words(
   text : String,
   parts : Map[String, @dictionary.PartOfSpeech],

@@ -118,8 +118,8 @@ grep -qx 'version = "%{version}"' moon.mod
 mkdir moonbit mozc meltype
 tar xf %{SOURCE5} -C mozc --strip-components=1 mozc-%{mozc}/LICENSE mozc-%{mozc}/src/data/dictionary_oss
 tar xf %{SOURCE10} -C meltype --strip-components=1 Meltype-%{meltype}/THIRD-PARTY-NOTICES.md Meltype-%{meltype}/dictionaries/words
-data/mozc-ut.sh %{SOURCE11} %{SOURCE12} %{SOURCE13} %{SOURCE14} %{SOURCE15} > mozc-ut.txt
-data/scowl.sh %{SOURCE16} > scowl.txt
+dictionary/scripts/mozc-ut.sh %{SOURCE11} %{SOURCE12} %{SOURCE13} %{SOURCE14} %{SOURCE15} > mozc-ut.txt
+dictionary/scripts/scowl.sh %{SOURCE16} > scowl.txt
 tar xf %{SOURCE3} -C moonbit
 tar xf %{SOURCE4} -C moonbit/lib
 # アーカイブの中のファイルには実行権限が無い

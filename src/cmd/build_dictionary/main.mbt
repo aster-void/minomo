@@ -1,11 +1,11 @@
 ///|
-/// Mozc・Meltype・Mozc-UT・SCOWL の辞書と data/ の一覧から、Minomo が実行時に読む辞書を作る。
+/// Mozc・Meltype・Mozc-UT・SCOWL の辞書と dictionary/ の一覧から、Minomo が実行時に読む辞書を作る。
 fn main {
   try {
-    guard @env.args() is [_, mozc, mozc_ut, scowl, data, out, .. meltype] &&
+    guard @env.args() is [_, mozc, mozc_ut, scowl, lists, out, .. meltype] &&
       meltype is [_, ..] else {
       fail(
-        "usage: build_dictionary <Mozc の data/dictionary_oss> <data/mozc-ut.sh の出力> <data/scowl.sh の出力> <data> <出力> <Meltype の dictionaries/words/*.txt>",
+        "usage: build_dictionary <Mozc の data/dictionary_oss> <dictionary/scripts/mozc-ut.sh の出力> <dictionary/scripts/scowl.sh の出力> <dictionary> <出力> <Meltype の dictionaries/words/*.txt>",
       )
     }
     let parts = @mozc.parts(text("\{mozc}/id.def"))
@@ -31,13 +31,13 @@ fn main {
     }
     // Mozc に同じ読みと表記の語があっても、品詞が違う (`ばい` は名詞だけがある)
     for name in ["dialect", "notation"] {
-      words.append(@dialect.words(text("\{data}/\{name}.txt"), parts))
+      words.append(@dialect.words(text("\{lists}/\{name}.txt"), parts))
     }
     let english = []
     for name in ["words", "names", "acronyms"] {
-      english.append(list(text("\{data}/english/\{name}.txt")))
+      english.append(list(text("\{lists}/english/\{name}.txt")))
     }
-    // 大文字と小文字だけが違う語 (`art` と `ART`) は、data/ の表記を使う
+    // 大文字と小文字だけが違う語 (`art` と `ART`) は、dictionary/ の表記を使う
     let listed : Map[String, String] = Map([])
     for word in english {
       listed[word.to_lower()] = word
@@ -54,7 +54,7 @@ fn main {
       !@romaji.is_readable(word.to_array(), 0)
     })
     let excluded = []
-    for line in list(text("\{data}/excluded-readings.tsv")) {
+    for line in list(text("\{lists}/excluded-readings.tsv")) {
       guard line.split_once("\t") is Some((reading, surface)) else {
         fail("excluded-readings.tsv: \{line}")
       }
@@ -88,7 +88,7 @@ fn text(path : String) -> String raise {
 }
 
 ///|
-/// data/ の一覧の、空行と注釈を除いた行
+/// dictionary/ の一覧の、空行と注釈を除いた行
 fn list(text : String) -> Array[String] {
   text
   .split("\n")

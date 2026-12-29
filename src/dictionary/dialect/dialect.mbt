@@ -1,5 +1,5 @@
 ///|
-/// data/dialect.txt と data/notation.txt の語。書式は dialect.txt の先頭にある。
+/// dictionary/dialect.txt と dictionary/notation.txt の語。書式は dialect.txt の先頭にある。
 pub fn words(
   text : String,
   parts : Map[String, @dictionary.PartOfSpeech],

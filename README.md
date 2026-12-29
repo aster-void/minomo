@@ -57,9 +57,9 @@ nix develop -c ./install.sh ~/.local
 - 略称の読み (`SHORTENED`)・誤読 (`MISSPELLED`)・`VARIANT`
 - Mozc の辞書にある、読みと表記の組
 
-方言の語尾や言い回し (`〜ばい`・`〜じゃけえ`・`でら`) は、品詞とコストを付けて `data/dialect.txt` に書きます。書式はファイルの先頭にあります。Mozc の辞書に足りない品詞の語 (`帰った後で` の `後`) は、同じ書式で `data/notation.txt` に書きます。
+方言の語尾や言い回し (`〜ばい`・`〜じゃけえ`・`でら`) は、品詞とコストを付けて `dictionary/dialect.txt` に書きます。書式はファイルの先頭にあります。Mozc の辞書に足りない品詞の語 (`帰った後で` の `後`) は、同じ書式で `dictionary/notation.txt` に書きます。
 
-英字のまま出力する単語は、Meltype の辞書の綴り (`SPELLING`) からも取り込みます。Meltype に無い単語と、ローマ字としても読める単語は、`data/english/` に 1 行 1 語で書きます。同じ綴りは、3 つの表を通して 1 回だけ書けます。大文字・小文字が Meltype と違うときは、`data/english/` の表記を使います。
+英字のまま出力する単語は、Meltype の辞書の綴り (`SPELLING`) からも取り込みます。Meltype に無い単語と、ローマ字としても読める単語は、`dictionary/english/` に 1 行 1 語で書きます。同じ綴りは、3 つの表を通して 1 回だけ書けます。大文字・小文字が Meltype と違うときは、`dictionary/english/` の表記を使います。
 
 - `names.txt`: 製品・サービス・企業・言語・コマンドの名前 (`GitHub`・`npm`)
 - `acronyms.txt`: 名前以外の略語 (`API`・`SaaS`)
@@ -69,7 +69,7 @@ nix develop -c ./install.sh ~/.local
 
 ローマ字としても読める 2〜4 文字の語のうち、日本語の文に英字で書くことがほとんど無い語 (`bar`・`my`) や、よく使う日本語と同じ綴りの語 (`demo` = でも、`site` = して) は、日本語の変換を妨げるので入れません。
 
-これらの一覧に無い小文字の英単語は、[SCOWL](http://wordlist.aspell.net/) の約 7 万語から取り込みます (`citadel`・`compliment`)。一覧の語よりコストが高く、短い語やローマ字としても読める語は含みません。よく使う語や、日本語になってしまう語は `data/english/` に書きます。
+これらの一覧に無い小文字の英単語は、[SCOWL](http://wordlist.aspell.net/) の約 7 万語から取り込みます (`citadel`・`compliment`)。一覧の語よりコストが高く、短い語やローマ字としても読める語は含みません。よく使う語や、日本語になってしまう語は `dictionary/english/` に書きます。
 
 大文字で始まる綴りと、変数名 (`foo_bar`・`camelCase`) は、表に無くても英字のまま出力します。
 
