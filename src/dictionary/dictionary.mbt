@@ -221,6 +221,23 @@ pub fn Dictionary::is_english(
 }
 
 ///|
+/// `Sources` の `loanwords` の語の見出しの先頭に付ける文字
+const LOANWORD : Char = '\u{4}'
+
+///|
+/// 小文字だけの英単語 `word` を、日本語の文章で書くときのカタカナの語。
+/// 綴りがカタカナの語のローマ字でもある語 (`pen`) には無い。どちらの表記にするかを、`word` のままの確率で決めるため。
+pub fn Dictionary::loanword(self : Dictionary, word : String) -> String? {
+  let mut prefix = self.advance(self.japanese(), LOANWORD)
+  for c in word {
+    guard prefix is Some(p) else { return None }
+    prefix = self.advance(p, c)
+  }
+  guard prefix is Some(p) && self.tokens(p) is [token, ..] else { return None }
+  Some(token.surface)
+}
+
+///|
 /// 見出しの `depth` 番目のコード単位。見出しがそこで終わっていれば -1。
 fn Dictionary::unit_at(self : Dictionary, key : Int32, depth : Int32) -> Int32 {
   let at = u32(self.bytes, self.key_offsets + key * 4) + depth

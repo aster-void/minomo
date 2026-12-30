@@ -1,4 +1,5 @@
 import {
+  "aster-void/minomo/romaji",
   "moonbitlang/core/cmp",
   "moonbitlang/core/int",
   "moonbitlang/core/encoding/utf8",

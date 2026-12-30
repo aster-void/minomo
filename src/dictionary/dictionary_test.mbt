@@ -35,9 +35,16 @@ fn sources(words : Array[@dictionary.Word]) -> @dictionary.Sources {
       "記号,アルファベット,*,*,*,*,*": PartOfSpeech(5),
       "記号,一般,*,*,*,*,*": PartOfSpeech(6),
     },
-    english: ["GitHub", "Node.js"],
+    english: ["GitHub", "Node.js", "pen", "server"],
     common_english: ["github", "citadel"],
     spaced_english: ["make"],
+    loanwords: [
+      ("server", ["サーバ", "サーバー"]),
+      ("citadel", ["シタデル"]),
+      ("github", ["ギットハブ"]),
+      ("pen", ["ペン"]),
+      ("page", ["ページ"]),
+    ],
     excluded: [("ぜん", "前")],
   }
 }
@@ -88,6 +95,25 @@ test "build した辞書を引く" {
   assert_eq(english("node。js")[0], "Node.js")
   assert_eq(english("citadel"), ["citadel"])
   assert_eq(dictionary.connection(PartOfSpeech(2), PartOfSpeech(3)), 170)
+}
+
+///|
+test "英単語に対応するカタカナの語" {
+  let dictionary = @dictionary.Dictionary::parse(
+    build(
+      sources([
+        word("さーば", 1, 1, 5000, "サーバ"),
+        word("さーばー", 1, 1, 4000, "サーバー"),
+      ]),
+    ),
+  )
+  assert_eq(dictionary.loanword("server"), Some("サーバー"))
+  assert_eq(dictionary.loanword("citadel"), Some("シタデル"))
+  assert_eq(dictionary.loanword("serve"), None)
+  // 表記に大文字がある語・綴りがカタカナの語のローマ字でもある語・一覧に無い語
+  for word in ["github", "pen", "page"] {
+    assert_eq(dictionary.loanword(word), None)
+  }
 }
 
 ///|

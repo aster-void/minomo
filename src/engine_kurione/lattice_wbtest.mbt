@@ -37,6 +37,7 @@ fn dictionary(words : Array[@dictionary.Word]) -> @dictionary.Dictionary raise {
         english: ["Zenn", "open", "quizlet"],
         common_english: [],
         spaced_english: [],
+        loanwords: [],
         excluded: [],
       },
       symbols => symbols.replace(old="zl", new="→"),
@@ -400,7 +401,7 @@ test "2 つの変換の違う所" {
   ])
   let differences = (symbols : String) => {
     let paths = Search::new(dictionary).run(symbols.to_array(), 2)
-    Difference::between(paths[0], paths[1])
+    Difference::between(paths[0], paths[1], word => word.token.surface)
   }
   assert_eq(
     differences("nobunno"),

@@ -21,6 +21,7 @@ pub fn Dictionary::english(Self) -> Prefix?
 pub fn Dictionary::is_english(Self, String, unfinished~ : Bool) -> Bool
 pub fn Dictionary::is_proper_noun(Self, Token) -> Bool
 pub fn Dictionary::japanese(Self) -> Prefix
+pub fn Dictionary::loanword(Self, String) -> String?
 pub fn Dictionary::lowest_cost(Self, Prefix) -> Int32?
 pub fn Dictionary::numeral(Self, String, String) -> Numeral?
 pub fn Dictionary::parse(Bytes) -> Self raise
@@ -45,6 +46,7 @@ pub(all) struct Sources {
   english : Array[String]
   common_english : Array[String]
   spaced_english : Array[String]
+  loanwords : Array[(String, Array[String])]
   excluded : Array[(String, String)]
 }
 

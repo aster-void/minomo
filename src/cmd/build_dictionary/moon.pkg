@@ -2,6 +2,7 @@ import {
   "aster-void/minomo/config",
   "aster-void/minomo/dictionary",
   "aster-void/minomo/dictionary/dialect",
+  "aster-void/minomo/dictionary/e2k",
   "aster-void/minomo/dictionary/meltype",
   "aster-void/minomo/dictionary/mozc",
   "aster-void/minomo/dictionary/mozc_ut",

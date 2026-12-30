@@ -1,11 +1,11 @@
 ///|
-/// Mozc・Meltype・Mozc-UT・SCOWL の辞書と dictionary/ の一覧から、Minomo が実行時に読む辞書を作る。
+/// Mozc・Meltype・Mozc-UT・SCOWL・e2k の辞書と dictionary/ の一覧から、Minomo が実行時に読む辞書を作る。
 fn main {
   try {
-    guard @env.args() is [_, mozc, mozc_ut, scowl, lists, out, .. meltype] &&
+    guard @env.args() is [_, mozc, mozc_ut, scowl, e2k, lists, out, .. meltype] &&
       meltype is [_, ..] else {
       fail(
-        "usage: build_dictionary <Mozc の data/dictionary_oss> <dictionary/scripts/mozc-ut.sh の出力> <dictionary/scripts/scowl.sh の出力> <dictionary> <出力> <Meltype の dictionaries/words/*.txt>",
+        "usage: build_dictionary <Mozc の data/dictionary_oss> <dictionary/scripts/mozc-ut.sh の出力> <dictionary/scripts/scowl.sh の出力> <e2k の katakana_dict.jsonl> <dictionary> <出力> <Meltype の dictionaries/words/*.txt>",
       )
     }
     let parts = @mozc.parts(text("\{mozc}/id.def"))
@@ -93,6 +93,7 @@ fn main {
           english,
           common_english,
           spaced_english,
+          loanwords: @e2k.loanwords(text(e2k)),
           excluded,
         },
         symbols => {

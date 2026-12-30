@@ -72,7 +72,7 @@ pub fn Zenz::load(path : String) -> Zenz raise ZenzError {
 
 ///|
 /// モデルに渡す左文脈の文字数。
-const LEFT_LENGTH : Int32 = 40
+pub const LEFT_LENGTH : Int32 = 40
 
 ///|
 /// 変換の対象にならない記号 (矢印・数学記号・ダッシュなど)。日本語の約物と ASCII は含まない。

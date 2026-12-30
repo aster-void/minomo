@@ -27,6 +27,10 @@
         url = "https://downloads.sourceforge.net/wordlist/scowl-2020.12.07.tar.gz";
         sha256 = "5587667caa20c4891390c2d42dbb4d5c4c3f41bee77af1457ece3ba23fb859cc";
       };
+      e2k = pkgs.fetchurl {
+        url = "https://github.com/Patchethium/e2k/releases/download/0.2.0/katakana_dict.jsonl";
+        sha256 = "bce5c1740f256565efa3462664966b14eb52a87f4272129e293f81308118c914";
+      };
       # packaging/minomo.spec の Source11〜15
       mozcUt = name: rev: sha256: pkgs.fetchurl {
         url = "https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-${name}/${rev}/mozcdic-ut-${name}.txt.bz2";
@@ -51,6 +55,7 @@
             ${mozcUt "jawiki" "365cfde5ccc60a9fd980a15d83d30572f4839e4b" "5095969ed038d497347739f023dd16d93a25dfa0950ec9261a6284636c980396"} \
             > $out
         '';
+        MINOMO_E2K = e2k;
         MINOMO_SCOWL = pkgs.runCommand "scowl.txt" { } ''
           bash ${./dictionary/scripts/scowl.sh} ${scowl} > $out
         '';

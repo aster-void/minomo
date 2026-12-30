@@ -1063,22 +1063,26 @@ const RESPELLED_COST : Int32 = 6000
 /// 同じ読みの、2 つの変換の違う所
 #derive(Eq, Debug)
 priv struct Difference {
-  /// 違う所の前までの文
+  /// 違う所の前までの、zenz に渡す文
   before : String
   reading : String
   texts : (String, String)
 }
 
 ///|
-/// 違う所に、日本語でない語か、読みの違う語があれば None
-fn Difference::between(a : Path, b : Path) -> Difference? {
+/// 違う所に、日本語でない語か、読みの違う語があれば None。`spoken` は、zenz に渡す語の表記
+fn Difference::between(
+  a : Path,
+  b : Path,
+  spoken : (Edge) -> String,
+) -> Difference? {
   let is_same = (a : Edge, b : Edge) => {
     a.end == b.end && a.token.surface == b.token.surface
   }
   let mut before = ""
   let mut rest = (a.words.to_array()[:], b.words.to_array()[:])
   while rest is ([a, .. rest_a], [b, .. rest_b]) && is_same(a, b) {
-    before = "\{before}\{a.token.surface}"
+    before = "\{before}\{spoken(a)}"
     rest = (rest_a, rest_b)
   }
   while rest is ([.. rest_a, a], [.. rest_b, b]) && is_same(a, b) {

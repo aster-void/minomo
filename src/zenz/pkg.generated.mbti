@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub const LEFT_LENGTH : Int32 = 40
+
 pub fn is_symbol(Char) -> Bool
 
 // Errors

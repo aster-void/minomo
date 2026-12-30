@@ -18,6 +18,8 @@ pub(all) struct Sources {
   common_english : Array[String]
   /// 日本語の打鍵には混ぜず、空白で区切った打鍵が英単語かの判定だけに使う語。小文字だけの綴り
   spaced_english : Array[String]
+  /// 小文字だけの英単語と、対応するカタカナの語
+  loanwords : Array[(String, Array[String])]
   /// 除く語 (読み・表記)
   excluded : Array[(String, String)]
 }
@@ -118,6 +120,44 @@ fn with_number_bonus(sources : Sources) -> Sources {
 }
 
 ///|
+/// 表記がカタカナの語の、最小のコスト
+fn katakana_costs(words : Array[Word]) -> Map[String, Int32] {
+  let costs : Map[String, Int32] = Map([])
+  for word in words {
+    let { surface, cost, .. } = word.token
+    if surface.iter().all(c => c is ('ァ'..<='ヺ' | 'ー')) &&
+      costs.get(surface).map_or(true, known => cost < known) {
+      costs[surface] = cost
+    }
+  }
+  costs
+}
+
+///|
+/// 最もよく使う表記。英単語と別の語 (`rocket` のルッコラ) や、珍しい表記 (`service` のサーヴィス) が混ざっている。
+fn common_katakana(
+  katakana : Array[String],
+  costs : Map[String, Int32],
+) -> String? {
+  let mut common = None
+  for word in katakana {
+    let cost = costs.get_or_default(word, @int.MAX_VALUE)
+    if common.map_or(true, known => (cost, word) < known) {
+      common = Some((cost, word))
+    }
+  }
+  common.map(known => known.1)
+}
+
+///|
+/// 英単語の綴りが、カタカナの語のローマ字でもあるか (`pen`)
+fn is_same_spelling(word : String, katakana : String) -> Bool {
+  let word = word.to_array()
+  @romaji.is_readable(word, 0) &&
+  @romaji.to_katakana(@romaji.to_kana(word)) == katakana
+}
+
+///|
 /// `preprocess` は、打鍵からエンジンに渡す記号列を作る関数。英単語の見出しを、エンジンが受け取る記号列に揃える (`Node.js` → `node。js`)。
 pub fn build(sources : Sources, preprocess : (String) -> String) -> Bytes raise {
   guard sources.connections.costs.length() ==
@@ -186,9 +226,12 @@ pub fn build(sources : Sources, preprocess : (String) -> String) -> Bytes raise 
       }
     }
   }
+  // 英単語の表記
+  let used = Set::from_iter(english.values())
   for word in sources.common_english {
     let key = preprocess(word)
     if !english.contains(key) {
+      used.add(word)
       let cost = COMMON_ENGLISH_COST +
         COMMON_ENGLISH_LETTER_COST * word.length()
       rows.push(("\{ENGLISH}\{key}", noun, noun, cost, word))
@@ -196,6 +239,15 @@ pub fn build(sources : Sources, preprocess : (String) -> String) -> Bytes raise 
   }
   for word in sources.spaced_english {
     rows.push(("\{SPACED_ENGLISH}\{word}", noun, noun, 0, word))
+  }
+  let costs = katakana_costs(sources.words)
+  for loanword in sources.loanwords {
+    let (word, katakana) = loanword
+    if used.contains(word) &&
+      common_katakana(katakana, costs) is Some(katakana) &&
+      !is_same_spelling(word, katakana) {
+      rows.push(("\{LOANWORD}\{word}", noun, noun, 0, katakana))
+    }
   }
   rows.sort_by((a, b) => {
     // `Dictionary::advance` が引く順序。`compare` は長さを先に比べる

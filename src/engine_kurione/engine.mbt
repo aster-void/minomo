@@ -75,6 +75,42 @@ const READING_GAP : Double = 3
 const READING_WEIGHT : Double = 0.75
 
 ///|
+/// zenz に渡す、語の表記。zenz は、英単語の綴りから意味をほとんど読み取れず、`printer の紙` より `printer の上` の確率を高く見積もるので、
+/// カタカナの語に替える。大文字を含む表記は、日本語の文章でも英字で書く名前なので替えない。
+fn Kurione::spoken(self : Kurione, word : Edge) -> String {
+  let { surface, .. } = word.token
+  if word.kind is (English | CorrectedEnglish) &&
+    self.search.dictionary.loanword(surface) is Some(katakana) {
+    katakana
+  } else {
+    surface
+  }
+}
+
+///|
+/// zenz に渡す左文脈。英単語を `spoken` と同じように替える。
+fn Kurione::spoken_left(self : Kurione, left : String) -> String {
+  let chars = left.to_array()
+  let out = StringBuilder()
+  // 長い文章のすべてを調べないように、zenz が使う範囲に限る
+  let mut at = @cmp.maximum(chars.length() - @zenz.LEFT_LENGTH, 0)
+  while at < chars.length() {
+    let start = at
+    while is_letter(chars.get(at)) {
+      at += 1
+    }
+    if at == start {
+      out.write_char(chars[at])
+      at += 1
+    } else {
+      let word = String::from_array(chars[start:at])
+      out.write_string(self.search.dictionary.loanword(word).unwrap_or(word))
+    }
+  }
+  out.to_string()
+}
+
+///|
 /// zenz の点とラティスのコストを合わせた、`paths` それぞれの点。互いの比較にだけ使える。zenz の文脈長に収まらなければ None
 fn Kurione::score(
   self : Kurione,
@@ -87,10 +123,10 @@ fn Kurione::score(
     words
     .iter()
     .filter(word => !(word.kind is Pending))
-    .map(word => word.token.surface)
+    .map(word => self.spoken(word))
     .join("")
   })
-  let scores = self.zenz.score(left, texts) catch {
+  let scores = self.zenz.score(self.spoken_left(left), texts) catch {
     TooLong => return None
     error => raise EngineError("zenz: \{error}")
   }
@@ -175,12 +211,14 @@ fn Kurione::compare_readings(
 ) -> Unit raise @engine.EngineError {
   guard ranked is [(best, first), (next, second), ..] &&
     best - next <= READING_GAP &&
-    Difference::between(first, second) is Some({ before, reading, texts, }) &&
+    Difference::between(first, second, word => self.spoken(word))
+    is Some({ before, reading, texts, }) &&
     // zenz は、カタカナで渡した読みをそのまま写した表記の確率を高く見積もる (「査収」→「サ終」)
     count_katakana(texts.1) <= count_katakana(texts.0) else {
     return
   }
   let katakana = @romaji.to_katakana(reading)
+  let left = self.spoken_left(left)
   let scores = self.zenz.score_reading(left, before~, katakana~, [
     texts.0,
     texts.1,
