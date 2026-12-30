@@ -44,8 +44,8 @@ fn read_incoming(
   match json {
     { "id": String(id), "key": String(key), .. } =>
       Event(id, Key({ key: read_key(key), modifiers: @key.no_modifiers, }))
-    { "id": String(id), "surrounding": String(left), .. } =>
-      Event(id, Surrounding(left))
+    { "id": String(id), "left": String(left), "right": String(right), .. } =>
+      Event(id, Surrounding(left~, right~))
     { "id": String(id), "secret": True, .. } => Event(id, Secret(true))
     { "id": String(id), "accept": String(text), .. } =>
       Event(id, Command(Accept(text)))

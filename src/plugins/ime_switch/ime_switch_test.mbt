@@ -4,6 +4,8 @@ let event : @plugins.KeyEvent = {
   command: Insert('a'),
   raw: None,
   live: None,
+  left: "",
+  right: "",
   selection: None,
   reading: raw => raw,
 }

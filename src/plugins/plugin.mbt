@@ -31,6 +31,10 @@ pub(all) struct KeyEvent {
   press : @key.Press
   /// キーの動作。プラグインが置き換える
   command : @core.Command
+  /// カーソルの左の文章
+  left : String
+  /// カーソルの右の文章。アプリが知らせなければ空
+  right : String
   /// 未確定文字列の打鍵。未確定文字列が無ければ None
   raw : String?
   /// 入力中なら、ライブ変換の結果を返す。表示が打鍵に追いついていなければ、エンジンを呼ぶので、使うときだけ呼び出す。

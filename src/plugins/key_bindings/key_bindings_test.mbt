@@ -13,6 +13,8 @@ fn press(
       {
         press: { key, modifiers, },
         command: Exit,
+        left: "",
+        right: "",
         raw: None,
         live: None,
         selection,

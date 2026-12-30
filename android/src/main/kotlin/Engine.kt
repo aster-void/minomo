@@ -64,7 +64,8 @@ object Engine {
     /** 以後、[reset] までのキーをすべてアプリに渡す */
     fun passKeys() = put("secret", true)
 
-    fun surrounding(left: String) = put("surrounding", left)
+    /** カーソルの左右の文章 */
+    fun surrounding(left: String, right: String) = put(JSONObject().put("left", left).put("right", right))
 
     fun key(key: Char) = put("key", key.toString(), key)
 
@@ -76,9 +77,10 @@ object Engine {
     /** 変換をやめて、入力中に戻る */
     fun cancel() = put("cancel", true)
 
-    private fun put(name: String, value: Any, key: Char? = null) {
-        val json = JSONObject().put("id", session.toString()).put(name, value)
-        events.put(Event(session, json.toString(), key))
+    private fun put(name: String, value: Any, key: Char? = null) = put(JSONObject().put(name, value), key)
+
+    private fun put(json: JSONObject, key: Char? = null) {
+        events.put(Event(session, json.put("id", session.toString()).toString(), key))
     }
 
     private external fun run()

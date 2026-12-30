@@ -54,7 +54,7 @@ fn press(session : @session.Session, key : @key.Key) -> Array[@session.Effect] {
 ///|
 test "確定と表示を指示する" {
   let s = session()
-  assert_eq(s.handle(Surrounding("左")), [])
+  assert_eq(s.handle(Surrounding(left="左", right="")), [])
   assert_eq(press(s, Char('a')), [
     Preedit(Some({ text: "a", converted: false, })),
   ])
@@ -123,7 +123,7 @@ test "アプリが左文脈を知らせなければ、続けて確定した文�
   // アプリに渡したキーで、カーソルが動いたかもしれない
   assert_eq(press(s, Unknown), [PassKey])
   assert_eq(commit('c'), Commit("<|c>"))
-  ignore(s.handle(Surrounding("左")))
+  ignore(s.handle(Surrounding(left="左", right="")))
   assert_eq(press(s, Enter), [PassKey])
   assert_eq(commit('d'), Commit("<左|d>"))
 }

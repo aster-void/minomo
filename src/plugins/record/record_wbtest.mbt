@@ -59,6 +59,8 @@ fn record(
         command,
         raw: state.raw(),
         live: None,
+        left: "",
+        right: "",
         selection: None,
         reading: raw => raw,
       },

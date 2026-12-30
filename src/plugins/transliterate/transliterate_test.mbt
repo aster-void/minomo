@@ -12,6 +12,8 @@ fn run(
         command: Exit,
         raw,
         live: None,
+        left: "",
+        right: "",
         selection: None,
         reading: raw => "<\{raw}>",
       },

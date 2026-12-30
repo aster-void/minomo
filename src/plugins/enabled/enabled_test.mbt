@@ -222,3 +222,28 @@ test "英単語の後の Space は空白を入れ、空白の後の Space は空
   // 変換中の Backspace は、空白を除いた打鍵に戻る
   assert_eq(press([..keys("pen  "), Backspace], true), ("pen", false))
 }
+
+///|
+test "英単語の途中に打った文字は、アプリに渡す" {
+  let plugins = plugins()
+  let engine = @plugins.plug(Echo::{ accepted: [], }, plugins)
+  let is_passed = (left : String, right : String, c : Char) => {
+    let session = @session.Session::new(engine, plugins)
+    ignore(session.handle(Surrounding(left~, right~)))
+    let press : @key.Press = { key: Char(c), modifiers: @key.no_modifiers, }
+    session.handle(Key(press)).contains(PassKey)
+  }
+  assert_true(is_passed("fix", "s", 'e'))
+  // フリック入力
+  assert_false(is_passed("fix", "s", 'え'))
+  for
+    case in [
+      ("fix", ""),
+      ("fix", " s"),
+      ("fix ", "s"),
+      ("fix", "を"),
+      ("", "s"),
+    ] {
+    assert_false(is_passed(case.0, case.1, 'e'))
+  }
+}

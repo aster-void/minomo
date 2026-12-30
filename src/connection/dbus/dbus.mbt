@@ -272,7 +272,10 @@ fn DBus::dispatch(
         None => Reply(Value("b", e => e.bool(false)))
       }
     }
-    (".Engine", "SetSurroundingText") => Event(Surrounding(read_left(args)))
+    (".Engine", "SetSurroundingText") => {
+      let (left, right) = read_surrounding(args)
+      Event(Surrounding(left~, right~))
+    }
     // 未確定の文字列は、クライアントが確定する (PREEDIT_COMMIT)
     (".Engine", "FocusOut") | (".Engine", "Reset") | (".Engine", "Disable") =>
       Event(Reset)

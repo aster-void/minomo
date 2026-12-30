@@ -86,13 +86,16 @@ pub fn read_text(d : @moondbus.Decoder) -> String raise @moondbus.DecodeError {
 }
 
 ///|
-/// SetSurroundingText の body から、カーソル (選択範囲があればその先頭) より前の文字列を読む。
-/// カーソルを UTF-16 の長さで送るアプリ (Qt) では、絵文字があると範囲を超える。どこまでが左かわからないので、空文字列にする。
-fn read_left(d : @moondbus.Decoder) -> String raise @moondbus.DecodeError {
+/// SetSurroundingText の body から、カーソル (選択範囲があればその範囲) の左と右の文字列を読む。
+/// カーソルを UTF-16 の長さで送るアプリ (Qt) では、絵文字があると範囲を超える。どこまでが左かわからないので、どちらも空文字列にする。
+fn read_surrounding(
+  d : @moondbus.Decoder,
+) -> (String, String) raise @moondbus.DecodeError {
   let chars = read_text(d).to_array()
   let cursor = d.u32()
   let anchor = d.u32()
-  let end = @cmp.minimum(cursor, anchor)
-  guard end >= 0 && end <= chars.length() else { return "" }
-  String::from_array(chars[:end])
+  let start = @cmp.minimum(cursor, anchor)
+  let end = @cmp.maximum(cursor, anchor)
+  guard start >= 0 && end <= chars.length() else { return ("", "") }
+  (String::from_array(chars[:start]), String::from_array(chars[end:]))
 }

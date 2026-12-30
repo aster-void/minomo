@@ -90,8 +90,11 @@ class MinomoService : InputMethodService() {
 
     private fun sendSurrounding() {
         if (!currentInputEditorInfo.acceptsJapanese()) return
-        val left = currentInputConnection?.getTextBeforeCursor(LEFT_LENGTH, 0) ?: return
-        Engine.surrounding(left.toString())
+        val connection = currentInputConnection ?: return
+        val left = connection.getTextBeforeCursor(LEFT_LENGTH, 0) ?: return
+        // 英単語の途中かどうかの判定に使うのは、右の 1 文字だけ
+        val right = connection.getTextAfterCursor(1, 0) ?: ""
+        Engine.surrounding(left.toString(), right.toString())
     }
 
     private fun apply(effects: List<Effect>) {

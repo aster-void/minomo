@@ -8,6 +8,9 @@ cases=(
   'korehapendesu' 'これはペンです'
   $'API\tkana' ' かな'                                    # 左文脈
   'API<C-m>kana' 'API かな'                               # 左文脈を知らせないアプリ
+  $'fix<Cursor>s\te' 'e'                                  # 英単語の途中に打った文字は変換しない
+  $'fix<Cursor>\te' ' え'
+  $'GitHub<Cursor>を使う\tno' ' の'
   $'API😀\tkana' 'かな'                                   # カーソルの位置が、左文脈の文字数を超える
   'kyouha <Left>a' '今日は<Left>あ'                       # 確定してからキーをアプリに渡す
   'kyouha<C-a>' '今日は<C-a>'

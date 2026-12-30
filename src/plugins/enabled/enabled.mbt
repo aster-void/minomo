@@ -36,6 +36,7 @@ pub fn plugins(
     @memes.Memes::new(),
     @symbols.RawSymbols::{ },
     @english_sentence.EnglishSentence::new(is_english~),
+    @english_sentence.InsideWord::{ },
   ]
   // 変換結果は、配列の後ろのプラグインから加工する
   if format.space_units {

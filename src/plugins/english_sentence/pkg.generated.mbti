@@ -16,6 +16,10 @@ type EnglishSentence
 pub fn EnglishSentence::new(is_english~ : (String) -> Bool) -> Self
 pub impl @plugins.Plugin for EnglishSentence
 
+pub(all) struct InsideWord {
+}
+pub impl @plugins.Plugin for InsideWord
+
 // Type aliases
 
 // Traits

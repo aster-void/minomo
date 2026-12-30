@@ -3,8 +3,8 @@
 #derive(Eq, Debug)
 pub(all) enum Event {
   Key(@key.Press)
-  /// カーソルの左の文章が変わった
-  Surrounding(String)
+  /// カーソルの左右の文章が変わった
+  Surrounding(left~ : String, right~ : String)
   /// パスワード欄か。パスワード欄では、すべてのキーをアプリに渡す
   Secret(Bool)
   /// 候補の一覧をクリックしたときのような、キーによらない操作
@@ -57,6 +57,8 @@ struct Session {
   mut state : @core.State
   /// カーソルの左の文章。アプリが知らせるまでは、続けて確定した文字列で補う
   mut left : String
+  /// カーソルの右の文章。アプリが知らせなければ空
+  mut right : String
   /// アプリが `Surrounding` を送ったか
   mut surrounding : Bool
   mut secret : Bool
@@ -80,6 +82,7 @@ pub fn Session::new(
     always_lists,
     state: Empty,
     left: "",
+    right: "",
     surrounding: false,
     secret: false,
     preedit: None,
@@ -93,8 +96,9 @@ pub fn Session::handle(self : Session, event : Event) -> Array[Effect] {
   match event {
     Key(_) if self.secret => [PassKey]
     Key(press) => self.press(press)
-    Surrounding(left) => {
+    Surrounding(left~, right~) => {
       self.left = left
+      self.right = right
       self.surrounding = true
       []
     }
@@ -108,6 +112,7 @@ pub fn Session::handle(self : Session, event : Event) -> Array[Effect] {
       // 未確定文字列の表示は、確定した側が消す
       self.preedit = None
       self.left = ""
+      self.right = ""
       self.update(Empty, None)
     }
   }
@@ -159,6 +164,8 @@ fn Session::press(self : Session, press : @key.Press) -> Array[Effect] {
   let step = handler({
     press,
     command: command(press),
+    left: self.left,
+    right: self.right,
     raw: self.state.raw(),
     live: @core.live(self.state, self.engine, self.left),
     selection: selected(self.state).map(s => {

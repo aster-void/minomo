@@ -4,6 +4,8 @@ test "直前のかなを替える" {
     let event : @plugins.KeyEvent = {
       press: { key: KanaModifier, modifiers: @key.no_modifiers, },
       command: Exit,
+      left: "",
+      right: "",
       raw,
       live: None,
       selection: None,

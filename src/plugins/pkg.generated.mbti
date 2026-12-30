@@ -21,6 +21,8 @@ pub fn typed_symbols(String) -> Array[Symbol]
 pub(all) struct KeyEvent {
   press : @key.Press
   command : @core.Command
+  left : String
+  right : String
   raw : String?
   live : (() -> String raise @engine.EngineError)?
   selection : Selection?

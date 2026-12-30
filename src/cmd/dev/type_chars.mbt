@@ -150,14 +150,19 @@ fn Client::type_line(
   self.errors.clear()
   let context = self.create_context()
   if left != "" {
+    let (left, right) = match left.split_once("<Cursor>") {
+      Some((left, right)) => (left.to_owned(), right.to_owned())
+      None => (left, "")
+    }
+    let text = left + right
     let signature = match self.framework {
       IBus => "vuu"
       Fcitx5 => "suu"
     }
     self.notify(context, "SetSurroundingText", signature, e => {
       match self.framework {
-        IBus => @minomo_dbus.write_text(e, left)
-        Fcitx5 => e.string(left)
+        IBus => @minomo_dbus.write_text(e, text)
+        Fcitx5 => e.string(text)
       }
       // Qt と同じく UTF-16 の長さで送る。絵文字があると、文字数を超える
       e.u32(left.length()) // カーソル

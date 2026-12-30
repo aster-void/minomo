@@ -215,6 +215,17 @@ class KeyboardTest {
     }
 
     @Test
+    fun keepsLettersInsideEnglishWord() {
+        focusedText("fixs")
+        press("左")
+        type("e")
+        expect("text", "fixes")
+        press("右")
+        type("wo")
+        expect("text", "fixes を")
+    }
+
+    @Test
     fun insertsSpaceAfterEnglishWord() {
         type("printer")
         expect("text", "printer")

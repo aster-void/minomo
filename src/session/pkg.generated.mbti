@@ -26,7 +26,7 @@ pub(all) enum Effect {
 #derive(Eq, @debug.Debug)
 pub(all) enum Event {
   Key(@key.Press)
-  Surrounding(String)
+  Surrounding(left~ : String, right~ : String)
   Secret(Bool)
   Command(@core.Command)
   Reset
