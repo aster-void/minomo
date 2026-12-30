@@ -18,7 +18,7 @@ pub impl @plugins.Plugin for SymbolNames with fn on_convert(
   next~,
 ) {
   let response = next(request)
-  guard request.purpose is Candidates else { return response }
+  guard request.purpose is (Live | Candidates) else { return response }
   let table = self.table.force()
   let raw = request.typed()
   // 記号だけの打鍵 (`-`) は、`-` を除くと空文字列になる

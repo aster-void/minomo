@@ -1,5 +1,5 @@
 # 記号の候補。「記号<TAB>説明<TAB>読み (空白区切り)」の行を、同じ読みで先に出す順に並べる。空行と # で始まる行は読まない
-# - 見えない字は U+2003 の形で書く
+# - 見えない字と # は U+2003 の形で書く
 # - 読みは、かな・ASCII の記号・小文字の英語名 (空白と - を除く) のどれか
 # - 候補窓は全件を 1 ページに表示するので、1 つの読みは 20 件まで
 #
@@ -51,19 +51,23 @@ U+200F	右横書き符号、RLM	みぎよこがきふごう rlm righttoleftmark 
 ␢	空白記号、b に斜線	くうはくきごう blanksymbol blank
 ␣	空白記号、open box	くうはく くうはくきごう すぺーす openbox
 ␠	SPACE の制御図形	くうはくきごう sp symbolforspace
-'	ストレートアポストロフィ	あぽすとろふぃ くぉーと きごう すとれーとあぽすとろふぃ いちじゅういんようふ いんようふ apostrophe
-"	半角 quotation mark	だぶるくおーと だぶるくおーてーしょん くぉーと だぶるくぉーてしょん きごう quotationmark quotation
-\	バックスラッシュ reverse solidus	ばっくすらっしゅ ぎゃくしゃせん きごう しゃせん すらっしゅ ななめ / reversesolidus
-（	開き丸括弧	[ ( fullwidthleftparenthesis
-）	終わり小括弧 fullwidth right parenthesis	おわりしょうかっこ おわりまるかっこ ] ) fullwidthrightparenthesis
+'	半角アポストロフィ	あぽすとろふぃ くぉーと きごう すとれーとあぽすとろふぃ いちじゅういんようふ いんようふ apostrophe
+"	半角二重引用符	だぶるくおーと だぶるくおーてーしょん くぉーと だぶるくぉーてしょん きごう quotationmark quotation
+\	半角バックスラッシュ	ばっくすらっしゅ ぎゃくしゃせん きごう しゃせん すらっしゅ ななめ / reversesolidus
+（	全角丸括弧 (始め)	[ ( fullwidthleftparenthesis
+(	半角丸括弧 (始め)	( leftparenthesis
+）	全角丸括弧 (終わり)	おわりしょうかっこ おわりまるかっこ ] ) fullwidthrightparenthesis
+)	半角丸括弧 (終わり)	おわりしょうかっこ おわりまるかっこ ) rightparenthesis
 「	開き鉤括弧	ひらきかぎかっこ はじめかぎかっこ かっこ かぎかっこ [ ( leftcornerbracket
 」	閉じ鉤括弧	とじかぎかっこ おわりかぎかっこ かっこ かぎかっこ ] ) rightcornerbracket
 【	開き隅付き括弧	ひらきすみつきかっこ はじめすみつきかっこ かっこ すみつきかっこ [ ( leftblacklenticularbracket
 】	閉じ隅付き括弧	とじすみつきかっこ おわりすみつきかっこ おわりすみづきかっこ かっこ すみつきかっこ ] ) rightblacklenticularbracket
 『	開き二重鉤括弧	ひらきにじゅうかぎかっこ はじめにじゅうかぎかっこ かっこ にじゅうかぎかっこ [ ( leftwhitecornerbracket
 』	閉じ二重鉤括弧	とじにじゅうかぎかっこ おわりにじゅうかぎかっこ かっこ にじゅうかぎかっこ ] ) rightwhitecornerbracket
-［	始め大括弧 fullwidth left square bracket	はじめだいかっこ はじめかくかっこ [ ( fullwidthleftsquarebracket
-］	終わり大括弧 fullwidth right square bracket	おわりだいかっこ おわりかくかっこ ] ) fullwidthrightsquarebracket
+［	全角角括弧 (始め)	はじめだいかっこ はじめかくかっこ [ ( fullwidthleftsquarebracket
+[	半角角括弧 (始め)	はじめだいかっこ はじめかくかっこ [ leftsquarebracket
+］	全角角括弧 (終わり)	おわりだいかっこ おわりかくかっこ ] ) fullwidthrightsquarebracket
+]	半角角括弧 (終わり)	おわりだいかっこ おわりかくかっこ ] rightsquarebracket
 “	左二重引用符	だぶるくおーと だぶるくおーてーしょん くぉーと だぶるくぉーてしょん きごう ひだりにじゅういんようふ にじゅういんようふ くおーてーしょんまーく すまーとくぉーと いんようふ " ' leftdoublequotationmark leftdoublequotation
 ”	右二重引用符	だぶるくおーと だぶるくおーてーしょん くぉーと だぶるくぉーてしょん きごう みぎにじゅういんようふ くおーてーしょんまーく すまーとくぉーと にじゅういんようふ いんようふ " ' rightdoublequotationmark rightdoublequotation
 〈	開き山括弧	ひらきやまかっこ はじめやまかっこ かっこ ぎゅめ やまぱーれん やまかっこ やまかぎ < ( [ leftanglebracket
@@ -72,8 +76,10 @@ U+200F	右横書き符号、RLM	みぎよこがきふごう rlm righttoleftmark 
 》	閉じ二重山括弧	とじにじゅうやまかっこ おわりにじゅうやまかっこ かっこ にじゅうぎゅめ にじゅうやまかっこ >> ) ] rightdoubleanglebracket
 〔	開き亀甲括弧	ひらききっこうかっこ はじめきっこうかっこ かっこ かめのこかっこ きっこうぱーれん きっこうかっこ [ ( lefttortoiseshellbracket
 〕	閉じ亀甲括弧	とじきっこうかっこ おわりきっこうかっこ かっこ かめのこかっこ きっこうぱーれん きっこうかっこ ] ) righttortoiseshellbracket
-｛	始め中括弧 fullwidth left curly bracket	はじめちゅうかっこ はじめなみかっこ { [ ( fullwidthleftcurlybracket
-｝	終わり中括弧 fullwidth right curly bracket	おわりちゅうかっこ おわりなみかっこ } ] ) fullwidthrightcurlybracket
+｛	全角波括弧 (始め)	はじめちゅうかっこ はじめなみかっこ { [ ( fullwidthleftcurlybracket
+{	半角波括弧 (始め)	はじめちゅうかっこ はじめなみかっこ { leftcurlybracket
+｝	全角波括弧 (終わり)	おわりちゅうかっこ おわりなみかっこ } ] ) fullwidthrightcurlybracket
+}	半角波括弧 (終わり)	おわりちゅうかっこ おわりなみかっこ } rightcurlybracket
 〚	始め二重角括弧	はじめにじゅうかくかっこ [ ( leftwhitesquarebracket
 〛	終わり二重角括弧	おわりにじゅうかくかっこ ] ) rightwhitesquarebracket
 〘	始め二重亀甲括弧	はじめにじゅうきっこうかっこ [ ( leftwhitetortoiseshellbracket
@@ -121,7 +127,8 @@ U+200F	右横書き符号、RLM	みぎよこがきふごう rlm righttoleftmark 
 ℡	電話 telephone sign	でんわ tel telephonesign telephone
 ☎	固定電話	でんわ こていでんわ くろいでんわき ぼたんしきでんわ おやき くろでんわ blacktelephone
 ☏	白い電話機	でんわ しろいでんわき whitetelephone
-＄	通貨記号 fullwidth dollar sign	どる だらー だら たんい $ fullwidthdollarsign fullwidthdollar
+＄	全角ドル記号	どる だらー だら たんい $ fullwidthdollarsign fullwidthdollar
+$	半角ドル記号	どる だらー だら $ dollarsign dollar
 ￥	通貨記号 fullwidth yen sign	えん たんい \ fullwidthyensign fullwidthyen
 ¢	セント cent sign	せんと たんい せんときごう くぉーたー だいむ にっける ぺにー centsign cent
 £	ポンド pound sign	ぽんど たんい ぽんどきごう えじぷとぽんど えいぽんど poundsign pound
@@ -189,7 +196,8 @@ U+200F	右横書き符号、RLM	みぎよこがきふごう rlm righttoleftmark 
 ♝	黒のビショップ	ちぇす びしょっぷ くろのびしょっぷ blackchessbishop
 ♞	黒のナイト	ちぇす ないと くろのないと blackchessknight
 ♟	チェスの駒	ちぇす ぽーん ちぇすのこま くろのぽーん すてごま blackchesspawn
-＋	加算記号	ぷらす たす すうがく + fullwidthplussign fullwidthplus
+＋	全角プラス	ぷらす たす すうがく + fullwidthplussign fullwidthplus
++	半角プラス	ぷらす たす + plussign plus
 ±	プラスマイナス	ぷらすまいなす ぷらまい すうがく ぷらすまいなすきごう ふくごう +- plusminussign plusminus
 ×	乗算記号	かける すうがく ばつ ぺけ じょうざんきごう かけざん かけざんきごう * multiplicationsign multiplication
 ÷	除算記号 division sign	わる すうがく じょさんきごう わりざん わりざんきごう / divisionsign division
@@ -240,9 +248,12 @@ U+200F	右横書き符号、RLM	みぎよこがきふごう rlm righttoleftmark 
 ⊨	true	true
 ⊿	直角三角形	さんかく さんかくけい とらいあんぐる でるた ちょっかくさんかく ちょっかくさんかくけい righttriangle
 ⌒	弧	arc
-＜	不等号 fullwidth less-than sign	ふとうごう しょうなり < fullwidthlessthansign fullwidthlessthan
-＝	等号	いこーる とうごう = fullwidthequalssign fullwidthequals
-＞	不等号 fullwidth greater-than sign	ふとうごう だいなり > fullwidthgreaterthansign fullwidthgreaterthan
+＜	全角小なり	ふとうごう しょうなり < fullwidthlessthansign fullwidthlessthan
+<	半角小なり	ふとうごう しょうなり < lessthansign lessthan
+＝	全角等号	いこーる とうごう = fullwidthequalssign fullwidthequals
+=	半角等号	いこーる とうごう = equalssign equals
+＞	全角大なり	ふとうごう だいなり > fullwidthgreaterthansign fullwidthgreaterthan
+>	半角大なり	ふとうごう だいなり > greaterthansign greaterthan
 ⁰	上付き文字 superscript zero	うわつき うえつき superscriptzero
 ¹	上付き1	うわつき うえつき そえじ superscriptone
 ²	上付き2	うわつき うえつき にじょう そえじ superscripttwo
@@ -350,29 +361,40 @@ U+200F	右横書き符号、RLM	みぎよこがきふごう rlm righttoleftmark 
 ㊽	丸数字 circled number forty eight	まるよんじゅうはち circlednumberfortyeight
 ㊾	丸数字 circled number forty nine	まるよんじゅうきゅう まるよんじゅうく circlednumberfortynine
 ㊿	丸数字 circled number fifty	まるごじゅう circlednumberfifty
-，	カンマ	かんま こんま てん , fullwidthcomma
-．	ピリオド	ぴりおど どっと てん . fullwidthfullstop
-：	コロン	ころん てん : fullwidthcolon
-；	セミコロン	せみころん てん ; fullwidthsemicolon
-？	疑問符 fullwidth question mark	ぎもんふ くえすちょん はてな . ? fullwidthquestionmark fullwidthquestion
+，	全角カンマ	かんま こんま てん , fullwidthcomma
+,	半角カンマ	かんま こんま , comma
+．	全角ピリオド	ぴりおど どっと てん . fullwidthfullstop
+.	半角ピリオド	ぴりおど どっと . fullstop
+：	全角コロン	ころん てん : fullwidthcolon
+:	半角コロン	ころん : colon
+；	全角セミコロン	せみころん てん ; fullwidthsemicolon
+;	半角セミコロン	せみころん ; semicolon
+？	全角疑問符	ぎもんふ くえすちょん はてな . ? fullwidthquestionmark fullwidthquestion
+?	半角疑問符	ぎもんふ くえすちょん はてな ? questionmark question
 ？？	疑問符	ぎもんふ くえすちょん はてな . ?
 ？！	疑問符	ぎもんふ くえすちょん はてな . ?
 ！？	疑問符	ぎもんふ かんたんふ くえすちょん はてな えくすくらめーしょん びっくり . ? !
-！	感嘆符 fullwidth exclamation mark	かんたんふ えくすくらめーしょん びっくり . ! fullwidthexclamationmark fullwidthexclamation
+！	全角感嘆符	かんたんふ えくすくらめーしょん びっくり . ! fullwidthexclamationmark fullwidthexclamation
+!	半角感嘆符	かんたんふ えくすくらめーしょん びっくり ! exclamationmark exclamation
 ！！	感嘆符	かんたんふ えくすくらめーしょん びっくり . !
 ´	アキュート アクセント	あきゅーと あきゅーとあくせんと あくさんてぎゅ あくせんと はつおんくべつふごう ' acuteaccent
 ¨	ダイエリシス	うむらうと とれま だいえりしす あくせんと はつおんくべつふごう diaeresis
-｀	グラーブアクセント	ぐらーぶ ` fullwidthgraveaccent
+｀	全角グラーブアクセント	ぐらーぶ ` fullwidthgraveaccent
+`	半角グラーブアクセント	ぐらーぶ ` graveaccent
 ˝	ダブルアキュート	だぶるあきゅーと doubleacuteaccent
 ¯	マクロン	まくろん macron
-＾	ハット	^ fullwidthcircumflexaccent
+＾	全角ハット	^ fullwidthcircumflexaccent
+^	半角ハット	^ circumflexaccent
 ￣	オーバーライン fullwidth macron	おーばーらいん ろんりひていきごう ~ fullwidthmacron
-＿	下線、全角アンダースコア	あんだーばー あんだーすこあ あんだーらいん _ fullwidthlowline
+＿	全角アンダースコア	あんだーばー あんだーすこあ あんだーらいん _ fullwidthlowline
+_	半角アンダースコア	あんだーばー あんだーすこあ あんだーらいん _ lowline
 〇	漢数字の0	ぜろ れい ideographicnumberzero
-／	スラッシュ fullwidth solidus	すらっしゅ しゃせん ななめ / fullwidthsolidus
-＼	バックスラッシュ fullwidth reverse solidus	ばっくすらっしゅ ぎゃくしゃせん しゃせん すらっしゅ ななめ / \ fullwidthreversesolidus
+／	全角スラッシュ	すらっしゅ しゃせん ななめ / fullwidthsolidus
+/	半角スラッシュ	すらっしゅ しゃせん ななめ / solidus
+＼	全角バックスラッシュ	ばっくすらっしゅ ぎゃくしゃせん しゃせん すらっしゅ ななめ / \ fullwidthreversesolidus
 ∥	平行	たてぼう たてせん へいこう へいこうきごう | || parallelto
-｜	縦線 fullwidth vertical line	たてぼう たてせん | fullwidthverticalline
+｜	全角縦線	たてぼう たてせん | fullwidthverticalline
+|	半角縦線	たてぼう たてせん | verticalline
 ︙	三点リーダ、縦	てん さんてんりーだ さんてんりーだー たてさんてんりーだ たてさんてんりーだー たてりーだ たてりーだー . ... : presentationformforverticalhorizontalellipsis
 ︰	二点リーダ、縦	てん にてんりーだ にてんりーだー たてにてんりーだ たてにてんりーだー たてりーだ たてりーだー .. : presentationformforverticaltwodotleader
 ‹	単一山形引用符 single left-pointing angle quotation mark	たんいつやまがたいんようふ < ( [ singleleftpointinganglequotationmark singleleftpointinganglequotation
@@ -408,11 +430,16 @@ U+200F	右横書き符号、RLM	みぎよこがきふごう rlm righttoleftmark 
 °C	摂氏温度	せっし どしー
 °F	華氏温度	かし どえふ
 ¥	円	えん えんきごう ちゅうごくげん にほんえん \ yensign yen
-％	パーセント fullwidth percent sign	ぱーせんと % fullwidthpercentsign fullwidthpercent
-＃	井桁Number sign	しゃーぷ なんばー いげた はっしゅ # fullwidthnumbersign fullwidthnumber
-＆	アンパサンド	あんど あんぱさんど & fullwidthampersand
-＊	アスタリスク fullwidth asterisk	あすたりすく あすてりすく ほし * fullwidthasterisk
-＠	アットマーク	あっとまーく あっと @ fullwidthcommercialat
+％	全角パーセント	ぱーせんと % fullwidthpercentsign fullwidthpercent
+%	半角パーセント	ぱーせんと % percentsign percent
+＃	全角番号記号	しゃーぷ なんばー いげた はっしゅ # fullwidthnumbersign fullwidthnumber
+U+0023	半角番号記号	しゃーぷ なんばー いげた はっしゅ # numbersign number
+＆	全角アンパサンド	あんど あんぱさんど & fullwidthampersand
+&	半角アンパサンド	あんど あんぱさんど & ampersand
+＊	全角アスタリスク	あすたりすく あすてりすく ほし * fullwidthasterisk
+*	半角アスタリスク	あすたりすく あすてりすく * asterisk
+＠	全角アットマーク	あっとまーく あっと @ fullwidthcommercialat
+@	半角アットマーク	あっとまーく あっと @ commercialat
 ◉	白丸の中に黒丸	じゃのめ まる ずけい しろまるのなかにくろまる たいのめ まるでかこまれたどっと ぬりつぶしのどうしんえん fisheye
 ⦿	丸中黒	まるなかぐろ まる ずけい circledbullet
 ▷	右向き白三角	さんかく ずけい みぎさんかく みぎむきしろさんかく > whiterightpointingtriangle
@@ -700,8 +727,8 @@ U+200F	右横書き符号、RLM	みぎよこがきふごう rlm righttoleftmark 
 ㎥	単位 square m cubed	りっぽうめーとる りゅうべい りゅーべー りゅーべ squaremcubed
 ㏄	単位 square cc	しーしー cc squarecc
 ㏍	square kk	かぶしきがいしゃ kk squarekk
-＂	fullwidth quotation mark	さん せん fullwidthquotationmark fullwidthquotation
-＇	fullwidth apostrophe	fullwidthapostrophe
+＂	全角二重引用符	さん せん fullwidthquotationmark fullwidthquotation
+＇	全角アポストロフィ	fullwidthapostrophe
 ￤	縦線 fullwidth broken bar	たて たてぼう | fullwidthbrokenbar
 ゟ	合字	より ごうじ hiraganadigraphyori
 ☼	太陽と日光	てんき はれ たいよう たいようとにっこう whitesunwithrays
@@ -1124,7 +1151,7 @@ U+200F	右横書き符号、RLM	みぎよこがきふごう rlm righttoleftmark 
 ❀	花 white florette	はな whiteflorette
 ❁	花 eight petalled outlined black florette	はな eightpetalledoutlinedblackflorette
 ❂	星 circled open centre eight pointed star	circledopencentreeightpointedstar
-❃	アスタリスク heavy teardrop-spoked pinwheel asterisk	あすたりすく あすてりすく heavyteardropspokedpinwheelasterisk
+❃	アスタリスク heavy teardrop-spoked pinwheel asterisk	heavyteardropspokedpinwheelasterisk
 ❄	雪の結晶	ゆき ゆきのけっしょう せっぺん snowflake
 ❅	雪 tight trifoliate snowflake	ゆき tighttrifoliatesnowflake
 ❆	雪 heavy chevron snowflake	ゆき heavychevronsnowflake

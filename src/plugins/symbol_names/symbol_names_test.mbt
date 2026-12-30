@@ -9,6 +9,7 @@ fn candidates(typed : String) -> Array[String] raise {
   let engine : @plugins.Convert = request => {
     symbols: request.symbols,
     candidates: @engine.Candidates::plain("変換結果", []),
+    suggestions: [],
     ends: [],
   }
   let response = @plugins.Plugin::on_convert(
@@ -41,5 +42,19 @@ test "見えない字" {
 test "入力全体が読みと一致しなければ加えない" {
   for raw in ["a", "mugendaino", "mugenda", ""] {
     assert_eq(candidates(raw), [])
+  }
+}
+
+///|
+test "全角と半角の両方がある記号は、説明で区別する" {
+  for
+    case in [
+      ("piriodo", "． (全角ピリオド)", ". (半角ピリオド)"),
+      ("kanma", "， (全角カンマ)", ", (半角カンマ)"),
+      ("sha-pu", "＃ (全角番号記号)", "# (半角番号記号)"),
+    ] {
+    let (typed, full, half) = case
+    assert_true(candidates(typed).contains(full))
+    assert_true(candidates(typed).contains(half))
   }
 }
