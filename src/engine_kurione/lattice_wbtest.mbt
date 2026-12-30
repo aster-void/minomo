@@ -287,6 +287,7 @@ test "1 か所だけを替えた変換" {
     word("の", 10, "の"),
     word("ぶん", 100, "文"),
     word("ぶん", 300, "分"),
+    word("んお", 100, "んお"),
   ])
   let search = Search::new(dictionary)
   let variants = (symbols : String, limit : Int32) => {
@@ -306,7 +307,48 @@ test "1 か所だけを替えた変換" {
   for text in ["れんあいの", "レンアイの", "rennaiの"] {
     assert_true(texts.contains(text))
   }
+  // ら行五段活用の動詞は、語幹だけをカタカナにする
+  assert_true(variants("bunntteno", 1000).any(v => v.0 == "ブンっての"))
+  // 一覧に無い英単語は、語の区切りと違っても打鍵のままにする
+  for
+    case in [
+      ("httpdnobunn", "httpdの文"),
+      ("xnobunn", "xの文"),
+      ("gtk-xnobunn", "gtk-xの文"),
+    ] {
+    let (symbols, expected) = case
+    assert_eq(
+      (symbols, variants(symbols, 1000).any(v => v.0 == expected)),
+      (symbols, true),
+    )
+  }
   assert_eq(variants("rennai", 100), [])
+}
+
+///|
+test "一覧に無い英単語とみなせる綴り" {
+  let dictionary = dictionary([])
+  let texts = (symbols : String) => {
+    let symbols = symbols.to_array()
+    literals(dictionary, symbols, 0, symbols.length()).map(e => e.token.surface)
+  }
+  let cases = [
+    ("httpdni", ["h", "htt", "http", "httpd", "httpdni"]),
+    (
+      "css2xyzwo",
+      ["c", "css", "css2", "css2x", "css2xy", "css2xyz", "css2xyzwo"],
+    ),
+    ("gtk-xni", ["g", "gt", "gtk", "gtk-x", "gtk-xni"]),
+    // かなの綴りの途中では区切らない
+    ("kattakita", []),
+    ("konnnitiha", []),
+    // `xn` は、母音の前では ん とみなさない
+    ("xni", ["x"]),
+  ]
+  for case in cases {
+    let (symbols, expected) = case
+    assert_eq((symbols, texts(symbols)), (symbols, expected))
+  }
 }
 
 ///|
@@ -330,4 +372,18 @@ test "綴りから英単語とわかる語" {
   for case in cases {
     assert_eq((case.0, convert(case.0)), case)
   }
+}
+
+///|
+test "2 か所を替えた候補" {
+  // 隣り合う 2 か所は、互いの点に影響するので合わせない
+  assert_eq(
+    pairs("今日は雨だ", [
+      (-1, "京は雨だ"),
+      (-2, "今日は飴だ"),
+      (-4, "今日わ雨だ"),
+      (-8, "今日は雨駄"),
+    ]),
+    [(-3, "京は飴だ"), (-9, "京は雨駄"), (-12, "今日わ雨駄")],
+  )
 }

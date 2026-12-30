@@ -43,6 +43,15 @@ const TYPO_PENALTY : Double = 14
 const VARIANTS : Int32 = 12
 
 ///|
+/// `VARIANTS` の続きの、採点せずに候補の一覧の後ろに置く数。
+/// `meltype/benchmark` の 575 問のうち、一覧に正解がある問題は、`PAIRS` と合わせて 540 → 560 問になる。上位の順位は変わらない。
+const UNSCORED_VARIANTS : Int32 = 48
+
+///|
+/// 1 位の 2 か所を替えた候補の最大の数
+const PAIRS : Int32 = 16
+
+///|
 /// 一度に採点させる数の上限。llama.c の `MAX_TEXTS`
 const BATCH : Int32 = 20
 
@@ -144,15 +153,17 @@ fn Kurione::rank(
 }
 
 ///|
-/// 1 位の `best` の 1 か所だけを替えた変換と、`best` に対する点の差
+/// 1 位の `best` の 1 か所だけを替えた変換。`Ranked` の点は、`best` に対する点の差
 fn Kurione::variants(
   self : Kurione,
   left : String,
   best : Path,
   known : Array[Path],
-) -> Array[(Double, Path)] raise @engine.EngineError {
+) -> Ranked raise @engine.EngineError {
   let scored = []
-  let mut variants = self.search.variants(best, known, VARIANTS)[:]
+  let found = self.search.variants(best, known, VARIANTS + UNSCORED_VARIANTS)
+  let scored_count = @cmp.minimum(found.length(), VARIANTS)
+  let mut variants = found[:scored_count]
   while !(variants is []) {
     // 点は、同時に採点した変換とだけ比べられる
     let paths : Array[Path] = []
@@ -175,7 +186,61 @@ fn Kurione::variants(
       scored.push((points[part] - points[original], path))
     }
   }
-  scored
+  let rest = found[scored_count - variants.length():].iter()
+  { scored, rest: rest.map(variant => variant.path).to_array(), }
+}
+
+///|
+/// `texts` は、`best` を替えた文字列と、`best` に対する点の差。`best` の別の場所を替えた 2 つを合わせた文字列を、点の良い順に最大 `PAIRS` 個返す。
+/// 離れた場所の点の差は互いにほとんど影響しないので、和を点とみなし、採点しない。
+fn pairs(
+  best : String,
+  texts : Array[(Double, String)],
+) -> Array[(Double, String)] {
+  let chars = best.to_array()
+  // 替えた範囲の、`best` での始まりと終わり・替えた後の文字列
+  let edits = texts.map(entry => {
+    let (point, text) = entry
+    let text = text.to_array()
+    let shorter = @cmp.minimum(chars.length(), text.length())
+    let mut start = 0
+    while start < shorter && chars[start] == text[start] {
+      start += 1
+    }
+    let mut same = 0
+    while same < shorter - start &&
+          chars[chars.length() - 1 - same] == text[text.length() - 1 - same] {
+      same += 1
+    }
+    let replaced = text[start:text.length() - same]
+    (point, start, chars.length() - same, replaced)
+  })
+  let found = []
+  for a in edits {
+    for b in edits {
+      let (first, start, end, replaced) = a
+      let (second, next_start, next_end, next_replaced) = b
+      if end < next_start {
+        let text = String::from_array(
+          [
+            ..chars[:start],
+            ..replaced,
+            ..chars[end:next_start],
+            ..next_replaced,
+            ..chars[next_end:],
+          ],
+        )
+        found.push((first + second, text))
+      }
+    }
+  }
+  found.sort_by((a, b) => b.0.compare(a.0))
+  let seen = Set::from_iter(texts.iter().map(entry => entry.1))
+  found
+  .iter()
+  .filter(entry => seen.insert_and_check(entry.1))
+  .take(PAIRS)
+  .to_array()
 }
 
 ///|
@@ -198,13 +263,20 @@ pub impl @engine.Engine for Kurione with fn convert(self, input) {
   guard ranked.best() is Some(best) else {
     return @engine.Candidates::plain(kana, [])
   }
-  let others = ranked.scored.map(r => (r.0 - ranked.scored[0].0, r.1))
-  others.append(self.variants(input.left, best, ranked.scored.map(r => r.1)))
+  let variants = self.variants(input.left, best, ranked.scored.map(r => r.1))
+  let others = [
+    ..ranked.scored.map(r => (r.0 - ranked.scored[0].0, r.1.text)),
+    ..variants.scored.map(r => (r.0, r.1.text)),
+  ]
+  others.append(pairs(best.text, others))
   others.sort_by((a, b) => b.0.compare(a.0))
   let seen = Set::from_array([best.text])
-  let rest = [..others.map(r => r.1), ..ranked.rest]
+  let rest = [
+      ..others.map(r => r.1),
+      ..ranked.rest.map(path => path.text),
+      ..variants.rest.map(path => path.text),
+    ]
     .iter()
-    .map(path => path.text)
     .filter(text => seen.insert_and_check(text))
     .to_array()
   if ![best.text, ..rest].contains(kana) {
