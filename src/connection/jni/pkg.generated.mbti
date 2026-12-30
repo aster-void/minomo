@@ -1,0 +1,20 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/minomo/connection/jni"
+
+import {
+  "aster-void/minomo/connection",
+  "aster-void/minomo/session",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub(all) struct Jni {
+}
+pub impl @connection.Connection for Jni
+
+// Type aliases
+
+// Traits

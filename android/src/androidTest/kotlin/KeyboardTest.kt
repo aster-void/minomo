@@ -1,0 +1,364 @@
+package io.github.aster_void.minomo
+
+import android.app.Activity
+import android.content.Intent
+import android.os.SystemClock
+import android.text.Editable
+import android.text.InputType
+import android.text.TextWatcher
+import android.view.InputDevice
+import android.view.MotionEvent
+import android.view.inputmethod.EditorInfo
+import android.webkit.WebView
+import android.widget.EditText
+import android.widget.LinearLayout
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import java.util.concurrent.CopyOnWriteArrayList
+import org.junit.After
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
+import org.junit.Before
+import org.junit.Test
+
+private const val TIMEOUT = 10_000L
+
+/** 表示しているキーボードをタッチして、入力欄の文字列を確かめる。 */
+class KeyboardTest {
+    private val instrumentation = InstrumentationRegistry.getInstrumentation()
+    private val device = UiDevice.getInstance(instrumentation)
+    private lateinit var activity: Activity
+    private lateinit var fields: Map<String, EditText>
+    private val actions = CopyOnWriteArrayList<Int>()
+
+    @Before
+    fun open() {
+        val service = "${instrumentation.targetContext.packageName}/.MinomoService"
+        // 選択済みの IME を選択しても、instrumentation の開始で終了したプロセスには再接続しない
+        device.executeShellCommand("ime reset")
+        device.executeShellCommand("ime enable $service")
+        device.executeShellCommand("ime set $service")
+        // エミュレーターのハードウェアキーボードがあっても表示する
+        device.executeShellCommand("settings put secure show_ime_with_hard_keyboard 1")
+        val intent = Intent(instrumentation.targetContext, MainActivity::class.java)
+        activity = instrumentation.startActivitySync(intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        instrumentation.runOnMainSync {
+            val column = LinearLayout(activity).apply {
+                orientation = LinearLayout.VERTICAL
+                fitsSystemWindows = true
+            }
+            fields = mapOf(
+                "text" to InputType.TYPE_CLASS_TEXT,
+                "lines" to (InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_FLAG_MULTI_LINE),
+                "password" to (InputType.TYPE_CLASS_TEXT or InputType.TYPE_TEXT_VARIATION_PASSWORD),
+                "number" to InputType.TYPE_CLASS_NUMBER,
+            ).mapValues { (name, type) ->
+                EditText(activity).apply {
+                    hint = name
+                    inputType = type
+                    imeOptions = EditorInfo.IME_ACTION_SEARCH
+                    // 複数行の欄では、改行のキーも listener に渡る
+                    if (name == "text") setOnEditorActionListener { _, action, _ -> actions.add(action) }
+                    column.addView(this)
+                }
+            }
+            activity.setContentView(column)
+        }
+        focus("text")
+    }
+
+    @After
+    fun close() {
+        device.setOrientationNatural()
+        device.unfreezeRotation()
+        activity.finish()
+    }
+
+    @Test
+    fun convertsWhileTyping() {
+        type("korehapendesu")
+        expect("text", "これはペンです")
+        press("確定")
+        type(".")
+        expect("text", "これはペンです。")
+    }
+
+    @Test
+    fun selectsCandidate() {
+        type("kikai")
+        expect("text", "機械")
+        press("スペース")
+        val candidate = device.wait(Until.findObject(By.text("機会")), TIMEOUT)
+        candidate.click()
+        expect("text", "機会")
+        press("確定")
+        expect("text", "機会")
+        assertTrue(device.wait(Until.gone(By.text("機械")), TIMEOUT))
+    }
+
+    @Test
+    fun insertsSpaceAfterEnglishWord() {
+        type("printer")
+        expect("text", "printer")
+        press("スペース")
+        type("cable")
+        expect("text", "printer cable")
+    }
+
+    @Test
+    fun deletes() {
+        type("kyou")
+        expect("text", "今日")
+        press("確定")
+        type("kyo")
+        press("削除")
+        expect("text", "今日")
+        press("削除")
+        expect("text", "今")
+        val key = key("削除")
+        focusedText("abcdefghijklmnop")
+        touch(MotionEvent.ACTION_DOWN, key)
+        SystemClock.sleep(1500)
+        touch(MotionEvent.ACTION_UP, key)
+        expect("text", "")
+    }
+
+    @Test
+    fun enterRunsActionOrBreaksLine() {
+        type("a")
+        press("確定")
+        assertTrue(actions.isEmpty())
+        press("確定")
+        waitUntil { actions == listOf(EditorInfo.IME_ACTION_SEARCH) }
+        focus("lines")
+        press("確定")
+        expect("lines", "\n")
+    }
+
+    @Test
+    fun keepsTextWhenFieldOrCursorChanges() {
+        type("kyou")
+        expect("text", "今日")
+        focus("lines")
+        type("asita")
+        expect("text", "今日")
+        expect("lines", "明日")
+        instrumentation.runOnMainSync { fields.getValue("lines").setSelection(0) }
+        instrumentation.waitForIdleSync()
+        SystemClock.sleep(500)
+        type("neko")
+        expect("lines", "猫明日")
+    }
+
+    @Test
+    fun passesKeysInPassword() {
+        focus("password")
+        type("kA")
+        press("?123")
+        type("1")
+        press("スペース")
+        press("削除")
+        expect("password", "kA1")
+        focus("number")
+        type("12")
+        expect("number", "12")
+    }
+
+    @Test
+    fun survivesRotation() {
+        type("kyou")
+        expect("text", "今日")
+        // MainActivity は回転で作り直されるので、元の画面を表示する
+        device.setOrientationLeft()
+        assertTrue(device.wait(Until.hasObject(By.res(activity.packageName, "trial")), TIMEOUT))
+        device.findObject(By.res(activity.packageName, "trial")).click()
+        SystemClock.sleep(1500)
+        type("korehapendesu")
+        assertTrue(device.wait(Until.hasObject(By.text("これはペンです")), TIMEOUT))
+    }
+
+    /** 2 本の指が重なる、推論より速い打鍵 */
+    @Test
+    fun keepsFastKeys() {
+        val text = "watasihakyouhaasagohanwotabemasita"
+        val keys = text.map { key(it.toString()) }
+        repeat(3) {
+            for (pair in keys.chunked(2)) overlap(pair)
+            expect("text", "私は今日は朝ごはんを食べました")
+            press("確定")
+            focusedText("")
+        }
+    }
+
+    /** アプリが、Enter で入力欄を空にする */
+    @Test
+    fun worksInWebView() {
+        lateinit var web: WebView
+        instrumentation.runOnMainSync {
+            web = WebView(activity)
+            web.settings.javaScriptEnabled = true
+            activity.setContentView(web)
+            val script = "if (event.key == 'Enter' && !event.isComposing) { document.title += value + '/'; value = '' }"
+            val body = "<title>/</title><br><br><br><br><br><input style='width: 100%; font-size: 40px' onkeydown=\"$script\">"
+            web.loadDataWithBaseURL(null, body, "text/html", "utf-8", null)
+        }
+        device.wait(Until.findObject(By.clazz(EditText::class.java)), TIMEOUT).click()
+        assertTrue(device.wait(Until.hasObject(By.desc("スペース")), TIMEOUT))
+        SystemClock.sleep(500)
+        fun waitScript(script: String, expected: String) {
+            var actual = ""
+            val end = SystemClock.uptimeMillis() + TIMEOUT
+            while (actual != "\"$expected\"" && SystemClock.uptimeMillis() < end) {
+                instrumentation.runOnMainSync { web.evaluateJavascript(script) { actual = it } }
+                SystemClock.sleep(50)
+            }
+            assertEquals("\"$expected\"", actual)
+        }
+        val value = "document.querySelector('input').value"
+        type("korehapendesu")
+        waitScript(value, "これはペンです")
+        press("削除")
+        waitScript(value, "これはペンで")
+        press("確定")
+        press("確定")
+        waitScript("document.title", "/これはペンで/")
+        waitScript(value, "")
+        type("kikai")
+        waitScript(value, "機械")
+        press("スペース")
+        device.wait(Until.findObject(By.text("機会")), TIMEOUT).click()
+        waitScript(value, "機会")
+    }
+
+    /** 応答時間を logcat に出す。`adb logcat -s KeyboardTest` */
+    @Test
+    fun measuresLatency() {
+        val changes = CopyOnWriteArrayList<Long>()
+        fields.getValue("text").addTextChangedListener(object : TextWatcher {
+            override fun beforeTextChanged(s: CharSequence, start: Int, count: Int, after: Int) = Unit
+
+            override fun onTextChanged(s: CharSequence, start: Int, before: Int, count: Int) {
+                changes.add(SystemClock.uptimeMillis())
+            }
+
+            override fun afterTextChanged(s: Editable) = Unit
+        })
+        val shown = mutableListOf<Long>()
+        val converted = mutableListOf<Long>()
+        val lines = listOf("korehapendesu", "watasihakyouhaasagohanwotabemasita", "githubdepushsuru")
+        for (line in lines) {
+            for (key in line.map { key(it.toString()) }) {
+                changes.clear()
+                val start = SystemClock.uptimeMillis()
+                tap(key)
+                SystemClock.sleep(700)
+                shown.add(changes.first() - start)
+                converted.add(changes.last() - start)
+            }
+            press("確定")
+            SystemClock.sleep(500)
+        }
+        for ((name, times) in listOf("shown" to shown, "converted" to converted)) {
+            val sorted = times.sorted()
+            val p95 = sorted[(sorted.size * 95 / 100).coerceAtMost(sorted.lastIndex)]
+            android.util.Log.i("KeyboardTest", "$name: n=${times.size} mean=${times.average()} p95=$p95 max=${sorted.last()}")
+        }
+    }
+
+    private fun focus(name: String) {
+        val field = fields.getValue(name)
+        device.wait(Until.findObject(By.hint(name)), TIMEOUT).click()
+        waitUntil { field.isFocused }
+        assertTrue(device.wait(Until.hasObject(By.desc("スペース")), TIMEOUT))
+        SystemClock.sleep(500)
+    }
+
+    private fun focusedText(text: String) {
+        instrumentation.runOnMainSync {
+            val field = activity.currentFocus as EditText
+            field.setText(text)
+            field.setSelection(text.length)
+        }
+        SystemClock.sleep(300)
+    }
+
+    /** 大文字の前には Shift を押す */
+    private fun type(text: String) {
+        for (c in text) {
+            if (c.isUpperCase()) press("Shift")
+            tap(key(c.toString()))
+        }
+    }
+
+    private fun press(name: String) = tap(key(name))
+
+    private fun key(name: String): Pair<Float, Float> {
+        val packageName = activity.packageName
+        val selectors = listOf(By.pkg(packageName).desc(name), By.pkg(packageName).text(name))
+        waitUntil { selectors.any { device.hasObject(it) } }
+        // 入力欄に同じ文字があっても、画面の下にあるキーを選ぶ
+        val center = selectors.flatMap { device.findObjects(it) }.maxBy { it.visibleCenter.y }.visibleCenter
+        return center.x.toFloat() to center.y.toFloat()
+    }
+
+    private fun tap(point: Pair<Float, Float>) {
+        touch(MotionEvent.ACTION_DOWN, point)
+        touch(MotionEvent.ACTION_UP, point)
+    }
+
+    private fun overlap(points: List<Pair<Float, Float>>) {
+        if (points.size == 1 || points[0] == points[1]) return points.forEach(::tap)
+        val second = 1 shl MotionEvent.ACTION_POINTER_INDEX_SHIFT
+        touch(MotionEvent.ACTION_DOWN, points[0])
+        touch(MotionEvent.ACTION_POINTER_DOWN or second, *points.toTypedArray())
+        touch(MotionEvent.ACTION_POINTER_UP, *points.toTypedArray())
+        touchPointer(1, MotionEvent.ACTION_UP, points[1])
+    }
+
+    private var downTime = 0L
+
+    private fun touch(action: Int, vararg points: Pair<Float, Float>) = inject(action, points.toList(), 0)
+
+    private fun touchPointer(id: Int, action: Int, point: Pair<Float, Float>) = inject(action, listOf(point), id)
+
+    private fun inject(action: Int, points: List<Pair<Float, Float>>, firstId: Int) {
+        val now = SystemClock.uptimeMillis()
+        if (action == MotionEvent.ACTION_DOWN) downTime = now
+        val properties = Array(points.size) {
+            MotionEvent.PointerProperties().apply {
+                id = firstId + it
+                toolType = MotionEvent.TOOL_TYPE_FINGER
+            }
+        }
+        val coords = Array(points.size) {
+            MotionEvent.PointerCoords().apply {
+                x = points[it].first
+                y = points[it].second
+                pressure = 1f
+                size = 1f
+            }
+        }
+        val event = MotionEvent.obtain(
+            downTime, now, action, points.size, properties, coords, 0, 0, 1f, 1f, 0, 0,
+            InputDevice.SOURCE_TOUCHSCREEN, 0,
+        )
+        assertTrue(instrumentation.uiAutomation.injectInputEvent(event, true))
+    }
+
+    private fun expect(name: String, text: String) {
+        val field = fields.getValue(name)
+        val end = SystemClock.uptimeMillis() + TIMEOUT
+        while (field.text.toString() != text && SystemClock.uptimeMillis() < end) SystemClock.sleep(20)
+        assertEquals(text, field.text.toString())
+    }
+
+    private fun waitUntil(condition: () -> Boolean) {
+        val end = SystemClock.uptimeMillis() + TIMEOUT
+        while (!condition()) {
+            assertTrue(SystemClock.uptimeMillis() < end)
+            SystemClock.sleep(20)
+        }
+    }
+}

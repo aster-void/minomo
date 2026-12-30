@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <dimen name="row_height">54dp</dimen>
+    <dimen name="candidates_height">44dp</dimen>
+    <dimen name="key_gap">3dp</dimen>
+    <dimen name="row_gap">5dp</dimen>
+</resources>

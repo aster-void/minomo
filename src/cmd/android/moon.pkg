@@ -1,0 +1,23 @@
+import {
+  "aster-void/minomo/connection",
+  "aster-void/minomo/connection/jni",
+  "aster-void/minomo/ctx",
+  "aster-void/minomo/engines",
+  "aster-void/minomo/plugins",
+  "aster-void/minomo/plugins/enabled",
+  "aster-void/minomo/session",
+  "moonbitlang/core/env",
+}
+
+supported_targets = "+native"
+
+pkgtype(kind: "foreign_library")
+
+options(
+  link: {
+    "native": {
+      // `moon test` は、テストの無いこのパッケージも実行ファイルにする。JNI の C と libllama は `android/` でリンクする
+      "cc-link-flags": "-Wl,--unresolved-symbols=ignore-all",
+    },
+  },
+)

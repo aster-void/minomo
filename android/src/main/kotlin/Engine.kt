@@ -1,0 +1,108 @@
+package io.github.aster_void.minomo
+
+import android.os.Handler
+import android.os.Looper
+import java.util.concurrent.LinkedBlockingQueue
+import org.json.JSONArray
+import org.json.JSONObject
+
+data class Candidate(val text: String, val description: String?)
+
+/** 入力欄への指示。src/session の `Effect` と対応する */
+sealed interface Effect {
+    data class Commit(val text: String) : Effect
+
+    data class Preedit(val text: String?, val converted: Boolean) : Effect
+
+    /** [index] は選択中の候補。入力中の予測では null */
+    data class Candidates(val list: List<Candidate>, val index: Int?) : Effect
+
+    data class Message(val text: String?) : Effect
+
+    /** [key] をアプリに渡す */
+    data class PassKey(val key: Char) : Effect
+}
+
+/**
+ * 変換エンジン。プロセスが終わるまで、専用のスレッド 1 つで動かす。MoonBit の参照カウントは atomic でないので、MoonBit の値はほかのスレッドに渡さない。
+ *
+ * 公開しているメンバーは、メインスレッドから呼ぶ。[hasPending] だけは、エンジンのスレッドも呼ぶ。
+ */
+object Engine {
+    const val BACKSPACE = '\b'
+    const val ENTER = '\n'
+
+    private class Event(val session: Int, val json: String, val key: Char?)
+
+    private val events = LinkedBlockingQueue<Event>()
+    private val main = Handler(Looper.getMainLooper())
+
+    /** エンジンのスレッドだけが使う */
+    private var received: Event? = null
+
+    private var session = 0
+
+    var listener: ((List<Effect>) -> Unit)? = null
+
+    init {
+        System.loadLibrary("minomo")
+        // Linux のメインスレッドと同じ大きさのスタックにする
+        Thread(null, ::run, "minomo", 8L shl 20).start()
+    }
+
+    /** 未確定の入力を破棄する。以前の入力への指示は、遅れて届いても [listener] に渡さない。 */
+    fun reset() {
+        put("closed", true)
+        session++
+    }
+
+    /** 以後、[reset] までのキーをすべてアプリに渡す */
+    fun passKeys() = put("secret", true)
+
+    fun surrounding(left: String) = put("surrounding", left)
+
+    fun key(key: Char) = put("key", key.toString(), key)
+
+    fun select(index: Int) = put("select", index)
+
+    private fun put(name: String, value: Any, key: Char? = null) {
+        val json = JSONObject().put("id", session.toString()).put(name, value)
+        events.put(Event(session, json.toString(), key))
+    }
+
+    private external fun run()
+
+    // 以下は、エンジンのスレッドが jni.c から呼ぶ
+
+    private fun receive(): String = events.take().also { received = it }.json
+
+    fun hasPending(): Boolean = events.isNotEmpty()
+
+    /** [json] の形式は src/connection/jni の `write_effects` */
+    private fun send(id: String, json: String) {
+        val key = received?.key
+        val array = JSONArray(json)
+        val effects = List(array.length()) { read(array.getJSONObject(it), key) }
+        main.post { if (id == session.toString()) listener?.invoke(effects) }
+    }
+
+    private fun read(json: JSONObject, key: Char?): Effect = when {
+        json.has("commit") -> Effect.Commit(json.getString("commit"))
+        json.has("preedit") -> Effect.Preedit(json.stringOrNull("preedit"), json.optBoolean("converted"))
+        json.has("candidates") -> {
+            val list = json.optJSONArray("candidates") ?: JSONArray()
+            Effect.Candidates(
+                List(list.length()) {
+                    val candidate = list.getJSONObject(it)
+                    Candidate(candidate.getString("text"), candidate.stringOrNull("description"))
+                },
+                if (json.isNull("index")) null else json.getInt("index"),
+            )
+        }
+        json.has("message") -> Effect.Message(json.stringOrNull("message"))
+        json.has("passKey") -> Effect.PassKey(checkNotNull(key))
+        else -> error("未知の指示")
+    }
+
+    private fun JSONObject.stringOrNull(name: String) = if (isNull(name)) null else getString(name)
+}

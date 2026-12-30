@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <style name="App" parent="@android:style/Theme.DeviceDefault.DayNight">
+        <item name="android:windowLightStatusBar">@bool/light</item>
+    </style>
+    <style name="Keyboard" parent="@android:style/Theme.DeviceDefault.InputMethod">
+        <item name="android:windowLightNavigationBar">@bool/light</item>
+    </style>
+    <bool name="light">true</bool>
+</resources>

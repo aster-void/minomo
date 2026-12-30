@@ -1,0 +1,12 @@
+import {
+  "aster-void/minomo/connection",
+  "aster-void/minomo/key",
+  "aster-void/minomo/session",
+  "moonbitlang/core/json",
+}
+
+import {
+  "aster-void/minomo/engine",
+} for "wbtest"
+
+supported_targets = "+native"

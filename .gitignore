@@ -9,3 +9,7 @@ src/plugins/notation/*_table.mbt
 src/plugins/emoji/emoji_tsv.mbt
 src/plugins/memes/memes_tsv.mbt
 src/plugins/symbol_names/symbols.mbt
+android/.cxx/
+android/.gradle/
+android/.kotlin/
+android/build/

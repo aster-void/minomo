@@ -54,6 +54,9 @@
         # dev.sh が使う
         packages = with pkgs; [ dbus ibus fcitx5 cmake pkg-config systemdLibs ];
         MINOMO_MODEL = model;
+        # android/build.sh が使う
+        MINOMO_LLAMA = pkgs.llama-cpp.src;
+        MINOMO_SCOWL_ARCHIVE = scowl;
         MINOMO_MOZC = "${mozc}/src/data/dictionary_oss";
         MINOMO_MELTYPE = "${meltype}/dictionaries/words";
         MINOMO_MOZC_UT = pkgs.runCommand "mozc-ut.txt" { } ''

@@ -47,6 +47,15 @@ Vulkan に対応した GPU があれば GPU で、無ければ CPU で推論し�
 
 インストール後に `ibus restart` か `fcitx5 -rd` を実行し、入力ソースに Minomo を追加します。
 
+### Android (開発中)
+
+ローマ字入力の QWERTY キーボードです。Android 11 以降の、i8mm 命令に対応した arm64 の端末で動きます。
+下の開発環境に加えて、[mise](https://mise.jdx.dev/) と Android SDK が必要です。
+
+```bash
+ANDROID_HOME=~/Android/Sdk android/build.sh   # android/build/outputs/apk/release/minomo-release.apk
+```
+
 ### 開発環境
 
 Nix と [MoonBit](https://www.moonbitlang.com/download) が必要です。
