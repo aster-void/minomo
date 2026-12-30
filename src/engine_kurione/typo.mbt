@@ -44,17 +44,8 @@ fn is_laughter(symbols : ArrayView[Char], at : Int32) -> Bool {
 }
 
 ///|
-/// 区間の中の、日本語と英単語の打ち間違いを直す範囲の終わり。英単語だけの区間では、どちらも区間の始まり。
-fn Chunk::typos_ends(
-  self : Chunk,
-  symbols : ArrayView[Char],
-  unfinished~ : Bool,
-) -> (Int32, Int32) {
-  let { start, end, .. } = self
-  if self.english is Some(_) {
-    return (start, start)
-  }
-  let symbols = symbols[start:end]
+/// 日本語を含む区間 `symbols` の、日本語と英単語の打ち間違いを直す範囲の終わり
+fn typos_ends(symbols : ArrayView[Char], unfinished~ : Bool) -> (Int32, Int32) {
   let typos_end = typos_end(symbols, unfinished~)
   // 打ち終えた英単語 (`githb`) は、子音で終わることが多い
   let english_end = if unfinished || @romaji.is_pending(symbols, typos_end) {
@@ -62,7 +53,7 @@ fn Chunk::typos_ends(
   } else {
     symbols.length()
   }
-  (start + typos_end, start + english_end)
+  (typos_end, english_end)
 }
 
 ///|
@@ -231,23 +222,14 @@ fn Search::correct(
   let length = symbols.length()
   // 位置ごとの、打鍵のとおりの変換の最小のコスト。
   // かなの綴りの途中では高くなるので、後ろの位置のコストも超えないようにする
-  let limits = Array::make(length + 1, self.lowest)
+  let limits = columns.map(column => lowest_cost(column.paths))
   for at = length - 1; at >= 0; at = at - 1 {
-    limits[at] = @cmp.minimum(lowest_cost(columns[at].paths), limits[at + 1])
+    limits[at] = @cmp.minimum(limits[at], limits[at + 1])
   }
-  // 前回と同じ範囲だけを読んだ位置の途中結果を、`run` と同じように引き継ぐ
+  // `run` が残した途中結果のうち、`limits` も同じ範囲だけを読んだものを引き継ぐ
   let mut same = 0
   while limits.get(same) is Some(limit) && self.limits.get(same) == Some(limit) {
     same += 1
-  }
-  let ends = chunks.map(chunk => chunk.typos_ends(symbols, unfinished~))
-  for pair in ends.iter().zip(self.typos_ends.iter()) {
-    let ((typos, english), (last_typos, last_english)) = pair
-    for ends in [(typos, last_typos), (english, last_english)] {
-      if ends.0 != ends.1 {
-        same = @cmp.minimum(same, @cmp.minimum(ends.0, ends.1))
-      }
-    }
   }
   if self.corrected.length() != typos {
     self.corrected.clear()
@@ -256,12 +238,12 @@ fn Search::correct(
   let start = self.corrected.fold(init=length, (start, columns) => {
     @cmp.minimum(start, unchanged(columns, same))
   })
-  self.limits = limits.copy()
-  self.typos_ends = ends
+  self.limits = limits
   let corrections = Array::makei(length, _ => [])
-  for i, chunk in chunks {
-    for at in @cmp.maximum(chunk.start, start)..<ends[i].0 {
-      corrections[at] = kana_corrections(symbols[:chunk.end], at, ends[i].0)
+  for chunk in chunks {
+    let typos_end = chunk.typos_ends.0
+    for at in @cmp.maximum(chunk.start, start)..<typos_end {
+      corrections[at] = kana_corrections(symbols[:chunk.end], at, typos_end)
     }
   }
   // `start` より前は、引き継いだ途中結果に含まれる
@@ -282,8 +264,7 @@ fn Search::correct(
       if at > chunks[chunk].end {
         chunk += 1
       }
-      let end = chunks[chunk].end
-      let english_end = ends[chunk].1
+      let { end, typos_ends: (_, english_end), .. } = chunks[chunk]
       let before = fewer[at].paths
       if at >= start {
         let paths = reached[at].prune()

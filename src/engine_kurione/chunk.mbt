@@ -8,6 +8,8 @@ priv struct Chunk {
   english : Array[SpacedWord]?
   /// 普通の英単語でもある名前 (`notion`) を、打鍵のままにするか
   mut keeps_common : Bool
+  /// 日本語と英単語の、打ち間違いを直す範囲の終わり。英単語だけの区間では、どちらも `start`
+  typos_ends : (Int32, Int32)
 }
 
 ///|
@@ -72,7 +74,13 @@ fn chunks(
         unfinished=unfinished && end == symbols.length(),
       )
     }
-    chunks.push({ start, end, english, keeps_common: false, })
+    let typos_ends = if english is Some(_) {
+      (start, start)
+    } else {
+      let (typos, english) = typos_ends(symbols[start:end], unfinished~)
+      (start + typos, start + english)
+    }
+    chunks.push({ start, end, english, keeps_common: false, typos_ends, })
     continue end + 1
   }
   let is_empty = (chunk : Chunk) => chunk.start == chunk.end

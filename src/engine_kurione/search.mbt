@@ -115,15 +115,12 @@ priv struct Search {
   /// 前回の記号列
   mut symbols : Array[Char]
   mut chunks : Array[Chunk]
-  /// 前回の記号列の、位置ごとの途中結果
+  /// 前回の記号列の、位置ごとの途中結果。最後は、記号列の末尾
   columns : Array[Column]
-  /// 前回の記号列の末尾まで届いた変換の、最小のコスト。文末との連接コストは含まない
-  mut lowest : Int32
   /// 前回の `correct` の、直した打ち間違いの数ごと・位置ごとの途中結果。`edges` は、打ち間違いを直した語
   corrected : Array[Array[Column]]
-  /// 前回の `correct` の `limits` と、区間ごとの `Chunk::typos_ends`
+  /// 前回の `correct` の `limits`
   mut limits : Array[Int32]
-  mut typos_ends : Array[(Int32, Int32)]
 }
 
 ///|
@@ -140,10 +137,8 @@ fn Search::new(
     symbols: [],
     chunks: [],
     columns: [],
-    lowest: 0,
     corrected: [],
     limits: [],
-    typos_ends: [],
   }
 }
 
@@ -195,8 +190,20 @@ fn Search::run(
     start = @cmp.minimum(start, changed)
   }
   self.columns.truncate(start)
+  let mut same_typos = same
+  for pair in chunks.iter().zip(self.chunks.iter()) {
+    let ((typos, english), (last_typos, last_english)) = (
+      pair.0.typos_ends,
+      pair.1.typos_ends,
+    )
+    for ends in [(typos, last_typos), (english, last_english)] {
+      if ends.0 != ends.1 {
+        same_typos = @cmp.minimum(same_typos, @cmp.minimum(ends.0, ends.1))
+      }
+    }
+  }
   for columns in self.corrected {
-    columns.truncate(@cmp.minimum(start, unchanged(columns, same)))
+    columns.truncate(@cmp.minimum(start, unchanged(columns, same_typos)))
   }
   self.left = left
   self.in_english = in_english
@@ -245,7 +252,7 @@ fn Search::run(
     self.join(at, paths, edges, limits, reached)
   }
   let paths = reached[symbols.length()].paths().to_array()
-  self.lowest = lowest_cost(paths)
+  self.columns.push({ paths, edges: [], read: symbols.length() + 1, })
   connect(self.dictionary, paths.iter(), @dictionary.boundary, limit)
 }
 
