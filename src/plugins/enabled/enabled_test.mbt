@@ -66,7 +66,9 @@ test "エンジンの入力と変換結果を、有効なプラグインで加�
   })
   assert_eq(
     engine.convert(input),
-    @engine.Candidates::plain(" 重さ≠10 kg、", [" 重さ≠10 kg、2"]),
+    @engine.Candidates::plain(" 重さ≠10 kg、", [
+      " 重さ/=10 kg、", " 重さ≠10 kg、2",
+    ]),
   )
   engine.accepted(input, "確定")
   assert_eq(echo.accepted, [("重さ≠10kg、", "確定")])

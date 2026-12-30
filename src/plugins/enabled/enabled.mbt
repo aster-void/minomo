@@ -34,6 +34,7 @@ pub fn plugins(
     @symbol_names.SymbolNames::new(),
     // 書式の設定によらず表記どおりに出すので、書式のプラグインより外側に置く
     @memes.Memes::new(),
+    @symbols.RawSymbols::{ },
     @english_sentence.EnglishSentence::new(is_english~),
   ]
   // 変換結果は、配列の後ろのプラグインから加工する

@@ -141,6 +141,41 @@ test "濁点と半濁点" {
 }
 
 ///|
+test "記号を打鍵のままにした候補" {
+  let candidates = (typed : String, purpose : @plugins.Purpose) => {
+    let plugins : Array[&@plugins.Plugin] = [
+      @symbols.RawSymbols::{ },
+      @symbols.Ligature::{ },
+      @symbols.Punctuation::{ },
+    ]
+    let mut convert : @plugins.Convert = request => {
+      let text = request.symbols.map(s => s.text).join("")
+      {
+        symbols: request.symbols,
+        candidates: @engine.Candidates::plain(text, ["別の候補"]),
+        ends: [],
+      }
+    }
+    for plugin in plugins.rev() {
+      let next = convert
+      convert = request => plugin.on_convert(request, next~)
+    }
+    let request : @plugins.Request = {
+      left: "",
+      symbols: @plugins.typed_symbols(typed),
+      purpose,
+    }
+    let { first, rest, } = convert(request).candidates
+    [first, ..rest].map(c => c.text)
+  }
+  assert_eq(candidates("a->b//[c],...", Candidates), [
+    "a→b∥「c」、…", "a->b//[c]、…", "別の候補",
+  ])
+  assert_eq(candidates("a,b.", Candidates), ["a、b。", "別の候補"])
+  assert_eq(candidates("a->b", Live), ["a→b", "別の候補"])
+}
+
+///|
 test "行頭の拡張子の . は変えない" {
   let cases = [
     ("", ".rs,", ".rs、"),

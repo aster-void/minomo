@@ -1,9 +1,6 @@
 import {
+  "aster-void/minomo/engine",
   "aster-void/minomo/plugins",
 }
-
-import {
-  "aster-void/minomo/engine",
-} for "test"
 
 supported_targets = "+native"
