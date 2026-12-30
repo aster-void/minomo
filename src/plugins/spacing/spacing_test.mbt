@@ -9,6 +9,7 @@ fn postprocess(
   let mut convert : @plugins.Convert = request => {
     symbols: request.symbols,
     candidates: @engine.Candidates::plain(text, []),
+    suggestions: [],
     ends: [],
   }
   for plugin in plugins.rev() {

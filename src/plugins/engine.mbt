@@ -39,6 +39,7 @@ pub fn preprocess(
     {
       symbols: request.symbols,
       candidates: @engine.Candidates::plain("", []),
+      suggestions: [],
       ends: [],
     }
   })
@@ -80,18 +81,29 @@ fn Plugged::run(
     let plain = text => @engine.Candidates::plain(text, [])
     match purpose {
       Live => {
-        let { text, ends, suggestions, } = self.engine.live(input)
+        let { text, ends, others, suggestions, } = self.engine.live(input)
         let first = @engine.Candidate::plain(text)
         {
           symbols,
-          candidates: { first, rest: suggestions, },
+          candidates: { first, rest: others, },
+          suggestions,
           ends: typed_ends(symbols, ends),
         }
       }
       Candidates =>
-        { symbols, candidates: self.engine.convert(input), ends: [], }
+        {
+          symbols,
+          candidates: self.engine.convert(input),
+          suggestions: [],
+          ends: [],
+        }
       Reading =>
-        { symbols, candidates: plain(self.engine.reading(input)), ends: [], }
+        {
+          symbols,
+          candidates: plain(self.engine.reading(input)),
+          suggestions: [],
+          ends: [],
+        }
     }
   })
   convert({ left: input.left, symbols: typed_symbols(input.symbols), purpose, })
@@ -104,8 +116,8 @@ impl @engine.Engine for Plugged with fn reading(self, input) {
 
 ///|
 impl @engine.Engine for Plugged with fn live(self, input) {
-  let { candidates, ends, .. } = self.run(input, Live)
-  { text: candidates.first.text, ends, suggestions: candidates.rest, }
+  let { candidates, suggestions, ends, .. } = self.run(input, Live)
+  { text: candidates.first.text, ends, others: candidates.rest, suggestions, }
 }
 
 ///|

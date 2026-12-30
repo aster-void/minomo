@@ -10,6 +10,7 @@ fn candidates(
     next=request => {
       symbols: request.symbols,
       candidates: @engine.Candidates::plain("変換結果", ["❤️"]),
+      suggestions: [],
       ends: [],
     },
   )

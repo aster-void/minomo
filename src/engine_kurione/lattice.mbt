@@ -230,18 +230,20 @@ fn unlisted(
     let cost = UNLISTED_KANA_COST + spelling_cost(unit)
     edge(unit.length, unit.kana, parts.noun, cost)
   })
-  edges.push(
-    match c {
-      'a'..<='z' =>
-        {
-          ..edge(1, c.to_string(), parts.noun, UNLISTED_LOWERCASE_COST),
-          kind: Letter,
-        }
-      'A'..<='Z' => edge(1, c.to_string(), parts.letter, UNLISTED_SYMBOL_COST)
-      '0'..<='9' => edge(1, c.to_string(), parts.number, UNLISTED_SYMBOL_COST)
-      _ => edge(1, c.to_string(), parts.symbol, UNLISTED_SYMBOL_COST)
-    },
-  )
+  match c {
+    'a'..<='z' =>
+      edges.push({
+        ..edge(1, c.to_string(), parts.noun, UNLISTED_LOWERCASE_COST),
+        kind: Letter,
+      })
+    'A'..<='Z' =>
+      edges.push(edge(1, c.to_string(), parts.letter, UNLISTED_SYMBOL_COST))
+    '0'..<='9' =>
+      edges.push(edge(1, c.to_string(), parts.number, UNLISTED_SYMBOL_COST))
+    // かなで届いた打鍵は、ローマ字の打鍵と同じく `units` だけで読む
+    'ぁ'..<='ゖ' | 'ァ'..<='ヺ' | 'ー' => ()
+    _ => edges.push(edge(1, c.to_string(), parts.symbol, UNLISTED_SYMBOL_COST))
+  }
   if @romaji.is_pending(symbols, at) {
     // 打ちかけのローマ字の有無で、その前の変換が変わらないように、文末と同じ扱いにする
     edges.push({

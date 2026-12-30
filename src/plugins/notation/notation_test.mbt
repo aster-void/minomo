@@ -81,13 +81,13 @@ fn commands() -> @notation.Commands {
 }
 
 ///|
-/// エンジンに渡した記号列と、`文字列/説明` の形の候補
+/// エンジンに渡した記号列と、`文字列/説明` の形の候補と予測
 fn convert(
   purpose : @plugins.Purpose,
   typed : String,
 ) -> (Array[String], Array[String]) raise {
   let calls = []
-  let { candidates, symbols, .. } = @plugins.Plugin::on_convert(
+  let { candidates, suggestions, symbols, .. } = @plugins.Plugin::on_convert(
     commands(),
     { left: "", symbols: @plugins.typed_symbols(typed), purpose, },
     next=request => {
@@ -97,12 +97,13 @@ fn convert(
       {
         symbols: request.symbols,
         candidates: @engine.Candidates::plain("<\{text}>", rest),
+        suggestions: [],
         ends: [],
       }
     },
   )
   assert_eq(symbols.map(s => s.typed).join(""), typed)
-  let texts = [candidates.first, ..candidates.rest].map(c => {
+  let texts = [candidates.first, ..candidates.rest, ..suggestions].map(c => {
     "\{c.text}\{c.description.map_or("", name => "/\{name}")}"
   })
   (calls, texts)
@@ -189,6 +190,7 @@ test "区切りは、綴りの途中なら 1 文字ずつ、終わっていれ�
       next=request => {
         symbols: request.symbols,
         candidates: @engine.Candidates::plain("", []),
+        suggestions: [],
         ends: [2],
       },
     )

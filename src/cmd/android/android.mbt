@@ -35,7 +35,7 @@ pub fn run() -> Unit {
     })
     let engine = @plugins.plug(engine, plugins)
     @connection.run(@jni.Jni::{ }, open=() => {
-      @session.Session::new(engine, plugins)
+      @session.Session::new(engine, plugins, always_lists=true)
     })
   } catch {
     error => fatal("minomo: \{Repr(error)}")

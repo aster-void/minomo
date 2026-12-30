@@ -1,0 +1,19 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/minomo/plugins/kana_modifier"
+
+import {
+  "aster-void/minomo/core",
+  "aster-void/minomo/engine",
+  "aster-void/minomo/plugins",
+}
+
+// Values
+pub fn modify(@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

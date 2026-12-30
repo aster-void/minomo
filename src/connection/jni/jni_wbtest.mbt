@@ -16,7 +16,17 @@ test "通知の JSON を読む" {
     Event("1", Surrounding("左")),
   )
   assert_eq(read("{\"id\":\"1\",\"secret\":true}"), Event("1", Secret(true)))
-  assert_eq(read("{\"id\":\"1\",\"select\":2}"), Event("1", Select(2)))
+  assert_eq(read("{\"id\":\"1\",\"key\":\"\\u001c\"}"), key(Unknown))
+  assert_eq(read("{\"id\":\"1\",\"key\":\"\\u001e\"}"), key(KanaModifier))
+  assert_eq(
+    read("{\"id\":\"1\",\"accept\":\"字\"}"),
+    Event("1", Command(Accept("字"))),
+  )
+  assert_eq(
+    read("{\"id\":\"1\",\"convert\":true}"),
+    Event("1", Command(Convert)),
+  )
+  assert_eq(read("{\"id\":\"1\",\"cancel\":true}"), Event("1", Command(Cancel)))
   assert_eq(read("{\"id\":\"1\",\"closed\":true}"), Closed("1"))
   let invalid = try read("{\"id\":\"1\",\"key\":\"ab\"}") catch {
     _ => true

@@ -25,6 +25,7 @@ pub(all) enum Key {
   Henkan
   Muhenkan
   ZenkakuHankaku
+  KanaModifier
   Unknown
 }
 

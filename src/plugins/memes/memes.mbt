@@ -27,12 +27,11 @@ pub impl @plugins.Plugin for Memes with fn on_convert(self, request, next~) {
     .get_or_default(reading.replace_all(old="、", new=""), [])
     .map(text => @engine.Candidate::plain("\{text}\{marks}"))
   guard found is [first, .. others] else { return response }
-  let rest = if request.purpose is Candidates {
-    let known = [response.candidates.first, ..response.candidates.rest]
-    [..others, ..known.filter(c => found.iter().all(f => f.text != c.text))]
-  } else {
-    response.candidates.rest
-  }
+  let known = [response.candidates.first, ..response.candidates.rest]
+  let rest = [
+    ..others,
+    ..known.filter(c => found.iter().all(f => f.text != c.text)),
+  ]
   { ..response, candidates: { first, rest, }, }
 }
 

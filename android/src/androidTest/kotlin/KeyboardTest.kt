@@ -1,6 +1,8 @@
 package io.github.aster_void.minomo
 
 import android.app.Activity
+import android.content.ClipData
+import android.content.ClipboardManager
 import android.content.Intent
 import android.os.SystemClock
 import android.text.Editable
@@ -67,6 +69,8 @@ class KeyboardTest {
             activity.setContentView(column)
         }
         focus("text")
+        // 前のテストで選んだ画面のままになっている
+        if (device.hasObject(By.text("ABC"))) press("ABC")
     }
 
     @After
@@ -89,13 +93,125 @@ class KeyboardTest {
     fun selectsCandidate() {
         type("kikai")
         expect("text", "機械")
+        device.wait(Until.findObject(By.text("機会")), TIMEOUT).click()
+        expect("text", "機会")
+        // 候補が消えていれば、確定している
+        assertTrue(device.wait(Until.gone(By.desc("候補の一覧")), TIMEOUT))
+        focusedText("")
+        type("kikai")
         press("スペース")
-        val candidate = device.wait(Until.findObject(By.text("機会")), TIMEOUT)
-        candidate.click()
-        expect("text", "機会")
+        assertTrue(device.wait(Until.hasObject(By.text("機械").selected(true)), TIMEOUT))
         press("確定")
-        expect("text", "機会")
-        assertTrue(device.wait(Until.gone(By.text("機械")), TIMEOUT))
+        expect("text", "機械")
+    }
+
+    @Test
+    fun opensCandidateList() {
+        type("kikai")
+        expect("text", "機械")
+        press("候補の一覧")
+        device.wait(Until.findObject(By.desc("候補の一覧を閉じる")), TIMEOUT).click()
+        // 変換をやめているので、続けて打っても確定しない
+        type("ga")
+        expect("text", "機会が")
+        press("候補の一覧")
+        // すべての候補に置き換わるのを待つ
+        assertTrue(device.wait(Until.hasObject(By.text("機会が").selected(true)), TIMEOUT))
+        device.wait(Until.findObject(By.text("機械が")), TIMEOUT).click()
+        expect("text", "機械が")
+        assertTrue(device.wait(Until.gone(By.desc("候補の一覧を閉じる")), TIMEOUT))
+        press("q")
+    }
+
+    @Test
+    fun flicks() {
+        type("kyou")
+        flick("w", 0, -1)
+        flick("m", 0, -1)
+        expect("text", "今日 2？")
+        press("確定")
+        focusedText("")
+        press("かな")
+        flick("か", -1, 0)
+        flick("や", 0, 1)
+        press("゛゜小")
+        flick("あ", 0, -1)
+        expect("text", "今日")
+        // かなのまま渡すので、英単語 (`make`) にならない
+        press("は")
+        press("ま")
+        flick("か", 1, 0)
+        press("゛゜小")
+        expect("text", "今日は曲げ")
+    }
+
+    @Test
+    fun switchesPanels() {
+        press("かな")
+        press("?#")
+        type("(")
+        press("123")
+        type("3")
+        press("かな")
+        press("123")
+        press("?#")
+        press("ABC")
+        type("a")
+        press("確定")
+        expect("text", "(3 あ")
+        // 最後に選んだ画面を、次の入力欄でも表示する
+        press("かな")
+        focus("password")
+        type("a")
+        focus("lines")
+        press("あ")
+        press("ABC")
+    }
+
+    @Test
+    fun locksShift() {
+        focus("password")
+        press("Shift")
+        press("A")
+        press("b")
+        // key() は探すのに時間がかかるので、位置を先に求める
+        val shift = key("Shift")
+        tap(shift)
+        tap(shift)
+        press("C")
+        press("D")
+        press("Shift")
+        press("e")
+        expect("password", "AbCDe")
+    }
+
+    @Test
+    fun pastesClipboard() {
+        val clipboard = activity.getSystemService(ClipboardManager::class.java)
+        instrumentation.runOnMainSync { clipboard.setPrimaryClip(ClipData.newPlainText("", "貼り 付け")) }
+        assertTrue(device.wait(Until.hasObject(By.text("貼り 付け")), TIMEOUT))
+        press("貼り付け")
+        expect("text", "貼り 付け")
+        type("kyou")
+        assertTrue(device.wait(Until.gone(By.desc("貼り付け")), TIMEOUT))
+        press("確定")
+        press("貼り付け")
+        expect("text", "貼り 付け今日貼り 付け")
+    }
+
+    @Test
+    fun movesCursor() {
+        type("kyou")
+        expect("text", "今日")
+        press("左")
+        type("no")
+        expect("text", "今の日")
+        press("右")
+        press("右")
+        // 端では、隣の入力欄に移らない
+        press("右")
+        type("ha")
+        expect("text", "今の日は")
     }
 
     @Test
@@ -156,7 +272,7 @@ class KeyboardTest {
     fun passesKeysInPassword() {
         focus("password")
         type("kA")
-        press("?123")
+        press("?#")
         type("1")
         press("スペース")
         press("削除")
@@ -230,6 +346,9 @@ class KeyboardTest {
         press("スペース")
         device.wait(Until.findObject(By.text("機会")), TIMEOUT).click()
         waitScript(value, "機会")
+        press("左")
+        type("no")
+        waitScript(value, "機の会")
     }
 
     /** 応答時間を logcat に出す。`adb logcat -s KeyboardTest` */
@@ -306,6 +425,15 @@ class KeyboardTest {
     private fun tap(point: Pair<Float, Float>) {
         touch(MotionEvent.ACTION_DOWN, point)
         touch(MotionEvent.ACTION_UP, point)
+    }
+
+    private fun flick(name: String, x: Int, y: Int) {
+        val from = key(name)
+        val distance = 40 * activity.resources.displayMetrics.density
+        val to = from.first + x * distance to from.second + y * distance
+        touch(MotionEvent.ACTION_DOWN, from)
+        touch(MotionEvent.ACTION_MOVE, to)
+        touch(MotionEvent.ACTION_UP, to)
     }
 
     private fun overlap(points: List<Pair<Float, Float>>) {

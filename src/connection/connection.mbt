@@ -53,7 +53,7 @@ pub fn run(
       Event(id, event) => {
         let session = sessions.get_or_init(id, open)
         connection.send(id, session.handle(event))
-        if event is (Key(_) | Surrounding(_)) {
+        if event is (Key(_) | Command(_) | Surrounding(_)) {
           dirty = Some(id)
         }
       }

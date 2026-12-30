@@ -125,7 +125,12 @@ pub impl @plugins.Plugin for Commands with fn on_convert(self, request, next~) {
   let (suggested, continues) = table.suggest(name)
   guard !(suggested is []) else { return next(replaced) }
   let before : @plugins.Response = if head == 0 {
-    { symbols: [], candidates: @engine.Candidates::plain("", []), ends: [], }
+    {
+      symbols: [],
+      candidates: @engine.Candidates::plain("", []),
+      suggestions: [],
+      ends: [],
+    }
   } else {
     next({ ..request, symbols: out[:head].to_owned(), })
   }
@@ -144,10 +149,10 @@ pub impl @plugins.Plugin for Commands with fn on_convert(self, request, next~) {
   } else {
     append(before, if is_exact { out[head:] } else { typed })
   }
-  let { first, rest, } = shown.candidates
   if purpose is Live {
-    return { ..shown, candidates: { first, rest: candidates, }, }
+    return { ..shown, suggestions: candidates, }
   }
+  let { first, rest, } = shown.candidates
   let ordered = if is_followed {
     [first, ..candidates, ..rest]
   } else {

@@ -27,6 +27,7 @@ pub(all) struct Candidates {
   rest : Array[Candidate]
 }
 pub fn Candidates::at(Self, Int32) -> Candidate
+pub fn Candidates::contains(Self, String) -> Bool
 pub fn Candidates::length(Self) -> Int32
 pub fn Candidates::plain(String, Array[String]) -> Self
 
@@ -40,6 +41,7 @@ pub(all) struct Input {
 pub(all) struct Live {
   text : String
   ends : Array[Int32]
+  others : Array[Candidate]
   suggestions : Array[Candidate]
 }
 

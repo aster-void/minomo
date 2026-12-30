@@ -47,8 +47,10 @@ fn read_incoming(
     { "id": String(id), "surrounding": String(left), .. } =>
       Event(id, Surrounding(left))
     { "id": String(id), "secret": True, .. } => Event(id, Secret(true))
-    { "id": String(id), "select": Number(index, ..), .. } =>
-      Event(id, Select(index.to_int()))
+    { "id": String(id), "accept": String(text), .. } =>
+      Event(id, Command(Accept(text)))
+    { "id": String(id), "convert": True, .. } => Event(id, Command(Convert))
+    { "id": String(id), "cancel": True, .. } => Event(id, Command(Cancel))
     { "id": String(id), "closed": True, .. } => Closed(id)
     _ => raise ConnectionError("未知の形式の通知")
   }
@@ -61,6 +63,9 @@ fn read_key(key : String) -> @key.Key raise @connection.ConnectionError {
     " " => Space
     "\n" => Enter
     "\b" => Backspace
+    // 左と右の矢印キー
+    "\u{1c}" | "\u{1d}" => Unknown
+    "\u{1e}" => KanaModifier
     [c] => Char(c)
     _ => raise ConnectionError("1 文字でないキー")
   }

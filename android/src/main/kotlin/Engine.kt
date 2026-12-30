@@ -14,7 +14,7 @@ sealed interface Effect {
 
     data class Preedit(val text: String?, val converted: Boolean) : Effect
 
-    /** [index] は選択中の候補。入力中の予測では null */
+    /** [index] は選択中の候補。変換キーを押す前は null */
     data class Candidates(val list: List<Candidate>, val index: Int?) : Effect
 
     data class Message(val text: String?) : Effect
@@ -31,6 +31,11 @@ sealed interface Effect {
 object Engine {
     const val BACKSPACE = '\b'
     const val ENTER = '\n'
+    const val LEFT = '\u001c'
+    const val RIGHT = '\u001d'
+
+    /** フリック入力の「゛゜小」。直前のかなを、濁音・半濁音・小書きのかなに替える */
+    const val KANA_MODIFIER = '\u001e'
 
     private class Event(val session: Int, val json: String, val key: Char?)
 
@@ -63,7 +68,13 @@ object Engine {
 
     fun key(key: Char) = put("key", key.toString(), key)
 
-    fun select(index: Int) = put("select", index)
+    /** 表示している候補を確定する。候補の一覧が打鍵に追いついていなければ、何も起きない */
+    fun accept(text: String) = put("accept", text)
+
+    fun convert() = put("convert", true)
+
+    /** 変換をやめて、入力中に戻る */
+    fun cancel() = put("cancel", true)
 
     private fun put(name: String, value: Any, key: Char? = null) {
         val json = JSONObject().put("id", session.toString()).put(name, value)

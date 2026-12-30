@@ -21,12 +21,14 @@ pub fn view(State) -> View
 #derive(Eq, @debug.Debug)
 pub(all) enum Command {
   Insert(Char)
+  ReplaceLast(Char)
   Convert
   Commit
   DeleteBack
   Cancel
   Replace(String)
   Select(Int32)
+  Accept(String)
   Exit
 }
 
@@ -35,6 +37,7 @@ pub(all) struct Live {
   source : Source
   text : String
   ends : Array[Int32]
+  others : Array[@engine.Candidate]
   suggestions : Array[@engine.Candidate]
 }
 
@@ -64,7 +67,7 @@ pub(all) struct Step {
 #derive(Eq, @debug.Debug)
 pub(all) enum View {
   Hidden
-  Composing(String, suggestions~ : Array[@engine.Candidate])
+  Composing(String, candidates~ : @engine.Candidates?, suggestions~ : Array[@engine.Candidate])
   Converted(@engine.Candidates, index~ : Int32)
 }
 

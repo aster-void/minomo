@@ -7,8 +7,8 @@ pub(all) enum Event {
   Surrounding(String)
   /// パスワード欄か。パスワード欄では、すべてのキーをアプリに渡す
   Secret(Bool)
-  /// 候補の一覧の、指定した番号の候補が選ばれた
-  Select(Int32)
+  /// 候補の一覧をクリックしたときのような、キーによらない操作
+  Command(@core.Command)
   /// フォーカスが外れた。未確定文字列の確定は、`Connection` かアプリが行う
   Reset
 }
@@ -36,7 +36,7 @@ pub(all) enum Effect {
   Commit(String)
   /// 未確定文字列の表示。None なら消す
   Preedit(Preedit?)
-  /// 選べる候補か、入力中の予測。候補が 1 つだけのときと、予測が無いときは None
+  /// 選べる候補か、入力中の予測。無ければ None。`always_lists` でなければ、変換した候補が 1 つだけのときと、入力中で予測が無いときも None
   Candidates(Selected?)
   /// 利用者に伝えるエラー。None なら消す
   Message(String?)
@@ -52,6 +52,8 @@ struct Session {
   plugins : Array[&@plugins.Plugin]
   /// 入力中に、ほかのエラーが無ければ表示する
   notice : String?
+  /// 変換キーを押す前から候補を出すか。タッチで候補を選ぶ環境のためのもの
+  always_lists : Bool
   mut state : @core.State
   /// カーソルの左の文章。アプリが知らせるまでは、続けて確定した文字列で補う
   mut left : String
@@ -69,11 +71,13 @@ pub fn Session::new(
   engine : &@engine.Engine,
   plugins : Array[&@plugins.Plugin],
   notice? : String,
+  always_lists~ : Bool = false,
 ) -> Session {
   {
     engine,
     plugins,
     notice,
+    always_lists,
     state: Empty,
     left: "",
     surrounding: false,
@@ -98,10 +102,8 @@ pub fn Session::handle(self : Session, event : Event) -> Array[Effect] {
       self.secret = secret
       []
     }
-    Select(index) => {
-      let step = @core.handle(self.state, self.engine, self.left, Select(index))
-      self.update(step.state, step.error)
-    }
+    Command(command) =>
+      self.apply(@core.handle(self.state, self.engine, self.left, command))
     Reset => {
       // 未確定文字列の表示は、確定した側が消す
       self.preedit = None
@@ -133,8 +135,15 @@ fn command(press : @key.Press) -> @core.Command {
     Enter => Commit
     Backspace => DeleteBack
     Escape => Cancel
-    Up | Down | Tab | F(_) | Henkan | Muhenkan | ZenkakuHankaku | Unknown =>
-      Exit
+    Up
+    | Down
+    | Tab
+    | F(_)
+    | Henkan
+    | Muhenkan
+    | ZenkakuHankaku
+    | KanaModifier
+    | Unknown => Exit
   }
 }
 
@@ -161,12 +170,7 @@ fn Session::press(self : Session, press : @key.Press) -> Array[Effect] {
     error =>
       { state: self.state, handled: true, commit: None, error: Some(error), }
   }
-  let effects : Array[Effect] = []
-  if step.commit is Some(text) {
-    effects.push(Commit(text))
-    self.left += text
-  }
-  effects.append(self.update(step.state, step.error))
+  let effects = self.apply(step)
   if !step.handled {
     effects.push(PassKey)
     // アプリが改行やカーソルの移動をしたかもしれない
@@ -174,6 +178,18 @@ fn Session::press(self : Session, press : @key.Press) -> Array[Effect] {
       self.left = ""
     }
   }
+  effects
+}
+
+///|
+/// 確定し、状態を更新する。
+fn Session::apply(self : Session, step : @core.Step) -> Array[Effect] {
+  let effects : Array[Effect] = []
+  if step.commit is Some(text) {
+    effects.push(Commit(text))
+    self.left += text
+  }
+  effects.append(self.update(step.state, step.error))
   effects
 }
 
@@ -191,7 +207,18 @@ fn Session::update(
     Converted(candidates, index~) =>
       Some({ text: candidates.at(index).text, converted: true, })
   }
-  let selected = selected(state)
+  let selected = match @core.view(state) {
+    Composing(_, candidates~, suggestions=[]) if self.always_lists =>
+      match candidates {
+        Some(candidates) => Some({ candidates, index: None, })
+        // 打鍵のたびに一覧が消えないように、変換が追いつくまで前の候補を残す
+        None if error is None => self.selected
+        None => None
+      }
+    Converted(candidates, index~) if self.always_lists =>
+      Some({ candidates, index: Some(index), })
+    _ => selected(state)
+  }
   let message = match error {
     Some(EngineError(reason)) => Some(reason)
     None if preedit is Some(_) => self.notice
@@ -218,7 +245,7 @@ fn selected(state : @core.State) -> Selected? {
   match @core.view(state) {
     Converted(candidates, index~) if candidates.length() > 1 =>
       Some({ candidates, index: Some(index), })
-    Composing(_, suggestions=[first, .. rest]) =>
+    Composing(_, suggestions=[first, .. rest], ..) =>
       Some({ candidates: { first, rest: rest.to_owned(), }, index: None, })
     _ => None
   }

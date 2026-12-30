@@ -21,6 +21,7 @@ impl @engine.Engine for Fake with fn live(_, input) {
   {
     text: "<\{input.left}|\{input.symbols}>",
     ends: Array::makei(length, i => i + 1),
+    others: [],
     suggestions: if input.symbols == "\\" {
       [@engine.Candidate::plain("予測")]
     } else {
@@ -41,8 +42,8 @@ impl @engine.Engine for Fake with fn accepted(_, _, _) {
 }
 
 ///|
-fn session(notice? : String) -> @session.Session {
-  @session.Session::new(Fake::{ }, [], notice?)
+fn session(notice? : String, always_lists~ : Bool = false) -> @session.Session {
+  @session.Session::new(Fake::{ }, [], notice?, always_lists~)
 }
 
 ///|
@@ -64,7 +65,7 @@ test "確定と表示を指示する" {
     Candidates(Some({ candidates, index: Some(0), })),
     Preedit(Some({ text: "1a", converted: true, })),
   ])
-  assert_eq(s.handle(Select(1)), [
+  assert_eq(s.handle(Command(Select(1))), [
     Candidates(Some({ candidates, index: Some(1), })),
     Preedit(Some({ text: "2a", converted: true, })),
   ])
@@ -87,7 +88,7 @@ test "予測は、選択中の番号なしで表示する" {
     ),
     Preedit(Some({ text: "<|\\>", converted: false, })),
   ])
-  assert_eq(s.handle(Select(0)), [
+  assert_eq(s.handle(Command(Select(0))), [
     Candidates(
       Some({
         candidates: @engine.Candidates::plain("予測", ["\\"]),
@@ -160,4 +161,33 @@ test "起動時の警告は、入力中だけ表示する" {
     Message(Some("config.toml")),
   ])
   assert_eq(press(s, Enter), [Commit("<|a>"), Preedit(None), Message(None)])
+}
+
+///|
+test "always_lists なら、変換キーを押す前から候補を出す" {
+  let s = session(always_lists=true)
+  let preedit = (text, converted) => {
+    @session.Effect::Preedit(Some({ text, converted, }))
+  }
+  ignore(press(s, Char('a')))
+  let candidates = @engine.Candidates::plain("<|a>", ["a"])
+  assert_eq(s.idle(), [
+    Candidates(Some({ candidates, index: None, })),
+    preedit("<|a>", false),
+  ])
+  // 変換が追いつくまで、前の候補を残す
+  assert_eq(press(s, Char('b')), [preedit("<|a>b", false)])
+  assert_eq(s.handle(Command(Accept("a"))), [])
+  ignore(s.idle())
+  assert_eq(s.handle(Command(Accept("ab"))), [
+    Commit("ab"),
+    Candidates(None),
+    Preedit(None),
+  ])
+  assert_eq(s.handle(Command(Cancel)), [])
+  // 変換できなければ、前の候補を消す
+  ignore(press(s, Char('a')))
+  ignore(s.idle())
+  ignore(press(s, Char('!')))
+  assert_eq(s.idle(), [Candidates(None), Message(Some("broken"))])
 }

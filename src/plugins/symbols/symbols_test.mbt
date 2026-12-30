@@ -19,6 +19,7 @@ fn postprocess(
   let mut convert : @plugins.Convert = request => {
     symbols: request.symbols,
     candidates: @engine.Candidates::plain(text, []),
+    suggestions: [],
     ends: [],
   }
   for plugin in plugins.rev() {
@@ -169,6 +170,7 @@ test "記号を打鍵のままにした候補" {
       {
         symbols: request.symbols,
         candidates: @engine.Candidates::plain(text, ["別の候補"]),
+        suggestions: [],
         ends: [],
       }
     }
@@ -211,6 +213,7 @@ test "行頭の拡張子の . は変えない" {
           {
             symbols: request.symbols,
             candidates: @engine.Candidates::plain("", []),
+            suggestions: [],
             ends: [],
           }
         },

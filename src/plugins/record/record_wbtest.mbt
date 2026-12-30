@@ -13,6 +13,7 @@ impl @engine.Engine for Fake with fn live(_, input) {
   {
     text: input.symbols,
     ends: Array::makei(length, i => i + 1),
+    others: [],
     suggestions: [],
   }
 }

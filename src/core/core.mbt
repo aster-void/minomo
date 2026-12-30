@@ -19,6 +19,8 @@ pub(all) struct Live {
   text : String
   /// Backspace で戻る位置。`@engine.Live` の `ends`
   ends : Array[Int32]
+  /// `@engine.Live` の `others`
+  others : Array[@engine.Candidate]
   suggestions : Array[@engine.Candidate]
 }
 
@@ -47,6 +49,8 @@ pub fn State::raw(self : State) -> String? {
 #derive(Eq, Debug)
 pub(all) enum Command {
   Insert(Char)
+  /// 入力中の打鍵の最後の 1 文字を置き換える。入力中でなければ何もしない。
+  ReplaceLast(Char)
   /// 変換する。打鍵の末尾の空白 1 つは、除いてから変換する。変換中なら、次の候補を選ぶ。
   Convert
   Commit
@@ -58,6 +62,8 @@ pub(all) enum Command {
   Replace(String)
   /// 指定した番号の候補を選ぶ。入力中なら、予測を候補にして変換中に進む。範囲外の番号では何もしない。
   Select(Int32)
+  /// 表示している候補か予測を確定する。表示が打鍵に追いついていないか、候補に無い文字列なら、何もしない。
+  Accept(String)
   /// 確定して、押されたキーをアプリに渡す。
   Exit
 }
@@ -78,7 +84,12 @@ pub(all) struct Step {
 #derive(Eq, Debug)
 pub(all) enum View {
   Hidden
-  Composing(String, suggestions~ : Array[@engine.Candidate])
+  /// `candidates` は、変換キーを押さずに選べる候補。表示が打鍵に追いついていなければ None
+  Composing(
+    String,
+    candidates~ : @engine.Candidates?,
+    suggestions~ : Array[@engine.Candidate],
+  )
   Converted(@engine.Candidates, index~ : Int32)
 }
 
@@ -111,8 +122,8 @@ fn fresh_live(
   match live {
     Some(l) if l.source == source => l
     _ => {
-      let { text, ends, suggestions, } = engine.live(source.input())
-      { source, text, ends, suggestions, }
+      let { text, ends, others, suggestions, } = engine.live(source.input())
+      { source, text, ends, others, suggestions, }
     }
   }
 }
@@ -173,12 +184,19 @@ fn with_raw(
   candidates : @engine.Candidates,
   raw : String,
 ) -> @engine.Candidates {
-  let { first, rest, } = candidates
-  if first.text == raw || rest.any(c => c.text == raw) {
+  if candidates.contains(raw) {
     candidates
   } else {
+    let { first, rest, } = candidates
     { first, rest: [..rest, @engine.Candidate::plain(raw)], }
   }
+}
+
+///|
+/// 打鍵の全体に対する候補
+fn Live::candidates(self : Live) -> @engine.Candidates {
+  let first = @engine.Candidate::plain(self.text)
+  with_raw({ first, rest: self.others, }, self.source.raw)
 }
 
 ///|
@@ -222,10 +240,17 @@ pub fn handle(
       | Cancel
       | Replace(_)
       | Select(_)
+      | Accept(_)
       | Exit,
     ) => Step::keep(Empty, handled=false)
     (Composing(raw~, live~), Insert(c)) =>
       Step::keep(Composing(raw="\{raw}\{c}", live~), handled=true)
+    (Composing(raw~, live~), ReplaceLast(c)) => {
+      let kept = String::from_array(raw.to_array()[:raw.char_length() - 1])
+      Step::keep(Composing(raw="\{kept}\{c}", live~), handled=true)
+    }
+    (Empty | Converted(_) | Replaced(_), ReplaceLast(_)) =>
+      Step::keep(state, handled=true)
     (Composing(raw~, ..), Replace(text)) =>
       Step::keep(Replaced({ left, raw, }, text), handled=true)
     (Converted(source, _, ..) | Replaced(source, _), Replace(text)) =>
@@ -242,7 +267,23 @@ pub fn handle(
       let candidates = with_raw({ first, rest: rest.to_owned(), }, raw)
       Step::keep(Converted(live.source, candidates, index~), handled=true)
     }
-    (Composing(..) | Converted(_) | Replaced(_), Select(_)) =>
+    (Converted(source, candidates, ..), Accept(text)) if candidates.contains(
+        text,
+      ) =>
+      commit(Replaced(source, text), engine, left, next=Empty, handled=true)
+    (Composing(raw~, live=Some(live)), Accept(text)) if live.source.raw == raw &&
+      (
+        live.candidates().contains(text) ||
+        live.suggestions.any(c => c.text == text)
+      ) =>
+      commit(
+        Replaced(live.source, text),
+        engine,
+        left,
+        next=Empty,
+        handled=true,
+      )
+    (Composing(..) | Converted(_) | Replaced(_), Select(_) | Accept(_)) =>
       Step::keep(state, handled=true)
     (Composing(raw~, ..), Convert) => {
       let raw = match raw.strip_suffix(" ") {
@@ -319,6 +360,9 @@ pub fn view(state : State) -> View {
       }
       Composing(
         text,
+        candidates=live
+          .filter(live => live.source.raw == raw)
+          .map(live => live.candidates()),
         suggestions=live.map_or([], live => live.suggestions_for(raw)),
       )
     }

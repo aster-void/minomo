@@ -2,6 +2,7 @@
 package "aster-void/minomo/session"
 
 import {
+  "aster-void/minomo/core",
   "aster-void/minomo/engine",
   "aster-void/minomo/key",
   "aster-void/minomo/plugins",
@@ -27,7 +28,7 @@ pub(all) enum Event {
   Key(@key.Press)
   Surrounding(String)
   Secret(Bool)
-  Select(Int32)
+  Command(@core.Command)
   Reset
 }
 
@@ -46,7 +47,7 @@ pub(all) struct Selected {
 type Session
 pub fn Session::handle(Self, Event) -> Array[Effect]
 pub fn Session::idle(Self) -> Array[Effect]
-pub fn Session::new(&@engine.Engine, Array[&@plugins.Plugin], notice? : String) -> Self
+pub fn Session::new(&@engine.Engine, Array[&@plugins.Plugin], notice? : String, always_lists? : Bool) -> Self
 
 // Type aliases
 

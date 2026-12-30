@@ -1,0 +1,34 @@
+///|
+test "直前のかなを替える" {
+  let modify = (raw : String?) => {
+    let event : @plugins.KeyEvent = {
+      press: { key: KanaModifier, modifiers: @key.no_modifiers, },
+      command: Exit,
+      raw,
+      live: None,
+      selection: None,
+      reading: raw => raw,
+    }
+    let mut received : @core.Command = event.command
+    ignore(
+      @kana_modifier.modify(event, event => {
+        received = event.command
+        { state: Empty, handled: true, commit: None, error: None, }
+      }),
+    )
+    received
+  }
+  for
+    case in [
+      ("はは", 'ば'),
+      ("ば", 'ぱ'),
+      ("ぱ", 'は'),
+      ("つ", 'っ'),
+      ("よ", 'ょ'),
+      ("ん", 'ん'),
+      ("ka", 'a'),
+    ] {
+    assert_eq(modify(Some(case.0)), ReplaceLast(case.1))
+  }
+  assert_eq(modify(None), ReplaceLast('゛'))
+}

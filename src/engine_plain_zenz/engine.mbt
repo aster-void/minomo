@@ -113,7 +113,7 @@ pub impl @engine.Engine for PlainZenz with fn reading(_, input) {
 pub impl @engine.Engine for PlainZenz with fn live(self, input) {
   if is_english_sentence(input) {
     let ends = Array::makei(input.symbols.char_length(), i => i + 1)
-    return { text: input.symbols, ends, suggestions: [], }
+    return { text: input.symbols, ends, others: [], suggestions: [], }
   }
   let kana = @romaji.to_kana(input.symbols.to_array()).to_array()
   let (reading, pending) = split_pending(kana)
@@ -142,7 +142,7 @@ pub impl @engine.Engine for PlainZenz with fn live(self, input) {
   for unit in @romaji.read(input.symbols.to_array()) {
     ends.push(ends.last().unwrap_or(0) + unit.length)
   }
-  { text: "\{text}\{pending}", ends, suggestions: [], }
+  { text: "\{text}\{pending}", ends, others: [], suggestions: [], }
 }
 
 ///|

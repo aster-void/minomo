@@ -42,6 +42,11 @@ pub fn Candidates::length(self : Candidates) -> Int32 {
 }
 
 ///|
+pub fn Candidates::contains(self : Candidates, text : String) -> Bool {
+  self.first.text == text || self.rest.any(c => c.text == text)
+}
+
+///|
 /// `index` は `[0, length)`。範囲外は呼び出し側のバグなので abort する。
 pub fn Candidates::at(self : Candidates, index : Int32) -> Candidate {
   if index == 0 {
@@ -58,6 +63,8 @@ pub(all) struct Live {
   text : String
   /// `symbols` を、かな 1 つ (`kyo`・`nn`)・英字 1 文字・記号 1 つの単位に区切る位置 (文字数)。昇順で、最後は `symbols` の長さ。
   ends : Array[Int32]
+  /// `text` のほかの変換。`convert` の候補のうち、`text` を選ぶまでに求めたもの。良い順に並ぶ
+  others : Array[Candidate]
   /// 打鍵の続きの予測。良い順に並ぶ
   suggestions : Array[Candidate]
 }

@@ -4,6 +4,7 @@ import {
   "aster-void/minomo/plugins/emoji",
   "aster-void/minomo/plugins/english_sentence",
   "aster-void/minomo/plugins/ime_switch",
+  "aster-void/minomo/plugins/kana_modifier",
   "aster-void/minomo/plugins/key_bindings",
   "aster-void/minomo/plugins/memes",
   "aster-void/minomo/plugins/notation",

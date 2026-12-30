@@ -1,5 +1,6 @@
 package io.github.aster_void.minomo
 
+import android.content.ClipboardManager
 import android.inputmethodservice.InputMethodService
 import android.text.SpannableString
 import android.text.Spanned
@@ -13,24 +14,31 @@ import android.view.inputmethod.InputMethodManager
 /** エンジンに渡す左文脈の長さ。src/zenz の `LEFT_LENGTH` は、記号を除いた 40 文字 */
 private const val LEFT_LENGTH = 64
 
+/** 貼り付けのボタンに表示する長さ */
+private const val CLIP_LENGTH = 40
+
 class MinomoService : InputMethodService() {
     /** 入力欄に表示している未確定文字列 */
     private var preedit: String? = null
     private var keyboard: KeyboardView? = null
+    private val clipboard by lazy { getSystemService(ClipboardManager::class.java) }
+    private val showClip = ClipboardManager.OnPrimaryClipChangedListener { keyboard?.clip = clipLabel() }
 
     override fun onCreate() {
         setTheme(R.style.Keyboard)
         super.onCreate()
         Engine.listener = ::apply
+        clipboard.addPrimaryClipChangedListener(showClip)
     }
 
     override fun onDestroy() {
         Engine.listener = null
+        clipboard.removePrimaryClipChangedListener(showClip)
         super.onDestroy()
     }
 
     override fun onCreateInputView(): View =
-        KeyboardView(this, Engine::key, Engine::select, ::switchKeyboard).also { keyboard = it }
+        KeyboardView(this, ::paste, ::switchKeyboard).also { keyboard = it }
 
     override fun onEvaluateFullscreenMode() = false
 
@@ -41,7 +49,13 @@ class MinomoService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        if (!restarting) keyboard?.showFirstLayer(numeric = info.isNumeric())
+        keyboard?.clip = clipLabel()
+        if (restarting) return
+        when {
+            info.isNumeric() -> keyboard?.show(Panel.NUMBERS)
+            info.acceptsJapanese() -> keyboard?.showPreferred()
+            else -> keyboard?.show(Panel.LETTERS)
+        }
     }
 
     override fun onUpdateSelection(
@@ -69,6 +83,7 @@ class MinomoService : InputMethodService() {
         preedit = null
         keyboard?.showCandidates(emptyList(), null)
         keyboard?.showMessage(null)
+        keyboard?.isComposing = false
         Engine.reset()
         if (currentInputEditorInfo.acceptsJapanese()) sendSurrounding() else Engine.passKeys()
     }
@@ -102,18 +117,44 @@ class MinomoService : InputMethodService() {
             }
         }
         connection.endBatchEdit()
+        keyboard?.isComposing = preedit != null
         // src/session は PassKey を最後に置く
         val last = effects.lastOrNull()
         if (last is Effect.PassKey) passKey(last.key)
     }
 
     private fun passKey(key: Char) {
-        if (key == Engine.BACKSPACE) sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL) else sendKeyChar(key)
+        when (key) {
+            Engine.BACKSPACE -> sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
+            Engine.LEFT -> moveCursor(KeyEvent.KEYCODE_DPAD_LEFT, currentInputConnection?.getTextBeforeCursor(1, 0))
+            Engine.RIGHT -> moveCursor(KeyEvent.KEYCODE_DPAD_RIGHT, currentInputConnection?.getTextAfterCursor(1, 0))
+            Engine.KANA_MODIFIER -> Unit
+            else -> sendKeyChar(key)
+        }
+    }
+
+    /** 文章の端で矢印キーを送ると、隣の入力欄にフォーカスが移る。[next] は移動する先の文字で、アプリが答えなければ null */
+    private fun moveCursor(keyCode: Int, next: CharSequence?) {
+        val canMove = next == null || next.isNotEmpty() || currentInputEditorInfo.inputType == EditorInfo.TYPE_NULL
+        if (canMove) sendDownUpKeyEvents(keyCode)
     }
 
     private fun decorate(text: String, converted: Boolean) = SpannableString(text).apply {
         setSpan(UnderlineSpan(), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
         if (converted) setSpan(BackgroundColorSpan(getColor(R.color.converted)), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+    }
+
+    private fun clipText() = clipboard.primaryClip?.getItemAt(0)?.text?.takeIf { it.isNotEmpty() }
+
+    private fun clipLabel(): String? {
+        val text = clipText() ?: return null
+        // パスワードマネージャーなどが付ける印。キーは API 33 の ClipDescription.EXTRA_IS_SENSITIVE で、それより前の端末でも使われる
+        val isSensitive = clipboard.primaryClipDescription?.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true
+        return if (isSensitive) "••••••" else text.take(CLIP_LENGTH).replace(Regex("\\s+"), " ")
+    }
+
+    private fun paste() {
+        currentInputConnection?.commitText(clipText() ?: return, 1)
     }
 
     private fun switchKeyboard() {

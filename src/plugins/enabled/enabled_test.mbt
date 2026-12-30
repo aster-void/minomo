@@ -34,6 +34,7 @@ impl @engine.Engine for Echo with fn live(_, input) {
   {
     text: input.symbols,
     ends: Array::makei(length, i => i + 1),
+    others: [],
     suggestions: [],
   }
 }
@@ -58,6 +59,7 @@ test "エンジンの入力と変換結果を、有効なプラグインで加�
   assert_eq(engine.live(input), {
     text: " 重さ≠10 kg、",
     ends: [1, 2, 4, 5, 6, 7, 8, 9],
+    others: [],
     suggestions: [],
   })
   assert_eq(
@@ -133,6 +135,7 @@ test "空白で区切った区間に日本語が無ければ、記号を打鍵�
   assert_eq(engine.live(input("pen a->b, a")), {
     text: "pen a->b, a",
     ends: [1, 2, 3, 4, 5, 7, 8, 9, 10, 11],
+    others: [],
     suggestions: [],
   })
   let texts = symbols => {

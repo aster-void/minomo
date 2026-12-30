@@ -2,6 +2,7 @@
 <resources>
     <dimen name="row_height">54dp</dimen>
     <dimen name="candidates_height">44dp</dimen>
+    <dimen name="hint">11dp</dimen>
     <dimen name="key_gap">3dp</dimen>
     <dimen name="row_gap">5dp</dimen>
 </resources>

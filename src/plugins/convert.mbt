@@ -53,8 +53,10 @@ pub fn Request::typed(self : Request) -> String {
 pub(all) struct Response {
   /// エンジンが受け取った記号の列。内側のプラグインによる加工を含む
   symbols : Array[Symbol]
-  /// 用途が `Live` なら、`rest` は打鍵の続きの予測 (`@engine.Live` の `suggestions`)。`Reading` なら 1 つだけ
+  /// 用途が `Live` なら、`rest` は `@engine.Live` の `others`。`Reading` なら 1 つだけ
   candidates : @engine.Candidates
+  /// `@engine.Live` の `suggestions`。用途が `Live` 以外なら空
+  suggestions : Array[@engine.Candidate]
   /// 打鍵を、Backspace で削除する単位に区切る位置 (打鍵の文字数)。用途が `Live` 以外なら空
   ends : Array[Int32]
 }
@@ -64,7 +66,11 @@ pub(all) struct Response {
 pub fn Response::map_text(self : Response, f : (String) -> String) -> Response {
   let apply = (c : @engine.Candidate) => { ..c, text: f(c.text), }
   let { first, rest, } = self.candidates
-  { ..self, candidates: { first: apply(first), rest: rest.map(apply), }, }
+  {
+    ..self,
+    candidates: { first: apply(first), rest: rest.map(apply), },
+    suggestions: self.suggestions.map(apply),
+  }
 }
 
 ///|

@@ -347,10 +347,21 @@ pub impl @engine.Engine for Kurione with fn reading(self, input) {
 
 ///|
 pub impl @engine.Engine for Kurione with fn live(self, input) {
-  match self.rank(input, unfinished=true).best() {
-    Some(path) => { text: path.text, ends: path.ends(), suggestions: [], }
-    None => { text: "", ends: [], suggestions: [], }
+  let ranked = self.rank(input, unfinished=true)
+  guard ranked.best() is Some(best) else {
+    return { text: "", ends: [], others: [], suggestions: [], }
   }
+  let seen = Set::from_array([best.text])
+  let others = [
+      ..ranked.scored.map(r => r.1.text),
+      ..ranked.rest.map(path => path.text),
+      self.search.kana(),
+    ]
+    .iter()
+    .filter(text => seen.insert_and_check(text))
+    .map(@engine.Candidate::plain)
+    .to_array()
+  { text: best.text, ends: best.ends(), others, suggestions: [], }
 }
 
 ///|

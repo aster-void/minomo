@@ -29,7 +29,8 @@ impl @engine.Engine for Fake with fn live(self, input) {
   } else {
     []
   }
-  { text: "<\{input.symbols}>", ends, suggestions, }
+  let others = [@engine.Candidate::plain("他\{input.symbols}")]
+  { text: "<\{input.symbols}>", ends, others, suggestions, }
 }
 
 ///|
@@ -85,12 +86,25 @@ fn Session::idle(self : Session) -> Unit raise @engine.EngineError {
 test "追いついていない打鍵は、変換済みの文字列の後ろに表示する" {
   let s = Session::new()
   s.type_("ka")
-  assert_eq(@core.view(s.state), Composing("ka", suggestions=[]))
+  assert_eq(
+    @core.view(s.state),
+    Composing("ka", candidates=None, suggestions=[]),
+  )
   s.idle()
   s.type_("ki")
-  assert_eq(@core.view(s.state), Composing("<ka>ki", suggestions=[]))
+  assert_eq(
+    @core.view(s.state),
+    Composing("<ka>ki", candidates=None, suggestions=[]),
+  )
   s.idle()
-  assert_eq(@core.view(s.state), Composing("<kaki>", suggestions=[]))
+  assert_eq(
+    @core.view(s.state),
+    Composing(
+      "<kaki>",
+      candidates=Some(@engine.Candidates::plain("<kaki>", ["他kaki", "kaki"])),
+      suggestions=[],
+    ),
+  )
   assert_eq(s.engine.calls, ["live L|ka", "live L|kaki"])
 }
 
@@ -215,10 +229,20 @@ test "予測は、選ぶまで確定に影響しない。選ぶと変換中に�
   s.type_("\\a")
   s.idle()
   let suggestions = ["s1", "s2"].map(@engine.Candidate::plain)
-  assert_eq(@core.view(s.state), Composing("<\\a>", suggestions~))
+  assert_eq(
+    @core.view(s.state),
+    Composing(
+      "<\\a>",
+      candidates=Some(@engine.Candidates::plain("<\\a>", ["他\\a", "\\a"])),
+      suggestions~,
+    ),
+  )
   // ライブ変換が追いついていない
   s.type_("b")
-  assert_eq(@core.view(s.state), Composing("<\\a>b", suggestions=[]))
+  assert_eq(
+    @core.view(s.state),
+    Composing("<\\a>b", candidates=None, suggestions=[]),
+  )
   ignore(s.press(Select(0)))
   assert_eq(s.state.raw(), Some("\\ab"))
   assert_false(s.state is Converted(_))
@@ -303,4 +327,49 @@ test "最後の候補は打鍵のままにし、DeleteBack は入力中に戻る
   assert_eq(candidates, @engine.Candidates::plain("1a->b", ["2a->b", "a->b"]))
   ignore(s.press(DeleteBack))
   assert_eq(s.state, Composing(raw="a->b", live=None))
+}
+
+///|
+test "Accept は、表示している候補か予測を確定する" {
+  let s = Session::new()
+  assert_false(s.press(Accept("ka")).handled)
+  s.type_("ka")
+  s.idle()
+  // ライブ変換が追いついていない打鍵を失わない
+  s.type_("k")
+  ignore(s.press(Accept("他ka")))
+  assert_eq(s.state.raw(), Some("kak"))
+  s.idle()
+  ignore(s.press(Accept("他ka")))
+  assert_eq(s.state.raw(), Some("kak"))
+  ignore(s.press(Accept("他kak")))
+  assert_eq(s.state, Empty)
+  s.type_("\\a")
+  s.idle()
+  ignore(s.press(Accept("s2")))
+  s.type_("ka")
+  ignore(s.press(Convert))
+  ignore(s.press(Accept("他ka")))
+  assert_true(s.state is Converted(_))
+  ignore(s.press(Accept("2ka")))
+  assert_eq(s.committed.to_string(), "他kaks22ka")
+  assert_eq(s.engine.calls.filter(c => c.has_prefix("accepted")), [
+    "accepted L|kak|他kak", "accepted L|\\a|s2", "accepted L|ka|2ka",
+  ])
+}
+
+///|
+test "ReplaceLast は、入力中の打鍵の最後の文字だけを置き換える" {
+  let s = Session::new()
+  ignore(s.press(ReplaceLast('が')))
+  assert_eq(s.state, Empty)
+  s.type_("かか")
+  s.idle()
+  ignore(s.press(ReplaceLast('が')))
+  s.idle()
+  assert_eq(s.state.raw(), Some("かが"))
+  ignore(s.press(Convert))
+  ignore(s.press(ReplaceLast('か')))
+  ignore(s.press(Commit))
+  assert_eq(s.committed.to_string(), "1かが")
 }

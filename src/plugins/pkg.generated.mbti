@@ -45,6 +45,7 @@ pub fn Request::typed(Self) -> String
 pub(all) struct Response {
   symbols : Array[Symbol]
   candidates : @engine.Candidates
+  suggestions : Array[@engine.Candidate]
   ends : Array[Int32]
 }
 pub fn Response::map_text(Self, (String) -> String) -> Self

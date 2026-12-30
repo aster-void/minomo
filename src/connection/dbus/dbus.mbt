@@ -288,7 +288,7 @@ fn DBus::dispatch(
     | (".Engine", "CursorUp")
     | (".Engine", "CursorDown") => Reply(Empty)
     // 番号は、表示中のページの中で数える。候補は 1 ページにすべて表示している
-    (".Engine", "CandidateClicked") => Event(Select(args.u32()))
+    (".Engine", "CandidateClicked") => Event(Command(Select(args.u32())))
     (".Service", "Destroy") => {
       self.clients.remove(path)
       Notify(Empty, Closed(path))

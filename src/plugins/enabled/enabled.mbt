@@ -26,6 +26,7 @@ pub fn plugins(
       ("F8", @transliterate.half_width_katakana),
       ("F9", @transliterate.reading),
       ("F10", @transliterate.as_typed),
+      ("KanaModifier", @kana_modifier.modify),
     ]),
     ime_switch,
     // 記号の候補の後ろに加えるので、`SymbolNames` より外側に置く
