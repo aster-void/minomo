@@ -97,13 +97,42 @@ fn prompt(left : String) -> String {
 }
 
 ///|
+/// 左文脈・読み (U+EE00)・変換結果 (U+EE01) の順に並べるプロンプトの、変換結果の前まで。
+fn with_reading(prompt : String, katakana : String) -> String {
+  "\{prompt}\u{EE00}\{katakana}\u{EE01}"
+}
+
+///|
 /// `left` に続く文としての、`texts` それぞれの対数確率。すべてに共通する書き出しの分は含まないので、互いの比較にだけ使える。
 /// `texts` は llama.c の `MAX_TEXTS` 個まで。
 ///
-/// 読みは渡さない。渡さないほうが、候補から選ぶときの正解が多く、速い。
+/// 読みは渡さない。文全体の読みは打鍵ごとに変わり、変換結果の部分の計算を次の打鍵に引き継げない。
 pub fn Zenz::score(
   self : Zenz,
   left : String,
+  texts : Array[String],
+) -> FixedArray[Double] raise ZenzError {
+  self.score_after(prompt(left), texts)
+}
+
+///|
+/// `left` と、変換済みの `before` に続く、読み `katakana` の変換結果としての、`texts` それぞれの対数確率。互いの比較にだけ使える。
+///
+/// `before` を、読みを渡さずに採点した直後なら、`before` までの計算を引き継ぐ。
+pub fn Zenz::score_reading(
+  self : Zenz,
+  left : String,
+  before~ : String,
+  katakana~ : String,
+  texts : Array[String],
+) -> FixedArray[Double] raise ZenzError {
+  self.score_after(with_reading("\{prompt(left)}\{before}", katakana), texts)
+}
+
+///|
+fn Zenz::score_after(
+  self : Zenz,
+  prompt : String,
   texts : Array[String],
 ) -> FixedArray[Double] raise ZenzError {
   let scores = FixedArray::make(texts.length(), 0.0)
@@ -112,7 +141,7 @@ pub fn Zenz::score(
   match
     zenz_score(
       self.handle,
-      @utf8.encode("\{prompt(left)}\{nul}"),
+      @utf8.encode("\{prompt}\{nul}"),
       @utf8.encode(joined),
       texts.length(),
       scores,
@@ -129,8 +158,7 @@ pub fn Zenz::generate(
   left : String,
   katakana : String,
 ) -> String raise ZenzError {
-  // 左文脈・読み (U+EE00)・変換結果 (U+EE01) の順に並べる
-  let prompt = "\{prompt(left)}\u{EE00}\{katakana}\u{EE01}\u{0}"
+  let prompt = "\{with_reading(prompt(left), katakana)}\u{0}"
   let out = FixedArray::make(4096, b'\x00')
   let length = zenz_generate(
     self.handle,

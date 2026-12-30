@@ -65,6 +65,16 @@ const COST_WEIGHT : Double = 0.6 / 500
 const ENGLISH_BONUS : Double = 3
 
 ///|
+/// 1 位と 2 位の点の差がこれ以下なら、違う所の読みを zenz に渡して比べ直す。
+/// 6303 問の正解の増え方の試算は、1 で +44 問、3 で +50 問、8 で +51 問。上げるほど、比べ直す打鍵が増えて遅くなる。
+const READING_GAP : Double = 3
+
+///|
+/// 比べ直すときに点の差に足す、読みを渡した対数確率の差の重み。
+/// 6303 問の正解の増え方の試算は、0.5 で +42 問、0.75 で +50 問、1〜2 で +58〜62 問。上げるほど、かなのままの候補が選ばれやすい (1 で「食っとんねん」→「くっとんねん」)。
+const READING_WEIGHT : Double = 0.75
+
+///|
 /// zenz の点とラティスのコストを合わせた、`paths` それぞれの点。互いの比較にだけ使える。zenz の文脈長に収まらなければ None
 fn Kurione::score(
   self : Kurione,
@@ -144,12 +154,50 @@ fn Kurione::rank(
     Some(points) => {
       let ranked = paths.mapi((i, path) => (points[i], path))
       ranked.sort_by((a, b) => b.0.compare(a.0))
+      self.compare_readings(input.left, ranked)
       let rest = found[scored:]
         .iter()
         .filter(path => !corrected.iter().any(c => c.text == path.text))
       { scored: ranked, rest: rest.to_array(), }
     }
   }
+}
+
+///|
+/// 点の近い 1 位と 2 位を、違う所の読みを zenz に渡して比べ、2 位が上回れば入れ替える。
+///
+/// 文全体の読みでなく違う所の読みだけを渡すので、続きを打っても、違う所が同じなら読みを渡した点は変わらず、zenz の計算も済んでいる。
+/// 3 位以下も比べると、正解はわずかに増えるが、打鍵ごとの表示の書き換わりも増える。
+fn Kurione::compare_readings(
+  self : Kurione,
+  left : String,
+  ranked : Array[(Double, Path)],
+) -> Unit raise @engine.EngineError {
+  guard ranked is [(best, first), (next, second), ..] &&
+    best - next <= READING_GAP &&
+    Difference::between(first, second) is Some({ before, reading, texts, }) &&
+    // zenz は、カタカナで渡した読みをそのまま写した表記の確率を高く見積もる (「査収」→「サ終」)
+    count_katakana(texts.1) <= count_katakana(texts.0) else {
+    return
+  }
+  let katakana = @romaji.to_katakana(reading)
+  let scores = self.zenz.score_reading(left, before~, katakana~, [
+    texts.0,
+    texts.1,
+  ]) catch {
+    TooLong => return
+    error => raise EngineError("zenz: \{error}")
+  }
+  let next = next + (scores[1] - scores[0]) * READING_WEIGHT
+  if next > best {
+    ranked[0] = (next, second)
+    ranked[1] = (best, first)
+  }
+}
+
+///|
+fn count_katakana(text : String) -> Int32 {
+  text.iter().filter(c => c is ('ァ'..<='ヺ')).count()
 }
 
 ///|

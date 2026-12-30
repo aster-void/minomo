@@ -24,6 +24,7 @@ type Zenz
 pub fn Zenz::generate(Self, String, String) -> String raise ZenzError
 pub fn Zenz::load(String) -> Self raise ZenzError
 pub fn Zenz::score(Self, String, Array[String]) -> FixedArray[Double] raise ZenzError
+pub fn Zenz::score_reading(Self, String, before~ : String, katakana~ : String, Array[String]) -> FixedArray[Double] raise ZenzError
 
 // Type aliases
 

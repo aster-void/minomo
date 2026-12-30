@@ -387,3 +387,23 @@ test "2 か所を替えた候補" {
     [(-3, "京は飴だ"), (-9, "京は雨駄"), (-12, "今日わ雨駄")],
   )
 }
+
+///|
+test "2 つの変換の違う所" {
+  let dictionary = dictionary([
+    word("の", 10, "の"),
+    word("ぶん", 100, "文"),
+    word("ぶん", 300, "分"),
+    word("ぜん", 5000, "善"),
+  ])
+  let differences = (symbols : String) => {
+    let paths = Search::new(dictionary).run(symbols.to_array(), 2)
+    Difference::between(paths[0], paths[1])
+  }
+  assert_eq(
+    differences("nobunno"),
+    Some({ before: "の", reading: "ぶん", texts: ("文", "分"), }),
+  )
+  // 英単語を含む違いは比べない
+  assert_eq(differences("nozennno"), None)
+}
