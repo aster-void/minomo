@@ -298,7 +298,7 @@ fn spellings(
       (
         may_have_digit &&
         symbols.get(end) is Some('0'..<='9') &&
-        !is_kana(symbols[at:end]) &&
+        !@romaji.is_kana(symbols[at:end]) &&
         !splits_kana(symbols, at)
       ) ||
       is_identifier(symbols, at, end) ||
@@ -413,6 +413,9 @@ fn edges(
       )
     }
   }
+  let (formed, formed_read) = formed_words(dictionary, symbols, at, japanese)
+  edges.append(formed)
+  read = @cmp.maximum(read, formed_read)
   // パスと URL の区切りの隣の綴り (`/minomo/`) は、日本語として読まない。`.` の隣は、文の終わりのこともある
   if symbols[at].is_ascii_lowercase() {
     let after_slash = symbols.get(at - 1) == Some('/')
@@ -449,6 +452,17 @@ fn listed_edges(
         ..english(at, end, surface, token.left, token.cost),
         token: { ..token, surface, },
       })
+      if end > at &&
+        !has_space &&
+        symbols.get(end) is Some('s') &&
+        !token.surface.iter().any(c => c.is_ascii_uppercase()) {
+        read = @cmp.maximum(read, end + 1 + @romaji.LOOKAHEAD)
+        if plural_end(symbols, end) is Some(plural) {
+          let surface = String::from_array(symbols[at:plural])
+          let cost = token.cost + PLURAL_COST
+          edges.push(english(at, plural, surface, token.left, cost))
+        }
+      }
     }
     prefix = if end < symbols.length() {
       has_space = has_space || symbols[end] == ' '
@@ -459,6 +473,10 @@ fn listed_edges(
   }
   (edges, read)
 }
+
+///|
+/// 一覧に無い複数形 (`fixups`) の、元の語のコストに足すコスト
+const PLURAL_COST : Int32 = 1000
 
 ///|
 /// 小文字だけの語は、大文字で打鍵された文字を大文字にする (`Open`)。大文字を含む語の表記は、打鍵によらず一覧のとおり。
@@ -584,6 +602,8 @@ priv struct Search {
   names : Bool
   /// 前回の左文脈
   mut left : String
+  /// 前回の記号列を、英語の文の続きとみなしたか
+  mut in_english : Bool
   /// 記号列を、打っている途中とみなすか。結果が変わるのは、記号列の末尾まで読む語だけ
   mut unfinished : Bool
   /// 前回の記号列
@@ -609,6 +629,7 @@ fn Search::new(
     dictionary,
     names,
     left: "",
+    in_english: false,
     unfinished: true,
     symbols: [],
     chunks: [],
@@ -621,22 +642,31 @@ fn Search::new(
 }
 
 ///|
-/// 記号列全体の変換を、コストの低い順に最大 `limit` 個返す。`symbols` が空でなければ、必ず 1 個以上ある。
+/// 記号列全体の変換を、コストの低い順に最大 `limit` 個返す。`in_english` は、記号列を英語の文の続きとみなすか。`symbols` が空でなければ、必ず 1 個以上ある。
 fn Search::run(
   self : Search,
   symbols : Array[Char],
   limit : Int32,
   left~ : String = "",
   unfinished~ : Bool = true,
+  in_english~ : Bool = false,
 ) -> Array[Path] {
-  if left != self.left {
+  if left != self.left || in_english != self.in_english {
     self.columns.clear()
+    self.chunks = []
   }
   let mut same = 0
   while symbols.get(same) is Some(c) && self.symbols.get(same) == Some(c) {
     same += 1
   }
-  let chunks = chunks(self.dictionary, symbols, self.chunks, same, unfinished~)
+  let chunks = chunks(
+    self.dictionary,
+    symbols,
+    self.chunks,
+    same,
+    unfinished~,
+    in_english~,
+  )
   let mut start = unchanged(self.columns, same)
   if chunks
     .iter()
@@ -662,6 +692,7 @@ fn Search::run(
     columns.truncate(@cmp.minimum(start, unchanged(columns, same)))
   }
   self.left = left
+  self.in_english = in_english
   self.unfinished = unfinished
   self.symbols = symbols.copy()
   self.chunks = chunks
@@ -1011,7 +1042,9 @@ fn literals(
     let c = symbols[i]
     let is_word = c.is_ascii_alphabetic() || c.is_ascii_digit()
     guard is_word || c is '-' else { break }
-    if is_word && !splits_kana(symbols, i + 1) && !is_kana(symbols[at:i + 1]) {
+    if is_word &&
+      !splits_kana(symbols, i + 1) &&
+      !@romaji.is_kana(symbols[at:i + 1]) {
       edges.push(literal(dictionary, symbols, at, i + 1))
     }
   }
@@ -1056,14 +1089,6 @@ fn splits_kana(symbols : ArrayView[Char], at : Int32) -> Bool {
 }
 
 ///|
-/// すべてかなとして読めるか。`@romaji.is_readable` と違い、打ちかけの綴りは読めないとみなす。
-fn is_kana(spelling : ArrayView[Char]) -> Bool {
-  @romaji.read(spelling)
-  .iter()
-  .all(unit => !unit.is_rare && !unit.kana.iter().any(c => c.is_ascii()))
-}
-
-///|
 /// 語尾のあるカタカナの動詞 (`バズる`) のコストを、語をカタカナにするコストより下げる量
 const STEM_BONUS : Int32 = 4000
 
@@ -1087,7 +1112,7 @@ fn respelled(
     let typed = symbols[at:last.end]
     // 打ち間違いを直した語は、打鍵のとおりのかな (`すっごい`) にする
     let kana = if words.iter().any(word => word.kind is Corrected) &&
-      is_kana(typed) {
+      @romaji.is_kana(typed) {
       @romaji.to_kana(typed)
     } else {
       words.iter().map(word => word.reading).join("")

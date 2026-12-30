@@ -80,11 +80,7 @@ let table : Map[String, String] = {
   "tsi": "つぃ",
   "tse": "つぇ",
   "tso": "つぉ",
-  "tha": "てゃ",
   "thi": "てぃ",
-  "thu": "てゅ",
-  "the": "てぇ",
-  "tho": "てょ",
   "twu": "とぅ",
   "da": "だ",
   "di": "ぢ",
@@ -213,7 +209,7 @@ let table : Map[String, String] = {
 }
 
 ///|
-/// 使う人が少ない綴り。英単語 (`code`・`ci`) の一部のことが多いので、`table` と区別する。
+/// 使う人が少ない綴り。英単語 (`code`・`ci`・`there`) の一部のことが多いので、`table` と区別する。
 let rare_table : Map[String, String] = {
   "ca": "か",
   "ci": "し",
@@ -225,6 +221,10 @@ let rare_table : Map[String, String] = {
   "cyu": "ちゅ",
   "cye": "ちぇ",
   "cyo": "ちょ",
+  "tha": "てゃ",
+  "thu": "てゅ",
+  "the": "てぇ",
+  "tho": "てょ",
 }
 
 ///|
@@ -287,9 +287,9 @@ pub fn units(symbols : ArrayView[Char], at : Int32) -> Array[Kana] {
       (
         is_vowel(symbols[at - 1]) ||
         symbols[at - 1] == 'n' ||
-        is_kana(symbols[at - 1])
+        is_kana_char(symbols[at - 1])
       ) => Some("ー")
-    _ if is_kana(c) || c is ('ー' | '、' | '。' | '・') =>
+    _ if is_kana_char(c) || c is ('ー' | '、' | '。' | '・') =>
       Some(c.to_string())
     _ => None
   }
@@ -300,7 +300,7 @@ pub fn units(symbols : ArrayView[Char], at : Int32) -> Array[Kana] {
 }
 
 ///|
-fn is_kana(c : Char) -> Bool {
+fn is_kana_char(c : Char) -> Bool {
   c is ('ぁ'..<='ゖ' | 'ァ'..<='ヺ')
 }
 
@@ -357,6 +357,14 @@ pub fn is_readable(symbols : ArrayView[Char], at : Int32) -> Bool {
   units(symbols, at).any(unit => {
     !unit.is_rare && is_readable(symbols, at + unit.length)
   })
+}
+
+///|
+/// すべてかなとして読めるか。`is_readable` と違い、打ちかけの綴りは読めないとみなす。
+pub fn is_kana(symbols : ArrayView[Char]) -> Bool {
+  read(symbols)
+  .iter()
+  .all(unit => !unit.is_rare && !unit.kana.iter().any(c => c.is_ascii()))
 }
 
 ///|

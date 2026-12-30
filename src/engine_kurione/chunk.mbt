@@ -4,7 +4,7 @@ priv struct Chunk {
   start : Int32
   /// 次の空白の位置か、記号列の長さ
   end : Int32
-  /// 英単語・数字・記号だけの区間なら、その英単語。日本語を含むか、空白を含まない打鍵の区間なら None
+  /// 英単語・数字・記号だけの区間なら、その英単語。日本語を含むか、空白を含まず、英語の文の続きでもない打鍵の区間なら None
   english : Array[SpacedWord]?
   /// 普通の英単語でもある名前 (`notion`) を、打鍵のままにするか
   mut keeps_common : Bool
@@ -46,20 +46,21 @@ fn Chunk::is_english_word(self : Chunk) -> Bool {
 }
 
 ///|
-/// 記号列を空白で区切る。`known` は、先頭の `same` 文字が同じ記号列の結果。
+/// 記号列を空白で区切る。`known` は、先頭の `same` 文字が同じ記号列の結果。`in_english` は、英語の文の続きとみなすか。
 fn chunks(
   dictionary : @dictionary.Dictionary,
   symbols : ArrayView[Char],
   known : Array[Chunk],
   same : Int32,
   unfinished~ : Bool,
+  in_english~ : Bool,
 ) -> Array[Chunk] {
   let chunks = []
-  let has_space = symbols.contains(' ')
+  let may_be_english = in_english || symbols.contains(' ')
   for start = 0; start <= symbols.length(); {
     let end = chunk_end(symbols, start)
     let known = known.get(chunks.length())
-    let english = if !has_space {
+    let english = if !may_be_english {
       None
     } else if known is Some(known) && known.end == end && end < same {
       known.english
@@ -81,6 +82,7 @@ fn chunks(
     // 日本語を含む区間の変換は、隣の区間によらない
     chunk.keeps_common = chunk.english is Some(_) &&
       (
+        (i == 0 && in_english) ||
         is_english(i - 1) ||
         is_english(i + 1) ||
         // `make` だけでは、名前か、英語の文の書き出しかが決まらない。空白を打つ前から名前と表示している綴り (`slack`) は変えない
@@ -192,7 +194,11 @@ fn spaced_word(
       is_unfinished,
     })
   }
-  if symbols[at:end] is ['I' | 'i'] {
+  let prefixes = prefix_ends(symbols, at)
+  if symbols[at:end] is ['I' | 'i'] ||
+    stem_ends(dictionary, symbols, at).ends.contains(end) ||
+    prefixed_ends(dictionary, symbols, at, prefixes).ends.contains(end) ||
+    (symbols.get(end) == Some('-') && prefixes.ends.contains(end)) {
     return word(false)
   }
   // `wasn't` の `wasn`

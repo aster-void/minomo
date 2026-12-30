@@ -776,6 +776,7 @@ fitness
 fix
 FIXME
 fixture
+fixup
 flag
 flaky
 flash
@@ -2502,6 +2503,7 @@ ww
 www
 wwww
 wwwww
+yea
 yellow
 yesterday
 yield

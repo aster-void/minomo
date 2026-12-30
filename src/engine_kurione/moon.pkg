@@ -1,6 +1,7 @@
 import {
   "aster-void/minomo/dictionary",
   "aster-void/minomo/engine",
+  "aster-void/minomo/english",
   "aster-void/minomo/romaji",
   "aster-void/minomo/zenz",
   "moonbitlang/core/cmp",

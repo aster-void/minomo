@@ -4,6 +4,8 @@ package "aster-void/minomo/romaji"
 // Values
 pub const LOOKAHEAD : Int32 = 4
 
+pub fn is_kana(ArrayView[Char]) -> Bool
+
 pub fn is_pending(ArrayView[Char], Int32) -> Bool
 
 pub fn is_readable(ArrayView[Char], Int32) -> Bool

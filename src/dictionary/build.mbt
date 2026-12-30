@@ -16,7 +16,7 @@ pub(all) struct Sources {
   english : Array[String]
   /// 一覧に無い英単語。大文字と小文字だけが違う語 (`target` と `Target`) は、先にあるほうを使う
   common_english : Array[String]
-  /// 一覧にも `common_english` にも無い製品名・パッケージ名。打ち間違いを直した先にはしない
+  /// 一覧にも `common_english` にも無い製品名・パッケージ名と、くだけた表記 (`dont`)。打ち間違いを直した先にはしない
   names : Array[String]
   /// 固有名詞でない英単語すべて。小文字だけの綴り。ほかの一覧に同じ表記が無い語は、日本語の打鍵には混ぜず、空白で区切った打鍵だけに使う
   lowercase_english : Array[String]

@@ -1,5 +1,6 @@
 import {
   "aster-void/minomo/engine",
+  "aster-void/minomo/english",
   "aster-void/minomo/plugins",
 }
 

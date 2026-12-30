@@ -119,3 +119,54 @@ kyouha iitenkidesune.	今日は いい天気ですね。
 douyarunogaidiomaticnano?	どうやるのが idiomatic なの？
 automaticna	automatic な
 geneticna	genetic な
+
+# かなの綴りとしてはほぼ使わない `the`・`tha`・`tho` を含む英単語
+there	there
+these	these
+thi-tatyu-	ティータチュー
+
+# 一覧に無い、接頭辞の付いた語と複数形
+premade	premade
+premadewotukau	premade を使う
+prebuiltnobainari	prebuilt のバイナリ
+fixups	fixups
+subagentswotukau	subagents を使う
+lockfilesuru	lockfile する
+
+# 英単語を `-` でつないだ語
+pre-	pre-
+made-up	made-up
+made-upna	made-up な
+state-of-the-art	state-of-the-art
+self-hostednoserver	self-hosted の server
+anti-spam	anti-spam
+no-to	ノート
+no-topasokon	ノートパソコン
+ke-ki	ケーキ
+de-tabe-su	データベース
+
+# アポストロフィを省いた短縮形と、くだけた語
+dont	dont
+dontwotukau	dont を使う
+i dont know	i dont know
+im gonna go	im gonna go
+thats what i said	thats what i said
+idk tbh	idk TBH
+thxne	thx ね
+donto	どんと
+dontaku	どんたく
+imatukita	今つきた
+itsuka	いつか
+yea	yea
+
+# 英語の左文脈に続く、日本語とも読める英単語と記号
+me	me	I told 
+make	make	I want to 
+its	its	I think 
+im	im	dont worry, 
+,	,	I told you
+watasi	私	I told 
+no	の	printer 
+no	の	GitHub Actions 
+no	 の	Ruby on Rails
+,	、	printer

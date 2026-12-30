@@ -133,6 +133,7 @@ test "途中結果を引き継いでも、最初から探索した結果と一�
       "Qui→etno5kittenn", "noquinoshitk", "kittenokitteno", "nozenn_openno", "konnnitihhanorennaikitteww",
       "nooepnnozemnkitte", "nov3noxutf8kittexnono", "zenn prono zenn kitte", "rust kitteno rust is no",
       "kitte zennpro openn kitteww", "foo_bar zenn/kitte rustno", "nozenn pronokitemkitte",
+      "nopreopennno", "opensunoopensno", "nois-rust-openkittepre-", "pre-open zenn is",
     ] {
     let symbols = line.to_array()
     for end in 1..<=symbols.length() {
@@ -469,4 +470,38 @@ test "空白を含む記号列" {
   // 優先しない表記も候補に残す
   assert_eq(texts("it rust"), ["it rust", "it Rust"])
   assert_eq(texts("zenn is"), ["Zenn is", "zenn is"])
+}
+
+///|
+test "英語の文に続く記号列" {
+  let dictionary = dictionary([
+    word("の", 10, "の"),
+    word("いて", 100, "居て"),
+  ])
+  let search = Search::new(dictionary)
+  let text = (symbols : String, in_english : Bool) => {
+    search.run(symbols.to_array(), 1, in_english~)[0].text
+  }
+  assert_eq(text("no", true), "no")
+  // 途中結果を引き継がない
+  assert_eq(text("no", false), "の")
+  assert_eq(text("rust", false), "Rust")
+  assert_eq(text("rust", true), "rust")
+  assert_eq(text("ite", true), "居て")
+}
+
+///|
+test "一覧の語から作った語" {
+  let dictionary = dictionary([
+    word("の", 10, "の"),
+    word("ぷろの", 100, "プロの"),
+    word("おぺんする", 5000, "おぺんする"),
+  ])
+  let text = (symbols : String) => {
+    Search::new(dictionary).run(symbols.to_array(), 1)[0].text
+  }
+  assert_eq(text("preopenno"), "preopenの")
+  assert_eq(text("opensno"), "opensの")
+  assert_eq(text("pre-"), "pre-")
+  assert_eq(text("is-rust-openno"), "is-rust-openの")
 }

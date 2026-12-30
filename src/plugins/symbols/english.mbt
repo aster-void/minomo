@@ -1,5 +1,5 @@
 ///|
-/// 空白を含む打鍵の変換結果のうち、日本語を含まない区間の記号を、打鍵のままにする (`I use it.`・`a -> b`)。
+/// 空白を含むか、英語の文に続く打鍵の変換結果のうち、日本語を含まない区間の記号を、打鍵のままにする (`I use it.`・`a -> b`)。
 pub(all) struct EnglishSymbols {}
 
 ///|
@@ -9,7 +9,8 @@ pub impl @plugins.Plugin for EnglishSymbols with fn on_convert(
   next~,
 ) {
   let response = next(request)
-  if request.symbols.any(s => s.typed == " ") {
+  if request.symbols.any(s => s.typed == " ") ||
+    @english.is_in_sentence(request.left) {
     response.map_text(text => {
       with_typed_symbols(
         text,

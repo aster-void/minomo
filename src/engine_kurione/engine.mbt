@@ -161,14 +161,21 @@ fn Ranked::best(self : Ranked) -> Path? {
 }
 
 ///|
-/// 変換結果を返す。`unfinished` は、打ちかけの入力かどうか。
+/// 変換結果を返す。`unfinished` は、打ちかけの入力かどうか。`as_japanese` なら、左文脈が英語の文でも、日本語とも読める綴りを英単語とみなさない。
 fn Kurione::rank(
   self : Kurione,
   input : @engine.Input,
   unfinished~ : Bool,
+  as_japanese~ : Bool = false,
 ) -> Ranked raise @engine.EngineError {
   let symbols = input.symbols.to_array()
-  let found = self.search.run(symbols, CANDIDATES, left=input.left, unfinished~)
+  let found = self.search.run(
+    symbols,
+    CANDIDATES,
+    left=input.left,
+    unfinished~,
+    in_english=!as_japanese && continues_sentence(input.left),
+  )
   // コストの低い順に並んでいる
   let scored = found
     .search_by(path => path.cost - found[0].cost > COST_GAP)
@@ -192,6 +199,12 @@ fn Kurione::rank(
       { scored: ranked, rest: rest.to_array(), }
     }
   }
+}
+
+///|
+/// `left` に続く打鍵が、英語の文の次の語か。空白を挟まずに英字に続く打鍵 (`Ruby on Rails` の後の `no`) は、日本語とみなす。
+fn continues_sentence(left : String) -> Bool {
+  !is_letter(left.iter().last()) && @english.is_in_sentence(left)
 }
 
 ///|
@@ -288,6 +301,37 @@ fn Kurione::arabic(
 }
 
 ///|
+/// 打鍵の全体が 1 つの英単語 (`made`) なら、打鍵のままにした変換と、`best` に対する点の差。
+/// 2 文字以下の語 (`go`) は、同音の漢字 (`五`・`碁`) を選ぶ妨げになるので除く。
+fn Kurione::as_english(
+  self : Kurione,
+  left : String,
+  best : Path,
+) -> Array[(Double, String)] raise @engine.EngineError {
+  let { dictionary, symbols, .. } = self.search
+  guard english_words(dictionary, symbols, 0, unfinished=false)
+    is Some([{ start: 0, end, .. }]) &&
+    end == symbols.length() &&
+    end >= 3 else {
+    return []
+  }
+  let start = Path::{
+    cost: 0,
+    right: @dictionary.boundary,
+    text: "",
+    words: Start,
+  }
+  let english = start.append_word(
+    dictionary,
+    literal(dictionary, symbols, 0, end),
+  )
+  guard self.score(left, [best, english]) is Some([point, english_point]) else {
+    return []
+  }
+  [(english_point - point, english.text)]
+}
+
+///|
 /// `texts` は、`best` を替えた文字列と、`best` に対する点の差。`best` の別の場所を替えた 2 つを合わせた文字列を、点の良い順に最大 `PAIRS` 個返す。
 /// 離れた場所の点の差は互いにほとんど影響しないので、和を点とみなし、採点しない。
 fn pairs(
@@ -366,32 +410,44 @@ pub impl @engine.Engine for Kurione with fn live(self, input) {
 
 ///|
 pub impl @engine.Engine for Kurione with fn convert(self, input) {
-  let ranked = self.rank(input, unfinished=false)
-  let kana = self.search.kana()
-  guard ranked.best() is Some(best) else {
-    return @engine.Candidates::plain(kana, [])
+  let texts = self.candidates(input, as_japanese=false)
+  // 英単語だけの打鍵には、ほかの候補が無い
+  let texts = if continues_sentence(input.left) {
+    [..texts, ..self.candidates(input, as_japanese=true)]
+  } else {
+    texts
   }
+  let seen = Set([])
+  let texts = texts.filter(text => seen.insert_and_check(text))
+  @engine.Candidates::plain(texts[0], texts[1:].to_owned())
+}
+
+///|
+/// 変換の候補。空にはならない。
+fn Kurione::candidates(
+  self : Kurione,
+  input : @engine.Input,
+  as_japanese~ : Bool,
+) -> Array[String] raise @engine.EngineError {
+  let ranked = self.rank(input, unfinished=false, as_japanese~)
+  let kana = self.search.kana()
+  guard ranked.best() is Some(best) else { return [kana] }
   let variants = self.variants(input.left, best, ranked.scored.map(r => r.1))
   let others = [
     ..self.arabic(input.left, best),
+    ..self.as_english(input.left, best),
     ..ranked.scored.map(r => (r.0 - ranked.scored[0].0, r.1.text)),
     ..variants.scored.map(r => (r.0, r.1.text)),
   ]
   others.append(pairs(best.text, others))
   others.sort_by((a, b) => b.0.compare(a.0))
-  let seen = Set::from_array([best.text])
-  let rest = [
-      ..others.map(r => r.1),
-      ..ranked.rest.map(path => path.text),
-      ..variants.rest.map(path => path.text),
-    ]
-    .iter()
-    .filter(text => seen.insert_and_check(text))
-    .to_array()
-  if ![best.text, ..rest].contains(kana) {
-    rest.push(kana)
-  }
-  @engine.Candidates::plain(best.text, rest)
+  [
+    best.text,
+    ..others.map(r => r.1),
+    ..ranked.rest.map(path => path.text),
+    ..variants.rest.map(path => path.text),
+    kana,
+  ]
 }
 
 ///|

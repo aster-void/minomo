@@ -62,6 +62,7 @@ fn main {
     }
     let scowl = list(text(scowl))
     let names = list(text(names))
+    let informal = list(text("\{lists}/english/informal.txt"))
     // 普通の英単語だけの名前 (`Open Access`) は、語の並びと区別できないので、使う名前を dictionary/english/names.txt で選ぶ
     let lowercase = Set::from_iter(scowl.iter())
     let phrases = names.filter(name => {
@@ -99,9 +100,15 @@ fn main {
           parts,
           english,
           common_english: scowl.filter(is_mixed),
-          names: names.filter(is_mixed),
+          names: [
+            ..names.filter(is_mixed),
+            // かなとしても読める語 (`tho`・`ive`) と短い語 (`im`) は、空白で区切った打鍵だけに使う
+            ..informal.filter(word => {
+              word.length() >= 3 && !@romaji.is_kana(word.to_array())
+            }),
+          ],
           phrases,
-          lowercase_english: scowl,
+          lowercase_english: [..scowl, ..informal],
           loanwords: @e2k.loanwords(text(e2k)),
           excluded,
         },

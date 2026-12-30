@@ -205,6 +205,8 @@ test "英単語の後の Space は空白を入れ、空白の後の Space は空
     ("pen  ", "pen", true),
     ("pen   ", "pen2", true),
     ("pen a  ", "pen a", true),
+    // ライブ変換が英単語で終わらなくても、打鍵が英単語なら空白を入れる
+    ("am ", "am ", false),
     ("かな ", "かな", true),
     ("pe ", "pe", true),
     ("12 ", "12", true),
@@ -246,4 +248,13 @@ test "英単語の途中に打った文字は、アプリに渡す" {
     ] {
     assert_false(is_passed(case.0, case.1, 'e'))
   }
+}
+
+///|
+test "英語の文に続く記号は、打鍵のままにする" {
+  let engine = @plugins.plug(Echo::{ accepted: [], }, plugins())
+  let text = (left, symbols) => engine.live({ left, symbols, }).text
+  assert_eq(text("I told you", ","), ",")
+  assert_eq(text("I told you", ",それ"), "、それ")
+  assert_eq(text("printer", ","), "、")
 }

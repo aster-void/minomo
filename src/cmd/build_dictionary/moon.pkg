@@ -9,6 +9,7 @@ import {
   "aster-void/minomo/platform/unix",
   "aster-void/minomo/plugins",
   "aster-void/minomo/plugins/enabled",
+  "aster-void/minomo/romaji",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",
 }

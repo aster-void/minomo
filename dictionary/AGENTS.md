@@ -18,6 +18,7 @@
 - `names.txt`: 製品・サービス・企業・言語・コマンドの名前 (`GitHub`・`npm`)。空白を含む名前 (`Claude Code`) は、空白を省いた打鍵 (`claudecode`) でも出力する
 - `acronyms.txt`: 名前以外の略語 (`API`・`SaaS`)
 - `words.txt`: 名前でも略語でもない語 (`commit`・`meeting`)
+- `informal.txt`: アポストロフィを省いた短縮形 (`dont`) と、チャットの略語 (`thx`)。打ち間違いを直した先にはしない。かなとしても読める語 (`tho`) と 2 文字の語は、日本語の打鍵に混ぜず、空白で区切った打鍵だけに使う
 
 Meltype の綴り (`SPELLING`) と、SCOWL の約 8 万語、simple-icons と nixpkgs の約 9 千の名前も取り込むので、書くのは次の語だけ。
 

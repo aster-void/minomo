@@ -11,6 +11,9 @@ cases=(
   $'fix<Cursor>s\te' 'e'                                  # 英単語の途中に打った文字は変換しない
   $'fix<Cursor>\te' ' え'
   $'GitHub<Cursor>を使う\tno' ' の'
+  $'I told \tme , ' 'me , '                               # 英語の文の続き
+  $'He told \tme  <Down>' '目'                            # 英語の文の後でも、日本語を候補にする
+  $'printer \tno ' 'の'
   $'API😀\tkana' 'かな'                                   # カーソルの位置が、左文脈の文字数を超える
   'kyouha <Left>a' '今日は<Left>あ'                       # 確定してからキーをアプリに渡す
   'kyouha<C-a>' '今日は<C-a>'
@@ -43,6 +46,9 @@ cases=(
   'github actions<BS><BS>nswotukau' 'GitHub Actions を使う'
   'I have a pen.' 'I have a pen.'
   'korehaprinter wotukau' 'これは printer を使う'
+  'um dont ' 'um dont '                                   # 打ち終えた英単語は、末尾を打ちかけのローマ字とみなさない
+  'made-up story' 'made-up story'
+  'there is' 'there is'
   'make it' '負け IT'                                     # 日本語として表示している綴りの後は変換
   'printer  a' 'printer あ'                               # 空白の後の Space は、空白を除いて変換
   'printer  <BS> cable' 'printer cable'
