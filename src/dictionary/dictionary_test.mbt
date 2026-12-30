@@ -145,6 +145,111 @@ test "数詞の先頭への連接コストを下げる" {
 }
 
 ///|
+/// 品詞 4 が漢数字、5 が助数詞の辞書
+fn counted(words : Array[@dictionary.Word]) -> @dictionary.Dictionary raise {
+  let sources = sources(words)
+  let parts = sources.parts.copy()
+  parts["名詞,数,漢数字,*,*,*,*"] = PartOfSpeech(4)
+  parts["名詞,接尾,助数詞,*,*,*,*"] = PartOfSpeech(5)
+  parts["名詞,数,アラビア数字,*,*,*,*"] = PartOfSpeech(6)
+  let connections = @dictionary.Connections::{
+    size: 7,
+    costs: Array::make(49, 2000),
+  }
+  @dictionary.Dictionary::parse(build({ ..sources, parts, connections, }))
+}
+
+///|
+/// `left` と `right` をつなぐコスト。右の語のコストを含む
+fn joined(
+  dictionary : @dictionary.Dictionary,
+  left : String,
+  right : String,
+) -> Int32 {
+  let token = (key : String) => {
+    let mut prefix = dictionary.japanese()
+    for c in key {
+      guard dictionary.advance(prefix, c) is Some(next)
+      prefix = next
+    }
+    dictionary.tokens(prefix)[0]
+  }
+  let right = token(right)
+  dictionary.connection(token(left).right, right.left) + right.cost
+}
+
+///|
+test "助数詞のコストを、数詞の付いた語から補う" {
+  let words = [
+    word("かん", 1, 1, 0, "缶"),
+    word("いち", 4, 4, 1000, "一"),
+    word("に", 4, 4, 1000, "二"),
+    word("さん", 4, 4, 1000, "三"),
+    word("よん", 4, 4, 1000, "四"),
+    word("げん", 5, 5, 4000, "限"),
+    // 数詞と助数詞に分けると 1000 + 2000 + 4000
+    word("いちげん", 4, 5, 5500, "一限"),
+    word("さんげん", 4, 5, 6120, "三限"),
+  ]
+  // 数の付いた語が少ない
+  assert_eq(joined(counted(words), "に", "げん"), 6000)
+  let dictionary = counted(
+    [..words, word("よんげん", 4, 5, 6900, "四限")],
+  )
+  assert_eq(joined(dictionary, "に", "げん"), 5100)
+  // 数詞以外の後ろでは変えない
+  assert_eq(joined(dictionary, "かん", "げん"), 6000)
+}
+
+///|
+test "読みの変わった助数詞は、合う数詞の後ろを優先する" {
+  let dictionary = counted([
+    word("に", 4, 4, 0, "二"),
+    word("さん", 4, 4, 0, "三"),
+    word("よん", 4, 4, 0, "四"),
+    word("ろっ", 4, 4, 0, "六"),
+    word("ほん", 5, 5, 0, "本"),
+    word("ぼん", 5, 5, 0, "本"),
+    word("ぽん", 5, 5, 0, "本"),
+    word("わ", 5, 5, 0, "羽"),
+    word("ば", 5, 5, 0, "羽"),
+    word("ばん", 5, 5, 0, "番"),
+  ])
+  let is_plain = (number, counter) => {
+    joined(dictionary, number, counter) == 2000
+  }
+  let numbers = (counter : String) => {
+    ["に", "さん", "よん", "ろっ"].filter(n => is_plain(n, counter))
+  }
+  assert_eq(numbers("ぼん"), ["さん"])
+  assert_eq(numbers("ぽん"), ["さん", "よん", "ろっ"])
+  assert_eq(numbers("ば"), ["さん"])
+  assert_eq(numbers("ほん"), ["に", "さん", "よん", "ろっ"])
+  assert_eq(numbers("ばん"), ["に", "さん", "よん", "ろっ"])
+}
+
+///|
+test "算用数字にできる語を引く" {
+  let dictionary = counted([
+    word("さん", 4, 4, 0, "三"),
+    word("じゅう", 4, 4, 0, "十"),
+    word("ほん", 5, 5, 0, "本"),
+    word("ぼん", 5, 5, 0, "本"),
+    word("ぶん", 5, 5, 0, "分"),
+    word("さんぼん", 1, 1, 0, "三本"),
+    word("さんぼん", 1, 1, 0, "参本"),
+    word("じゅうぶん", 1, 1, 0, "十分"),
+  ])
+  let numeral = (reading, surface) => dictionary.numeral(reading, surface)
+  assert_true(numeral("さん", "三") is Some(Number))
+  assert_true(numeral("ぼん", "本") is Some(Counter))
+  assert_true(numeral("さんぼん", "三本") is Some(Counted))
+  assert_true(numeral("さんぼん", "参本") is None)
+  // 分数の `分`
+  assert_true(numeral("じゅうぶん", "十分") is None)
+}
+
+///|
 test "同じ綴りの英単語を拒否する" {
   let rejected = try
     build({ ..sources([]), english: ["GitHub", "Github"], })

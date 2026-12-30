@@ -159,6 +159,49 @@ pub fn Dictionary::english(self : Dictionary) -> Prefix? {
 const SPACED_ENGLISH : Char = '\u{2}'
 
 ///|
+/// 数詞と助数詞の見出しの先頭に付ける文字。語のコストの代わりに `Numeral::code` を持つ
+const NUMERAL : Char = '\u{3}'
+
+///|
+/// 漢数字を算用数字にできる語
+pub(all) enum Numeral {
+  /// 数詞 (`二十`)
+  Number
+  /// 助数詞 (`枚`)
+  Counter
+  /// 助数詞の付いた数詞 (`三階`)
+  Counted
+}
+
+///|
+fn Numeral::code(self : Numeral) -> Int32 {
+  match self {
+    Number => 0
+    Counter => 1
+    Counted => 2
+  }
+}
+
+///|
+/// 読みが `reading`、表記が `surface` の、数詞か助数詞の語
+pub fn Dictionary::numeral(
+  self : Dictionary,
+  reading : String,
+  surface : String,
+) -> Numeral? {
+  let mut prefix = self.japanese()
+  for c in [NUMERAL, ..reading.iter()] {
+    guard self.advance(prefix, c) is Some(next) else { return None }
+    prefix = next
+  }
+  guard self.tokens(prefix).iter().find_first(t => t.surface == surface)
+    is Some({ cost, .. }) else {
+    return None
+  }
+  [Number, Counter, Counted].iter().find_first(n => n.code() == cost)
+}
+
+///|
 /// 英単語か。`unfinished` なら、英単語の書き出しも含む。大文字と小文字は区別しない。
 pub fn Dictionary::is_english(
   self : Dictionary,

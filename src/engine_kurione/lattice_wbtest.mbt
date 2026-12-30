@@ -23,7 +23,7 @@ fn dictionary(words : Array[@dictionary.Word]) -> @dictionary.Dictionary raise {
     @dictionary.build(
       {
         words,
-        connections: { size: 7, costs: Array::make(49, 0), },
+        connections: { size: 9, costs: Array::make(81, 0), },
         parts: {
           "名詞,一般,*,*,*,*,*": PartOfSpeech(1),
           "名詞,固有名詞,一般,*,*,*,*": PartOfSpeech(2),
@@ -31,6 +31,8 @@ fn dictionary(words : Array[@dictionary.Word]) -> @dictionary.Dictionary raise {
           "名詞,数,アラビア数字,*,*,*,*": PartOfSpeech(4),
           "記号,アルファベット,*,*,*,*,*": PartOfSpeech(5),
           "記号,一般,*,*,*,*,*": PartOfSpeech(6),
+          "名詞,数,漢数字,*,*,*,*": PartOfSpeech(7),
+          "名詞,接尾,助数詞,*,*,*,*": PartOfSpeech(8),
         },
         english: ["Zenn", "open", "quizlet"],
         common_english: [],

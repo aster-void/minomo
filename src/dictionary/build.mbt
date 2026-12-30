@@ -124,7 +124,8 @@ pub fn build(sources : Sources, preprocess : (String) -> String) -> Bytes raise 
     sources.connections.size * sources.connections.size else {
     fail("連接表の大きさが合わない")
   }
-  let sources = with_preferred(with_number_bonus(sources))
+  let (sources, numerals) = with_counters(with_number_bonus(sources))
+  let sources = with_preferred(sources)
   fn id(name : String) -> Int32 raise {
     match sources.parts.get(name) {
       Some(id) => id.0
@@ -149,6 +150,14 @@ pub fn build(sources : Sources, preprocess : (String) -> String) -> Bytes raise 
     let { reading, token: { left, right, cost, surface, }, } = word
     if is_reading(reading) && !excluded.contains((reading, surface)) {
       rows.push((reading, left.0, right.0, cost, surface))
+    }
+  }
+  let seen = Set([])
+  for entry in numerals {
+    let (word, numeral) = entry
+    let { reading, token: { surface, .. }, } = word
+    if is_reading(reading) && seen.insert_and_check((reading, surface)) {
+      rows.push(("\{NUMERAL}\{reading}", noun, noun, numeral.code(), surface))
     }
   }
   let english_parts = [

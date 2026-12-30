@@ -239,6 +239,20 @@ fn Kurione::variants(
 }
 
 ///|
+/// `best` の漢数字を算用数字に替えた変換と、`best` に対する点の差。助数詞の付いた漢数字が無ければ空
+fn Kurione::arabic(
+  self : Kurione,
+  left : String,
+  best : Path,
+) -> Array[(Double, String)] raise @engine.EngineError {
+  guard best.with_arabic_numerals(self.search.dictionary) is Some(arabic) &&
+    self.score(left, [best, arabic]) is Some([point, arabic_point]) else {
+    return []
+  }
+  [(arabic_point - point, arabic.text)]
+}
+
+///|
 /// `texts` は、`best` を替えた文字列と、`best` に対する点の差。`best` の別の場所を替えた 2 つを合わせた文字列を、点の良い順に最大 `PAIRS` 個返す。
 /// 離れた場所の点の差は互いにほとんど影響しないので、和を点とみなし、採点しない。
 fn pairs(
@@ -313,6 +327,7 @@ pub impl @engine.Engine for Kurione with fn convert(self, input) {
   }
   let variants = self.variants(input.left, best, ranked.scored.map(r => r.1))
   let others = [
+    ..self.arabic(input.left, best),
     ..ranked.scored.map(r => (r.0 - ranked.scored[0].0, r.1.text)),
     ..variants.scored.map(r => (r.0, r.1.text)),
   ]
