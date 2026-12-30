@@ -212,3 +212,39 @@ test "always_lists なら、変換キーを押す前から候補を出す" {
   ignore(press(s, Char('!')))
   assert_eq(s.idle(), [Candidates(None), Message(Some("broken"))])
 }
+
+///|
+/// 未確定文字列が無いとき、`x` 以外の文字と Space をアプリに渡す
+priv struct PassChars {}
+
+///|
+impl @plugins.Plugin for PassChars with fn on_key(_, event, next~) {
+  let pass = event.raw is None &&
+    ((event.command is Insert(c) && c != 'x') || event.command is Convert)
+  next(if pass { { ..event, command: Exit, } } else { event })
+}
+
+///|
+test "アプリが左文脈を知らせなければ、アプリに渡した文字と空白を左文脈に足す" {
+  let s = @session.Session::new(Fake::{ }, [PassChars::{ }])
+  let commit = () => {
+    ignore(press(s, Char('x')))
+    press(s, Enter)[0]
+  }
+  for key in [@key.Key::Char('a'), Char('B'), Space] {
+    assert_eq(press(s, key), [PassKey])
+  }
+  assert_eq(commit(), Commit("<aB |x>"))
+  ignore(press(s, Unknown))
+  ignore(press(s, Char('a')))
+  ignore(press(s, Char('b')))
+  ignore(press(s, Backspace))
+  assert_eq(commit(), Commit("<a|x>"))
+  // 修飾キーとの組み合わせと、文字を挿入しないキーは、カーソルが動いたかもしれない
+  let control = { ..@key.no_modifiers, control: true, }
+  assert_eq(s.handle(Key({ key: Char('a'), modifiers: control, })), [PassKey])
+  assert_eq(commit(), Commit("<|x>"))
+  ignore(press(s, Char('a')))
+  assert_eq(press(s, Unknown), [PassKey])
+  assert_eq(commit(), Commit("<|x>"))
+}

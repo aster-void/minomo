@@ -30,9 +30,9 @@ cases=(
   'kyouu<C-h>' '今日'
   '<C-h>kyou<C-m><C-m>' '<C-h>今日<C-m>'                   # 未確定文字列が無ければアプリに渡す
   'nihongo<C-[>abc<Henkan>' '日本語<C-[>abc'
-  'korehapendesu<Muhenkan>abc<Henkan>kana' 'これはペンですabcかな'
+  'korehapendesu<Muhenkan>abc<Henkan>kana' 'これはペンですabc かな'                # 無効の間にアプリに渡した文字も左文脈
   'nihongo<S-Esc>abc<Henkan>' '日本語<S-Esc>abc'
-  'kana<Zenkaku_Hankaku>abc<Zenkaku_Hankaku>kana' 'かなabcかな'
+  'kana<Zenkaku_Hankaku>abc<Zenkaku_Hankaku>kana' 'かなabc かな'
   'korehapendesu<F7>' 'コレハペンデス'
   'a <Down><Down><Up>' '亜'                              # あ・亜・ア・在・有・a から選ぶ
   'a <Up>' 'a'
@@ -74,7 +74,7 @@ cases=(
   'korehats ' 'これは TS'
   'puzzledesu' 'puzzle です'                              # 英単語の中の zl を → にしない
   # 候補の一覧
-  '- <Candidates>' '[*-|‐ (ハイフン)|– (en dash、二分ダッシュ)|— (em dash、全角ダッシュ)|― (horizontal bar、水平線)|− (マイナス記号)|ー (長音記号)|〜 (波ダッシュ)|⁻ (上付きマイナス)|₋ (下付き文字 subscript minus)]-'
+  $'a\t- <Candidates>' '[*-|‐ (ハイフン)|– (en dash、二分ダッシュ)|— (em dash、全角ダッシュ)|― (horizontal bar、水平線)|− (マイナス記号)|ー (長音記号)|〜 (波ダッシュ)|⁻ (上付きマイナス)|₋ (下付き文字 subscript minus)]-'
   'a  <Candidates>' '[あ|*亜|ア|在|有|a]亜'
   'a <Down><Candidates>' '[あ|*亜|ア|在|有|a]亜'
   'a <BS><Candidates>' '[]あ'
@@ -88,6 +88,17 @@ cases=(
   '\sax' '\sax'                                           # 予測を選ばなければ、表示のまま確定する
   'sakkusu <Up><Up>' '🎷'                                 # 絵文字の読み。打鍵のままの候補の前
   'a<Tab>' 'あ<Tab>'
+  # 行頭の記号の後の Space は空白
+  '- nihongo' '- 日本語'
+  '1. nihongo' '1. 日本語'
+  'kyou- nihongo' '今日ー日本語'                           # 行頭でなければ変換
+  # スラッシュコマンドは、アプリに渡す
+  '/commit' '/commit'
+  '/commit-x:y/z.w' '/commit-x:y/z.w'
+  '/commit nihongo' '/commit 日本語'
+  '/comi<BS>mit' '/comi<BS>mit'
+  'kyou/commit' '今日・commit'
+  '/commit<C-m>/' '/commit<C-m>/'                         # 左文脈を知らせないアプリ
 )
 
 # IBus の候補窓のクリックは、ibus-daemon のパネルからしか送れない

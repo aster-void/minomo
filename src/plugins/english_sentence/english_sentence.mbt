@@ -53,12 +53,36 @@ fn EnglishSentence::ends_with_english(
 }
 
 ///|
+/// 行頭か。左文脈が空か改行で終わる。行頭の空白のインデントは許す。
+fn is_line_start(left : String) -> Bool {
+  match left.rev_iter().drop_while(c => c == ' ' || c == '\t').next() {
+    None | Some('\n') => true
+    _ => false
+  }
+}
+
+///|
+/// Markdown の行頭の記号 (`-`・`*`・`+`・`>`・`#`〜`######`・`1.`)
+fn is_list_marker(raw : String) -> Bool {
+  let chars = raw.to_array()
+  match chars {
+    ['-' | '*' | '+' | '>'] => true
+    ['#', ..] => chars.length() <= 6 && chars.iter().all(c => c == '#')
+    [.. digits, '.'] =>
+      digits.length() > 0 && digits.iter().all(c => c is ('0'..<='9'))
+    _ => false
+  }
+}
+
+///|
 /// Shift+Space と、英単語の後の Space で空白を入れる。空白に続く Space は、`core` がその空白を除いて変換する。
+/// Markdown の行頭の記号の後の Space も空白にする (`- あ`)。
 pub impl @plugins.Plugin for EnglishSentence with fn on_key(self, event, next~) {
   let is_space = event.command is Convert &&
     event.raw is Some(raw) &&
     (
       event.press.modifiers.shift ||
+      (is_list_marker(raw) && is_line_start(event.left)) ||
       (
         event.live is Some(live) &&
         !raw.has_suffix(" ") &&

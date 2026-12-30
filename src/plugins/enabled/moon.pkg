@@ -9,6 +9,7 @@ import {
   "aster-void/minomo/plugins/memes",
   "aster-void/minomo/plugins/notation",
   "aster-void/minomo/plugins/record",
+  "aster-void/minomo/plugins/slash_command",
   "aster-void/minomo/plugins/spacing",
   "aster-void/minomo/plugins/symbol_names",
   "aster-void/minomo/plugins/symbols",

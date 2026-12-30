@@ -60,3 +60,10 @@ test "綴りは絵文字ごとに違う" {
     }
   }
 }
+
+///|
+test "人を指差している手" {
+  for typed in ["yubisasu", "yubisashi"] {
+    assert_true(candidates(typed).any(c => c.has_prefix("🫵")))
+  }
+}

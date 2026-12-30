@@ -200,9 +200,20 @@ fn Session::press(self : Session, press : @key.Press) -> Array[Effect] {
   let effects = self.apply(step)
   if !step.handled {
     effects.push(PassKey)
-    // アプリが改行やカーソルの移動をしたかもしれない
     if !self.surrounding {
-      self.left = ""
+      // 文字を挿入・削除するキーなら、左文脈も同じように変える。それ以外は、アプリが改行やカーソルの移動をしたかもしれない
+      match press {
+        { key: Char(c), modifiers: { control: false, other: false, .. }, } =>
+          self.left += c.to_string()
+        { key: Space, modifiers: { control: false, other: false, .. }, } =>
+          self.left += " "
+        { key: Backspace, modifiers: { control: false, other: false, .. }, } => {
+          let chars = self.left.to_array()
+          ignore(chars.pop())
+          self.left = String::from_array(chars)
+        }
+        _ => self.left = ""
+      }
     }
   }
   effects

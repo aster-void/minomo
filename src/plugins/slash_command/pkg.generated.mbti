@@ -1,0 +1,21 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/minomo/plugins/slash_command"
+
+import {
+  "aster-void/minomo/core",
+  "aster-void/minomo/engine",
+  "aster-void/minomo/plugins",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+pub(all) struct SlashCommand {
+}
+pub impl @plugins.Plugin for SlashCommand
+
+// Type aliases
+
+// Traits

@@ -58,3 +58,41 @@ test "全角と半角の両方がある記号は、説明で区別する" {
     assert_true(candidates(typed).contains(half))
   }
 }
+
+///|
+/// エンジンの候補が 甲・乙・丙・丁 のとき、`typed` の候補の並び
+fn ranked(typed : String) -> Array[String] raise {
+  let { candidates, .. } = @plugins.Plugin::on_convert(
+    @symbol_names.SymbolNames::new(),
+    { left: "", symbols: @plugins.typed_symbols(typed), purpose: Candidates, },
+    next=request => {
+      symbols: request.symbols,
+      candidates: @engine.Candidates::plain("甲", ["乙", "丙", "丁"]),
+      suggestions: [],
+      ends: [],
+    },
+  )
+  [candidates.first, ..candidates.rest].map(c => c.text)
+}
+
+///|
+test "位置を指定した記号は、第 1 候補の次あたりに出す" {
+  assert_eq(ranked("migi")[:4].to_array(), ["甲", "乙", "→", "丙"])
+  assert_eq(ranked("hidari")[2], "←")
+  assert_eq(ranked("ue")[2], "↑")
+  assert_eq(ranked("shita")[2], "↓")
+  assert_true(ranked("migiyajirushi").contains("→"))
+  assert_eq(ranked("kagikakko")[1], "「」")
+  assert_eq(ranked("kagi")[2], "「」")
+  assert_eq(ranked("yajirushi")[:5].to_array(), [
+    "甲", "←", "→", "↑", "↓",
+  ])
+  assert_true(!ranked("houkou").contains("→"))
+}
+
+///|
+test "全角チルダと ❗" {
+  assert_eq(candidates("~")[0], "〜 (波ダッシュ)")
+  assert_true(candidates("~").contains("～ (全角チルダ)"))
+  assert_true(candidates("!").contains("❗ (赤い感嘆符)"))
+}

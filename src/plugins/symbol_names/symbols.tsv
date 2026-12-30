@@ -1,6 +1,7 @@
 # 記号の候補。「記号<TAB>説明<TAB>読み (空白区切り)」の行を、同じ読みで先に出す順に並べる。空行と # で始まる行は読まない
 # - 見えない字と # は U+2003 の形で書く
 # - 読みは、かな・ASCII の記号・小文字の英語名 (空白と - を除く) のどれか
+# - 4 列目に数字があれば、その位置 (0 が第 1 候補) に出す。読みは行ごとに指定する
 # - 候補窓は全件を 1 ページに表示するので、1 つの読みは 20 件まで
 #
 # 出典
@@ -45,7 +46,7 @@ U+200F	右横書き符号、RLM	みぎよこがきふごう rlm righttoleftmark 
 ｰ	半角の長音記号	ちょうおん halfwidthkatakanahiraganaprolongedsoundmark halfwidthkatakanahiraganaprolongedsound
 ﹣	小さいハイフンマイナス	はいふん smallhyphenminus
 〜	波ダッシュ	なみだっしゅ なみ から にょろ きごう より - ~ wavedash
-～	全角チルダ	ちるだ なみ から fullwidthtilde
+～	全角チルダ	ちるだ なみ から ~ fullwidthtilde
 ~	半角チルダ	ちるだ きごう tilde
 ∼	チルダ演算子	ちるだ ちるだえんざんし tildeoperator
 ␢	空白記号、b に斜線	くうはくきごう blanksymbol blank
@@ -410,7 +411,9 @@ _	半角アンダースコア	あんだーばー あんだーすこあ あんだ
 《》	二重山括弧	やまかっこ () <<>>
 «»	二重山括弧・ギュメ	やまかっこ ぎゅめ () <<>>
 ‹›	一重山括弧	やまかっこ () <>
-「」	かぎ括弧	かぎかっこ ()
+「」	かぎ括弧	かぎかっこ	1
+「」	かぎ括弧	かぎ	2
+「」	かぎ括弧	()
 『』	二重かぎ括弧	かぎかっこ ()
 【】	すみつき括弧	()
 ‘’	シングル引用符	() "" ''
@@ -463,10 +466,18 @@ U+0023	半角番号記号	しゃーぷ なんばー いげた はっしゅ # num
 ▧	左上右下斜め縞線入りの四角	しかく ななめぬり squarewithupperlefttolowerrightfill
 ▨	右上左下斜め縞線入りの四角	しかく ななめぬり squarewithupperrighttolowerleftfill
 ▩	斜め格子線入りの四角	しかく ななめじゅうじぬり ななめこうしせんいりのしかく squarewithdiagonalcrosshatchfill
-→	右向矢印	やじるし みぎや みぎむきやじるし みぎやじるし -> rightwardsarrow
-←	左向矢印	やじるし ひだりや ひだりむきやじるし ひだりやじるし <- leftwardsarrow
-↑	上向矢印	やじるし うえや うえむきやじるし うえやじるし upwardsarrow
-↓	下向矢印	やじるし したや したむきやじるし したやじるし downwardsarrow
+←	左向矢印	やじるし	1
+→	右向矢印	やじるし	2
+↑	上向矢印	やじるし	3
+↓	下向矢印	やじるし	4
+→	右向矢印	みぎ みぎやじるし	2
+→	右向矢印	みぎや みぎむきやじるし -> rightwardsarrow
+←	左向矢印	ひだり ひだりやじるし	2
+←	左向矢印	ひだりや ひだりむきやじるし <- leftwardsarrow
+↑	上向矢印	うえ うえやじるし	2
+↑	上向矢印	うえや うえむきやじるし upwardsarrow
+↓	下向矢印	した したやじるし	2
+↓	下向矢印	したや したむきやじるし downwardsarrow
 ☛	黒い右指示マーク	みぎへ くろいみぎしじまーく blackrightpointingindex
 ☚	黒い左指示マーク	ひだりへ くろいひだりしじまーく blackleftpointingindex
 ☞	白い右指示マーク	みぎへ しろいみぎしじまーく whiterightpointingindex
@@ -1176,6 +1187,7 @@ U+0023	半角番号記号	しゃーぷ なんばー いげた はっしゅ # num
 ❡	段落記号 curved stem paragraph sign ornament	だんらく せくしょん curvedstemparagraphsignornament
 ❢	感嘆符 heavy exclamation mark ornament	かんたんふ えくすくらめーしょん びっくり ! heavyexclamationmarkornament
 ❣	ハートのびっくり	かんたんふ えくすくらめーしょん びっくり はーとのびっくり えくすくらめーしょんまーく はーと びっくりまーく ! heavyheartexclamationmarkornament
+❗	赤い感嘆符	かんたんふ えくすくらめーしょん びっくり !
 ❤	赤いハート	はーと あかいはーと heavyblackheart
 ❥	ハート rotated heavy black heart bullet	はーと rotatedheavyblackheartbullet
 ❦	ハート floral heart	はーと floralheart

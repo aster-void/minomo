@@ -37,6 +37,7 @@ pub fn plugins(
     @symbols.RawSymbols::{ },
     @english_sentence.EnglishSentence::new(is_english~),
     @english_sentence.InsideWord::{ },
+    @slash_command.SlashCommand::{ },
   ]
   // 変換結果は、配列の後ろのプラグインから加工する
   if format.space_units {
