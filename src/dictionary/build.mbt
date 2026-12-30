@@ -157,11 +157,14 @@ fn common_katakana(
 
 ///|
 /// 綴りが、日本語の打鍵の途中と一致しやすいか。短い語と、ローマ字として読める語 (`hats`)。
-/// `l` の綴りは小書きのかなになるだけなので、`l` を含む語 (`latte`) は、読めても日本語の打鍵とは一致しにくい
+/// `l` の綴りは小書きのかなになるだけなので、`l` を含む語 (`latte`) は、読めても日本語の打鍵とは一致しにくい。
+/// 子音で終わる長い語 (`idiomatic`) も、続きが母音でなければ読めないので、一致しにくい。5 文字の語 (`saber`) は、打ち間違いを含む日本語の打鍵 (`saberendesu`) と一致することがある。
 pub fn is_like_romaji(word : String) -> Bool {
   let word = word.to_lower()
+  let is_long = word.length() >= 6 &&
+    !(word is [.., 'a' | 'i' | 'u' | 'e' | 'o' | 'n'])
   word.length() < 3 ||
-  (!word.contains("l") && @romaji.is_readable(word.to_array(), 0))
+  (!word.contains("l") && !is_long && @romaji.is_readable(word.to_array(), 0))
 }
 
 ///|
