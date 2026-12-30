@@ -2,4 +2,9 @@ import {
   "aster-void/minomo/session",
 }
 
+import {
+  "aster-void/minomo/engine",
+  "aster-void/minomo/key",
+} for "test"
+
 supported_targets = "+native"

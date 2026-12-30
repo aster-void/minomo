@@ -29,6 +29,35 @@ impl @engine.Engine for Fake with fn accepted(_, _, _) {
 }
 
 ///|
+/// OS を使わない接続。渡した通知を順に送り、指示を `sent` に記録する。
+priv struct Headless {
+  incoming : Array[@connection.Incoming]
+  mut at : Int32
+  /// 連続した通知の途中とみなす (`has_pending`) か。false なら、通知のたびにライブ変換する
+  busy : Bool
+  sent : Array[(@connection.ContextId, Array[@session.Effect])]
+}
+
+///|
+impl @connection.Connection for Headless with fn receive(self) {
+  guard self.incoming.get(self.at) is Some(incoming) else {
+    return Disconnected
+  }
+  self.at += 1
+  incoming
+}
+
+///|
+impl @connection.Connection for Headless with fn send(self, id, effects) {
+  self.sent.push((id, effects))
+}
+
+///|
+impl @connection.Connection for Headless with fn has_pending(self) {
+  self.busy && self.at < self.incoming.length()
+}
+
+///|
 fn press(id : String, c : Char) -> @connection.Incoming {
   Event(id, Key({ key: Char(c), modifiers: @key.no_modifiers, }))
 }
@@ -39,7 +68,7 @@ fn sent(
   incoming : Array[@connection.Incoming],
   busy~ : Bool,
 ) -> Array[String] raise {
-  let headless = @headless.Headless::new(incoming, busy~)
+  let headless = Headless::{ incoming, at: 0, busy, sent: [], }
   @connection.run(headless, open=() => @session.Session::new(Fake::{ }, []))
   headless.sent.map(sent => {
     let texts = sent.1.map(effect => {
