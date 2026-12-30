@@ -6,6 +6,8 @@ pub let boundary : PartOfSpeech
 
 pub fn build(Sources, (String) -> String) -> Bytes raise
 
+pub fn is_kanji_digit(Char) -> Bool
+
 pub fn is_like_romaji(String) -> Bool
 
 // Errors

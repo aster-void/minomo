@@ -29,6 +29,18 @@ pub(all) struct Sources {
 }
 
 ///|
+/// 名前が `prefix` で始まる品詞すべて
+fn Sources::parts_of(self : Sources, prefix : String) -> Set[PartOfSpeech] {
+  let parts = Set([])
+  for name, part in self.parts {
+    if name.has_prefix(prefix) {
+      parts.insert(part)
+    }
+  }
+  parts
+}
+
+///|
 /// 連接表。`costs` は `size` 行 `size` 列で、行が左の語の右品詞。
 pub(all) struct Connections {
   size : Int32
@@ -58,6 +70,17 @@ fn is_reading(key : String) -> Bool {
 }
 
 ///|
+/// `items` の中の `item` の番号。無ければ後ろに加える。
+fn[T : Eq] index_of(items : Array[T], item : T) -> Int32 {
+  items
+  .search(item)
+  .unwrap_or_else(() => {
+    items.push(item)
+    items.length() - 1
+  })
+}
+
+///|
 /// 語のコストは 0 以上でしか書き出せないので、負のコストの語には、連接コストをその分だけ下げた左品詞を割り当てる。連接コストは 0 より下がらない。
 fn with_preferred(sources : Sources) -> Sources {
   let { size, costs, } = sources.connections
@@ -66,13 +89,7 @@ fn with_preferred(sources : Sources) -> Sources {
   let words = sources.words.map(word => {
     guard word.token.cost < 0 else { return word }
     let key = (word.token.left.0, -word.token.cost)
-    let at = match preferred.search(key) {
-      Some(at) => at
-      None => {
-        preferred.push(key)
-        preferred.length() - 1
-      }
-    }
+    let at = index_of(preferred, key)
     {
       ..word,
       token: { ..word.token, left: PartOfSpeech(size + at), cost: 0, },
@@ -102,23 +119,17 @@ const NUMBER_BONUS : Int32 = 1500
 ///|
 /// 数詞の中と助数詞の後ろでは下げない。下げると、数詞を細かく区切る変換 (`一日二百本`・`二点一球五キロ`) ほど優先される。
 fn with_number_bonus(sources : Sources) -> Sources {
-  let ids = (prefix : String) => {
-    sources.parts
-    .iter()
-    .filter(part => part.0.has_prefix(prefix))
-    .map(part => part.1.0)
-    .to_array()
-  }
-  let numbers = ids("名詞,数,")
-  let counters = ids("名詞,接尾,助数詞,")
+  let numbers = sources.parts_of("名詞,数,")
+  let counters = sources.parts_of("名詞,接尾,助数詞,")
   let { size, costs, } = sources.connections
   let costs = costs.copy()
   for right in 0..<size {
-    if numbers.contains(right) || counters.contains(right) {
+    let part = PartOfSpeech(right)
+    if numbers.contains(part) || counters.contains(part) {
       continue
     }
     for left in numbers {
-      let at = right * size + left
+      let at = right * size + left.0
       costs[at] = @cmp.maximum(costs[at] - NUMBER_BONUS, 0)
     }
   }
@@ -191,10 +202,10 @@ pub fn build(sources : Sources, preprocess : (String) -> String) -> Bytes raise 
     }
   }
   let noun = id("名詞,一般,*,*,*,*,*")
-  let proper_nouns = sources.parts
+  let proper_nouns = sources
+    .parts_of("名詞,固有名詞,")
     .iter()
-    .filter(part => part.0.has_prefix("名詞,固有名詞,"))
-    .map(part => part.1.0)
+    .map(part => part.0)
     .to_array()
   proper_nouns.sort()
   guard proper_nouns is [first_proper_noun, ..] &&
@@ -258,13 +269,10 @@ pub fn build(sources : Sources, preprocess : (String) -> String) -> Bytes raise 
       }
     }
   }
-  // 英単語の表記
-  let used = Set::from_iter(english.values())
   let add = (word : String, is_name : Bool) => {
     let key = preprocess(word.to_lower())
     if !english.contains(key) {
       english[key] = word
-      used.insert(word)
       let cost = COMMON_ENGLISH_COST +
         COMMON_ENGLISH_LETTER_COST * word.length()
       rows.push(("\{ENGLISH}\{key}", noun, noun, cost, word))
@@ -285,6 +293,7 @@ pub fn build(sources : Sources, preprocess : (String) -> String) -> Bytes raise 
       rows.push(("\{COMMON_ENGLISH}\{key}", noun, noun, 0, word))
     }
   }
+  let used = Set::from_iter(english.values())
   let costs = katakana_costs(sources.words)
   for loanword in sources.loanwords {
     let (word, katakana) = loanword

@@ -48,9 +48,6 @@ fn Path::with_arabic_numerals(
     guard word.kind is (Japanese | Corrected) else { None }
     dictionary.numeral(word.reading, word.token.surface)
   })
-  let is_kanji_digit = c => {
-    "〇一二三四五六七八九十百千万億兆".contains_char(c)
-  }
   let mut is_changed = false
   let mut start = 0
   while start < words.length() {
@@ -70,7 +67,7 @@ fn Path::with_arabic_numerals(
       let text = words[start:end + 1].iter().map(w => w.token.surface).join("")
       let chars = text.to_array()
       let length = chars
-        .search_by(c => !is_kanji_digit(c))
+        .search_by(c => !@dictionary.is_kanji_digit(c))
         .unwrap_or(chars.length())
       if to_arabic(String::from_array(chars[:length])) is Some(arabic) {
         // 1 語目に、数と助数詞の全体を持たせる

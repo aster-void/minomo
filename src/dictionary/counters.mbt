@@ -61,7 +61,7 @@ fn Tail::accepts(self : Tail, onset : Onset) -> Bool {
 const FRACTION : String = "ぶん"
 
 ///|
-fn is_kanji_digit(c : Char) -> Bool {
+pub fn is_kanji_digit(c : Char) -> Bool {
   "〇一二三四五六七八九十百千万億兆".contains_char(c)
 }
 
@@ -105,18 +105,10 @@ fn Onset::of(
 ///
 /// 直した材料と、`Dictionary::numeral` で引く語を返す。
 fn with_counters(sources : Sources) -> (Sources, Array[(Word, Numeral)]) {
-  let ids = (prefix : String) => {
-    Set::from_iter(
-      sources.parts
-      .iter()
-      .filter(part => part.0.has_prefix(prefix))
-      .map(part => part.1),
-    )
-  }
-  let numbers = ids("名詞,数,漢数字,")
-  let counters = ids("名詞,接尾,助数詞,")
-  let prefixes = ids("接頭詞,数接続,")
-  let digits = ids("名詞,数,アラビア数字,")
+  let numbers = sources.parts_of("名詞,数,漢数字,")
+  let counters = sources.parts_of("名詞,接尾,助数詞,")
+  let prefixes = sources.parts_of("接頭詞,数接続,")
+  let digits = sources.parts_of("名詞,数,アラビア数字,")
   let { size, costs, } = sources.connections
   let connection = (left : PartOfSpeech, right : PartOfSpeech) => {
     costs[left.0 * size + right.0]
@@ -207,13 +199,7 @@ fn with_counters(sources : Sources) -> (Sources, Array[(Word, Numeral)]) {
       if bonus == 0 && onset is Plain {
         return word
       }
-      let part = (token.left, bonus, onset)
-      let at = lefts
-        .search(part)
-        .unwrap_or_else(() => {
-          lefts.push(part)
-          lefts.length() - 1
-        })
+      let at = index_of(lefts, (token.left, bonus, onset))
       let left = PartOfSpeech(size + at)
       { ..word, token: { ..token, left, cost: token.cost - bonus, }, }
     } else if numbers.contains(token.right) || prefixes.contains(token.right) {
@@ -221,13 +207,7 @@ fn with_counters(sources : Sources) -> (Sources, Array[(Word, Numeral)]) {
       if tail is Other {
         return word
       }
-      let part = (token.right, tail)
-      let at = rights
-        .search(part)
-        .unwrap_or_else(() => {
-          rights.push(part)
-          rights.length() - 1
-        })
+      let at = index_of(rights, (token.right, tail))
       // 右品詞の番号は、左品詞の数が決まってから付ける
       { ..word, token: { ..token, right: PartOfSpeech(-1 - at), }, }
     } else {
