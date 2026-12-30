@@ -15,6 +15,26 @@ pub let modify : @key_bindings.Action = @key_bindings.replace_command(event => {
 })
 
 ///|
+/// フリック入力の「゛゜小」の右フリック。直前のかなを半濁音にする (は・ば → ぱ)。半濁音が無いかなは、そのまま
+pub let semivoice : @key_bindings.Action = @key_bindings.replace_command(event => {
+  let last = event.raw.bind(raw => raw.iter().last()).unwrap_or('゜')
+  Some(ReplaceLast(semivoiced(last)))
+})
+
+///|
+fn semivoiced(c : Char) -> Char {
+  for cycle in cycles {
+    let chars = cycle.to_array()
+    if chars.length() == 3 && "はひふへほ".contains_char(chars[0]) {
+      if chars.search(c) is Some(_) {
+        return chars[2]
+      }
+    }
+  }
+  c
+}
+
+///|
 /// 替えるものが無ければ `c`
 fn next(c : Char) -> Char {
   for cycle in cycles {

@@ -18,6 +18,8 @@ pub(all) enum Key {
   ZenkakuHankaku
   /// フリック入力の「゛゜小」
   KanaModifier
+  /// 「゛゜小」の右フリック。直前のかなを半濁音にする
+  KanaSemivoiced
   /// Minomo が区別しないキー (Home・End など)
   Unknown
 }
@@ -64,6 +66,7 @@ pub fn Press::name(self : Press) -> String {
     Muhenkan => "Muhenkan"
     ZenkakuHankaku => "Zenkaku_Hankaku"
     KanaModifier => "KanaModifier"
+    KanaSemivoiced => "KanaSemivoiced"
     Unknown => "Unknown"
   }
   let shift = if modifiers.shift && !(key is Char(_)) { "S-" } else { "" }

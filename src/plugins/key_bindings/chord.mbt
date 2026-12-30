@@ -33,6 +33,7 @@ fn Chord::parse(text : String) -> Chord {
     "Down" => Down
     "Tab" => Tab
     "KanaModifier" => KanaModifier
+    "KanaSemivoiced" => KanaSemivoiced
     _ =>
       match name.to_array() {
         ['a'..<='z' as c] => Char(c)

@@ -10,6 +10,8 @@ import {
 // Values
 pub fn modify(@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
 
+pub fn semivoice(@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
+
 // Errors
 
 // Types and methods

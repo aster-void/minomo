@@ -18,6 +18,7 @@ test "通知の JSON を読む" {
   assert_eq(read("{\"id\":\"1\",\"secret\":true}"), Event("1", Secret(true)))
   assert_eq(read("{\"id\":\"1\",\"key\":\"\\u001c\"}"), key(Unknown))
   assert_eq(read("{\"id\":\"1\",\"key\":\"\\u001e\"}"), key(KanaModifier))
+  assert_eq(read("{\"id\":\"1\",\"key\":\"\\u001f\"}"), key(KanaSemivoiced))
   assert_eq(
     read("{\"id\":\"1\",\"accept\":\"字\"}"),
     Event("1", Command(Accept("字"))),

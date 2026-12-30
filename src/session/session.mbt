@@ -168,6 +168,7 @@ fn command(press : @key.Press) -> @core.Command {
     | Muhenkan
     | ZenkakuHankaku
     | KanaModifier
+    | KanaSemivoiced
     | Unknown => Exit
   }
 }

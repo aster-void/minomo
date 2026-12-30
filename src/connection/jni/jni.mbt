@@ -66,6 +66,7 @@ fn read_key(key : String) -> @key.Key raise @connection.ConnectionError {
     // 左と右の矢印キー
     "\u{1c}" | "\u{1d}" => Unknown
     "\u{1e}" => KanaModifier
+    "\u{1f}" => KanaSemivoiced
     [c] => Char(c)
     _ => raise ConnectionError("1 文字でないキー")
   }

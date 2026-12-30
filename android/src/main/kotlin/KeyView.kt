@@ -80,10 +80,17 @@ class CharacterKey(context: Context, private val onType: (Char) -> Unit) : KeyVi
             invalidate()
         }
 
+    /** 入力する文字の代わりに、常に表示する文字列 */
+    var fixedName: String? = null
+        set(value) {
+            field = value
+            text = name
+        }
+
     /** 触れていないときに表示する文字列 */
     private val name
         // 句読点と記号は、行の名前が無いので、すべて表示する
-        get() = if (characters.startsWith("、")) characters.take(4) else characters.take(1)
+        get() = fixedName ?: if (characters.startsWith("、")) characters.take(4) else characters.take(1)
 
     /** 上へのフリックで入力する文字を、右上に表示するか */
     var showsHint = false
@@ -138,7 +145,8 @@ class CharacterKey(context: Context, private val onType: (Char) -> Unit) : KeyVi
     /** 指を離すまで、入力する文字をキーに表示する */
     private fun choose(character: Char) {
         chosen = character
-        if (!text.contentEquals(character.toString())) text = character.toString()
+        val shown = fixedName ?: character.toString()
+        if (!text.contentEquals(shown)) text = shown
     }
 
     private fun finish() {

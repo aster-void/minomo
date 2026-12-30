@@ -115,7 +115,7 @@ class KeyboardView(context: Context, private val onPaste: () -> Unit) : LinearLa
         row(symbolsKey() to 1f, *kanaKeys("まみむめも", "や「ゆ」よ", "らりるれろ"), space("空白") to 1f),
         row(
             lettersKey() to 1f,
-            functionKey { Engine.key(Engine.KANA_MODIFIER) }.apply { label("゛゜小") } to 1.2f,
+            kanaModifier() to 1.2f,
             *kanaKeys("わをんー〜", "、。？！…"),
             enter() to 1f,
         ),
@@ -326,6 +326,12 @@ class KeyboardView(context: Context, private val onPaste: () -> Unit) : LinearLa
     }.apply {
         this.characters = characters
         style(R.drawable.key, 22f)
+    }
+
+    private fun kanaModifier() = CharacterKey(context, Engine::key).apply {
+        characters = "${Engine.KANA_MODIFIER}  ${Engine.KANA_SEMIVOICED}"
+        fixedName = "゛゜小"
+        style(R.drawable.function_key, 15f)
     }
 
     private fun space(label: String? = null) = KeyView(context, false) { Engine.key(' ') }.apply {

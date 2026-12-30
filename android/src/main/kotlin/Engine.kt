@@ -37,6 +37,9 @@ object Engine {
     /** フリック入力の「゛゜小」。直前のかなを、濁音・半濁音・小書きのかなに替える */
     const val KANA_MODIFIER = '\u001e'
 
+    /** 「゛゜小」の右フリック。直前のかなを半濁音にする */
+    const val KANA_SEMIVOICED = '\u001f'
+
     private class Event(val session: Int, val json: String, val key: Char?)
 
     private val events = LinkedBlockingQueue<Event>()

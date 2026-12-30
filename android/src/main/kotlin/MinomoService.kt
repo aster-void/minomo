@@ -130,7 +130,7 @@ class MinomoService : InputMethodService() {
             Engine.BACKSPACE -> sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
             Engine.LEFT -> moveCursor(KeyEvent.KEYCODE_DPAD_LEFT, currentInputConnection?.getTextBeforeCursor(1, 0))
             Engine.RIGHT -> moveCursor(KeyEvent.KEYCODE_DPAD_RIGHT, currentInputConnection?.getTextAfterCursor(1, 0))
-            Engine.KANA_MODIFIER -> Unit
+            Engine.KANA_MODIFIER, Engine.KANA_SEMIVOICED -> Unit
             else -> sendKeyChar(key)
         }
     }

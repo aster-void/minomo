@@ -146,6 +146,29 @@ class KeyboardTest {
     }
 
     @Test
+    fun flicksKanaModifierRight() {
+        press("かな")
+        flick("は", 0, 1)
+        flick("゛゜小", 1, 0)
+        flick("あ", -1, 0)
+        expect("text", "ポイ")
+        press("確定")
+        focusedText("")
+        // 濁音からも半濁音にする
+        flick("は", 0, 1)
+        press("゛゜小")
+        flick("゛゜小", 1, 0)
+        flick("あ", -1, 0)
+        expect("text", "ポイ")
+        press("確定")
+        focusedText("")
+        // 指を離す前に次のキーに触れても、順序は変わらない
+        press("か")
+        overlap(listOf(key("゛゜小"), key("か")))
+        expect("text", "画家")
+    }
+
+    @Test
     fun switchesPanels() {
         press("かな")
         press("?#")
