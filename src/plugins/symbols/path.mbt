@@ -1,6 +1,6 @@
 ///|
 /// パスか URL の一部なので、日本語の記号に置き換えない文字か。
-/// `/` と `.` `~` `:` が隣り合えば (`./..`・`~/`・`https://`)、そこから次の `,` までをパスとみなす。
+/// `/` と `.` `~` `:` が隣り合えば (`./..`・`~/`・`https://`)、そこから次の `,` か空白までをパスとみなす。
 /// パスの中でも、後ろに英数字が続かない `.` `?` などは、文の記号とみなす。
 fn path_symbols(chars : Array[Char]) -> Array[Bool] {
   let is_path = Array::make(chars.length(), false)
@@ -14,7 +14,7 @@ fn path_symbols(chars : Array[Char]) -> Array[Bool] {
     }
     let run = chars[at:end]
     if run is [] {
-      in_path = in_path && chars[at] != ','
+      in_path = in_path && !(chars[at] is (',' | ' '))
       if in_path {
         while chars.get(end)
               is Some('?' | '=' | '&' | '#' | '%' | '+' | '-' | '_' | '@') {

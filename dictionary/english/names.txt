@@ -26,6 +26,10 @@ ActiveRecord
 Actix
 Adidas
 Adobe
+Adobe Acrobat
+Adobe Illustrator
+Adobe Photoshop
+After Effects
 Agoda
 ahamo
 AirDrop
@@ -36,14 +40,24 @@ Algolia
 AlmaLinux
 Alpine
 Amazon
+Amazon Bedrock
+Amazon Music
+Amazon Prime
+Amazon Web Services
 amd64
+Android Studio
 AngularJS
 Anker
 Apache
 AppImage
+Apple Intelligence
+Apple Music
+Apple Pay
+Apple Silicon
+Apple TV
+Apple Watch
 Applebee's
 AppleScript
-AppleTV
 apt
 Arby's
 Arc
@@ -68,6 +82,7 @@ AviUtl
 awk
 Axum
 Azure
+Azure DevOps
 Backblaze
 Backlog
 Base64
@@ -87,6 +102,7 @@ BOOTH
 brew
 Bun
 Bundler
+Burger King
 C#
 Caddy
 CakePHP
@@ -105,8 +121,13 @@ Chromium
 Cinema4D
 Cinnamon
 Clang
+Claude Desktop
+Claude Haiku
+Claude Opus
+Claude Sonnet
 ClickHouse
 CLion
+Cloud Run
 CloudFormation
 CloudFront
 CloudWatch
@@ -119,6 +140,7 @@ CodePen
 Codility
 Cognito
 Coinbase
+Common Lisp
 Composer
 conda
 connpass
@@ -127,6 +149,7 @@ Cordova
 Cosense
 Coursera
 cp
+Creative Commons
 cron
 crontab
 CrowdStrike
@@ -148,9 +171,13 @@ DigitalOcean
 direnv
 Discourse
 dnf
+Docker Compose
+Docker Desktop
+Docker Hub
 docomo
 Domino's
 Dovecot
+Dragon Quest
 DuckDB
 Duolingo
 DynamoDB
@@ -163,9 +190,11 @@ Eclipse
 ECR
 ECS
 EKS
+Elastic Stack
 Eleventy
 Elm
 Envoy
+Epic Games
 esbuild
 ESLint
 ESP32
@@ -183,12 +212,15 @@ Fastly
 Fedora
 FFmpeg
 FileZilla
+Final Fantasy
+Fire TV
 Firebase
 Firestore
 Fitbit
 flake
 Flathub
 Fluentd
+Font Awesome
 Ford
 Fortinet
 Freee
@@ -201,18 +233,51 @@ GCP
 GDB
 Gecko
 Gemini
+Gemini Flash
+Gemini Pro
 Gentoo
 Ghost
 GIMP
 Gist
 Git
+GitHub Codespaces
+GitHub Enterprise
 GKE
 Gleam
 glibc
 Gmail
 Go
 GoodNotes
-GoogleDrive
+Google Analytics
+Google Apps Script
+Google Assistant
+Google Calendar
+Google Chat
+Google Chrome
+Google Classroom
+Google Cloud
+Google Cloud Storage
+Google Docs
+Google Drive
+Google Earth
+Google Fonts
+Google Forms
+Google Home
+Google Keep
+Google Lens
+Google Maps
+Google Meet
+Google Pay
+Google Photos
+Google Pixel
+Google Play
+Google Scholar
+Google Search Console
+Google Sheets
+Google Slides
+Google Tag Manager
+Google Translate
+Google Workspace
 GoPro
 GPT-4o
 GPT-5
@@ -224,6 +289,7 @@ Groovy
 GTK
 Gunicorn
 gzip
+Hacker News
 HackMD
 Hadoop
 HAProxy
@@ -234,10 +300,12 @@ Heroku
 Hershey's
 Hibernate
 hololive
+Home Assistant
 Homebrew
 Hono
 Houdini
 Huawei
+Hugging Face
 Hugo
 Huihui
 Hulu
@@ -250,9 +318,11 @@ Inkscape
 InnoDB
 Insta360
 IntelliJ
+Internet Archive
 Ionic
 iTerm
 iZotope
+Japan Airlines
 Jasmine
 Java
 Jekyll
@@ -276,6 +346,7 @@ Kellogg's
 Keycloak
 Kibana
 Kimi
+Kindle Unlimited
 Kinect
 kintone
 Krita
@@ -283,6 +354,7 @@ KVM
 Kyash
 Lambda
 lazygit
+League of Legends
 LeetCode
 Lenovo
 Levi's
@@ -303,6 +375,10 @@ Luau
 Lutris
 M5Stack
 Mac
+Mac mini
+Mac Studio
+MacBook Air
+MacBook Pro
 Macy's
 Make
 Manjaro
@@ -313,9 +389,17 @@ Meilisearch
 Memcached
 Meta
 microCMS
+Microsoft Azure
+Microsoft Copilot
+Microsoft Edge
+Microsoft Office
+Microsoft Store
+Microsoft Teams
 mise
 Misskey
 Mocha
+Mock Service Worker
+Model Context Protocol
 Moody's
 MoonBit
 Mozilla
@@ -329,10 +413,13 @@ Neon
 Neovim
 NetBeans
 Netskope
+New Balance
+New Relic
 Nextcloud
 Nikon
 Ninja
 Nintendo
+Nintendo Switch
 NoSQL
 Notability
 Notepad++
@@ -379,8 +466,13 @@ Poetry
 Pokemon
 Postfix
 povo
+Power Automate
+Power BI
 PowerShell
+Premiere Pro
 Prettier
+Prime Video
+Pro Tools
 Procreate
 progate
 Protobuf
@@ -403,16 +495,24 @@ Qt
 Quest
 Quizlet
 Raspberry
+Raspberry Pi
 Raspbian
 Raycast
 rbenv
 RDS
+React Hook Form
+React Native
+React Query
+React Router
 Reaper
+Red Bull
+Red Hat
 Redmine
 Redshift
 Redux
 Remotion
 Rider
+Riot Games
 ripgrep
 rm
 Rofi
@@ -421,6 +521,7 @@ Rspack
 RSpec
 RStudio
 rsync
+Ruby on Rails
 RubyGems
 RubyMine
 ruff
@@ -457,15 +558,22 @@ Spark
 Speakerdeck
 Spider-Man
 Splatoon
+Spring Boot
+SQL Server
 SQLAlchemy
 SQS
 Squarespace
 Squid
-SteamDeck
+Stable Diffusion
+Stack Exchange
+Stack Overflow
+Star Trek
+Steam Deck
 Storybook
 Strapi
 Strava
 Sublime
+Sublime Text
 sudo
 Supabase
 SurrealDB
@@ -476,11 +584,13 @@ systemctl
 T-SQL
 Tabelog
 Tableau
+Taco Bell
 Tanstack
 tar
 Tauri
 teratail
 TeraTerm
+The North Face
 ThinkPad
 Three.js
 Tkinter
@@ -489,6 +599,7 @@ Todoist
 Tokio
 Traefik
 Travis
+Trend Micro
 Trivago
 tRPC
 Turbopack
@@ -498,8 +609,10 @@ u-he
 Ubuntu
 Udemy
 udev
+Under Armour
 Unicorn
 Uniqlo
+Unreal Engine
 uv
 uvx
 V8
@@ -511,11 +624,14 @@ Verilog
 Vertex
 Vimeo
 VirtualBox
+Visual Studio
+Visual Studio Code
 Vite
 Vitest
 Vlang
 VLC
 Vocaloid
+VS Code
 VSCode
 Vue
 Vuex
@@ -541,6 +657,8 @@ Whisper
 Wi-Fi
 WiFi
 Wikipedia
+Windows Server
+Windows Terminal
 Wine
 winget
 WinSCP
@@ -562,6 +680,7 @@ Xorg
 Yahoo
 yarn
 YouTube
+YouTube Premium
 yq
 yt-dlp
 ytdlp

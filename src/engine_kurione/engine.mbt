@@ -117,7 +117,7 @@ fn Kurione::score(
   left : String,
   paths : Array[Path],
 ) -> Array[Double]? raise @engine.EngineError {
-  let words = paths.map(path => path.words.to_array())
+  let (left, words) = self.search.scored_words(left, paths)
   // 打ちかけのローマ字は、その前の変換の点を変えるので採点させない
   let texts = words.map(words => {
     words
@@ -136,7 +136,7 @@ fn Kurione::score(
         English => bonus + ENGLISH_BONUS
         Corrected => bonus - TYPO_PENALTY
         CorrectedEnglish => bonus + ENGLISH_BONUS - TYPO_PENALTY
-        Japanese | Pending | Letter => bonus
+        Japanese | Pending | Letter | Space => bonus
       }
     })
     scores[i] - path.cost.to_double() * COST_WEIGHT + bonus
@@ -174,12 +174,7 @@ fn Kurione::rank(
     .search_by(path => path.cost - found[0].cost > COST_GAP)
     .unwrap_or(found.length())
   let typed = found[:scored].to_owned()
-  let corrected = self.search.correct(
-    typed,
-    CORRECTED_CANDIDATES,
-    typos=TYPOS,
-    typos_end=typos_end(symbols, unfinished~),
-  )
+  let corrected = self.search.correct(typed, CORRECTED_CANDIDATES, typos=TYPOS)
   let paths = [..typed, ..corrected]
   if paths.length() <= 1 {
     return { scored: [], rest: found, }
@@ -211,7 +206,9 @@ fn Kurione::compare_readings(
 ) -> Unit raise @engine.EngineError {
   guard ranked is [(best, first), (next, second), ..] &&
     best - next <= READING_GAP &&
-    Difference::between(first, second, word => self.spoken(word))
+    self.search.scored_words(left, [first, second])
+    is (left, [first_words, second_words]) &&
+    Difference::between(first_words, second_words, word => self.spoken(word))
     is Some({ before, reading, texts, }) &&
     // zenz は、カタカナで渡した読みをそのまま写した表記の確率を高く見積もる (「査収」→「サ終」)
     count_katakana(texts.1) <= count_katakana(texts.0) else {
@@ -358,8 +355,8 @@ pub impl @engine.Engine for Kurione with fn live(self, input) {
 
 ///|
 pub impl @engine.Engine for Kurione with fn convert(self, input) {
-  let kana = @romaji.to_kana(input.symbols.to_array())
   let ranked = self.rank(input, unfinished=false)
+  let kana = self.search.kana()
   guard ranked.best() is Some(best) else {
     return @engine.Candidates::plain(kana, [])
   }
@@ -392,6 +389,7 @@ pub impl @engine.Engine for Kurione with fn accepted(_, _, _) {
 }
 
 ///|
-pub impl @engine.Engine for Kurione with fn is_english(self, word, unfinished~) {
-  self.search.dictionary.is_english(word, unfinished~)
+pub impl @engine.Engine for Kurione with fn is_english(self, text) {
+  english_words(self.search.dictionary, text.to_array(), 0, unfinished=false)
+  is Some(_)
 }

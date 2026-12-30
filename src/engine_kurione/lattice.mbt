@@ -75,6 +75,8 @@ priv enum Kind {
   CorrectedEnglish
   /// ほかに解釈が無い、小文字 1 文字
   Letter
+  /// 打鍵の空白
+  Space
 }
 
 ///|
@@ -326,14 +328,29 @@ fn english(
 }
 
 ///|
-/// `at` から始まる語すべてと、そのために読んだ範囲の終わり。範囲より後ろの記号が変わっても、結果は変わらない。
+/// 区間 `chunk` の `at` から始まる語すべてと、そのために読んだ範囲の終わり。範囲より後ろの記号が変わっても、結果は変わらない。
+/// 区間の終わりを越える語は、空白を含む見出しの語 (`Claude Code`) だけ。
 fn edges(
   dictionary : @dictionary.Dictionary,
   symbols : ArrayView[Char],
   at : Int32,
+  chunk : Chunk,
   unfinished~ : Bool,
   names~ : Bool,
 ) -> (Array[Edge], Int32) {
+  if chunk.english is Some(words) {
+    let edges = chunk.english_edges(dictionary, symbols, at, words, names~)
+    let mut read = at + 1
+    if words.iter().any(word => word.start == at) {
+      let (names, names_read) = listed_edges(dictionary, symbols, at, names~)
+      edges.append(names.filter(edge => edge.end > chunk.end))
+      read = names_read
+    }
+    return (edges, read)
+  }
+  let whole = symbols
+  let symbols = whole[:chunk.end]
+  let unfinished = unfinished && chunk.end == whole.length()
   let edges = unlisted(dictionary, symbols, at)
   let (spellings, spellings_read) = spellings(dictionary, symbols, at)
   edges.append(spellings)
@@ -369,41 +386,29 @@ fn edges(
       }
     }
   }
-  let mut prefix = dictionary.english()
-  for end = at; prefix is Some(p); end = end + 1 {
-    read = @cmp.maximum(read, end + 1)
-    for token in dictionary.tokens(p) {
-      let surface = if !names || is_identifier(symbols, at, end) {
-        String::from_array(symbols[at:end])
-      } else {
-        as_typed(token.surface, symbols[at:end])
-      }
-      edges.push({
-        ..english(at, end, surface, token.left, token.cost),
-        token: { ..token, surface, },
-      })
-    }
-    // 打っている途中の英単語 (`googl`)
-    if end == symbols.length() {
-      let surface = String::from_array(symbols[at:])
-      let noun = dictionary.unlisted().noun
-      if !@romaji.is_readable(symbols, at) {
-        edges.push(
-          english(at, end, surface, noun, unfinished_english_cost(end - at)),
-        )
-      } else if unfinished &&
-        end - at >= UNFINISHED_LETTERS &&
-        dictionary.lowest_cost(p) is Some(cost) &&
-        cost < japanese {
-        edges.push(
-          english(at, end, surface, noun, cost + UNFINISHED_READABLE_COST),
-        )
-      }
-    }
-    prefix = if end < symbols.length() {
-      dictionary.advance(p, symbols[end].to_ascii_lowercase())
-    } else {
-      None
+  // 空白で終わる区間の終わりは、続きを打っても変わらない
+  if chunk.end < whole.length() {
+    read = @cmp.minimum(read, chunk.end + 1)
+  }
+  let (listed, listed_read) = listed_edges(dictionary, whole, at, names~)
+  edges.append(listed)
+  read = @cmp.maximum(read, listed_read)
+  // 打っている途中の英単語 (`googl`)
+  if dictionary.english_prefix(symbols[at:]) is Some(p) {
+    let end = symbols.length()
+    let surface = String::from_array(symbols[at:])
+    let noun = dictionary.unlisted().noun
+    if !@romaji.is_readable(symbols, at) {
+      edges.push(
+        english(at, end, surface, noun, unfinished_english_cost(end - at)),
+      )
+    } else if unfinished &&
+      end - at >= UNFINISHED_LETTERS &&
+      dictionary.lowest_cost(p) is Some(cost) &&
+      cost < japanese {
+      edges.push(
+        english(at, end, surface, noun, cost + UNFINISHED_READABLE_COST),
+      )
     }
   }
   // パスと URL の区切りの隣の綴り (`/minomo/`) は、日本語として読まない。`.` の隣は、文の終わりのこともある
@@ -418,9 +423,59 @@ fn edges(
 }
 
 ///|
+/// `at` から始まる一覧の英単語と、そのために読んだ範囲の終わり。空白を含む見出しの語は、空白を越える。
+fn listed_edges(
+  dictionary : @dictionary.Dictionary,
+  symbols : ArrayView[Char],
+  at : Int32,
+  names~ : Bool,
+) -> (Array[Edge], Int32) {
+  let edges = []
+  let mut read = at
+  let mut prefix = dictionary.english()
+  let mut has_space = false
+  for end = at; prefix is Some(p); end = end + 1 {
+    // 空白の前までを引き継ぐかどうかは `Search::run` が決めるので、空白の後ろでは `is_identifier` が読む範囲も含める
+    read = @cmp.maximum(read, if has_space { end + 2 } else { end + 1 })
+    for token in dictionary.tokens(p) {
+      let surface = if !names || is_identifier(symbols, at, end) {
+        String::from_array(symbols[at:end])
+      } else {
+        as_typed(token.surface, symbols[at:end])
+      }
+      edges.push({
+        ..english(at, end, surface, token.left, token.cost),
+        token: { ..token, surface, },
+      })
+    }
+    prefix = if end < symbols.length() {
+      has_space = has_space || symbols[end] == ' '
+      dictionary.advance(p, symbols[end].to_ascii_lowercase())
+    } else {
+      None
+    }
+  }
+  (edges, read)
+}
+
+///|
 /// 小文字だけの語は、大文字で打鍵された文字を大文字にする (`Open`)。大文字を含む語の表記は、打鍵によらず一覧のとおり。
 /// `Quizlet` の `zl` のように、打鍵が記号に置き換わる語は、文字が対応しないので一覧のとおりにする。
+/// 空白を含む打鍵の中の、大文字で打鍵された語は、打鍵のとおりにする (`CLAUDE code` → CLAUDE Code)。
 fn as_typed(surface : String, typed : ArrayView[Char]) -> String {
+  if typed.contains(' ') {
+    let words = String::from_array(typed).split(" ").to_array()
+    return surface
+      .split(" ")
+      .mapi((i, word) => {
+        if words[i].iter().any(c => c.is_ascii_uppercase()) {
+          words[i]
+        } else {
+          word
+        }
+      })
+      .join(" ")
+  }
   if surface.length() != typed.length() ||
     surface.iter().any(c => c.is_ascii_uppercase()) {
     return surface
@@ -531,16 +586,16 @@ priv struct Search {
   mut unfinished : Bool
   /// 前回の記号列
   mut symbols : Array[Char]
+  mut chunks : Array[Chunk]
   /// 前回の記号列の、位置ごとの途中結果
   columns : Array[Column]
   /// 前回の記号列の末尾まで届いた変換の、最小のコスト。文末との連接コストは含まない
   mut lowest : Int32
   /// 前回の `correct` の、直した打ち間違いの数ごと・位置ごとの途中結果。`edges` は、打ち間違いを直した語
   corrected : Array[Array[Column]]
-  /// 前回の `correct` の `limits` と、日本語と英単語の打ち間違いを直す範囲の終わり
+  /// 前回の `correct` の `limits` と、区間ごとの `Chunk::typos_ends`
   mut limits : Array[Int32]
-  mut typos_end : Int32
-  mut english_typos_end : Int32
+  mut typos_ends : Array[(Int32, Int32)]
 }
 
 ///|
@@ -554,12 +609,12 @@ fn Search::new(
     left: "",
     unfinished: true,
     symbols: [],
+    chunks: [],
     columns: [],
     lowest: 0,
     corrected: [],
     limits: [],
-    typos_end: 0,
-    english_typos_end: 0,
+    typos_ends: [],
   }
 }
 
@@ -572,20 +627,34 @@ fn Search::run(
   left~ : String = "",
   unfinished~ : Bool = true,
 ) -> Array[Path] {
-  // `is_identifier` は前後の記号を、`is_camel_case` は後ろの大文字を見るので、`read` では引き継げる位置が決まらない
-  let depends_on_context = (symbols : Array[Char]) => {
-    symbols.any(c => c is ('_' | ':' | '.' | '/')) || is_camel_case(symbols)
-  }
-  if left != self.left ||
-    depends_on_context(symbols) ||
-    depends_on_context(self.symbols) {
+  if left != self.left {
     self.columns.clear()
   }
   let mut same = 0
   while symbols.get(same) is Some(c) && self.symbols.get(same) == Some(c) {
     same += 1
   }
-  let start = unchanged(self.columns, same)
+  let chunks = chunks(self.dictionary, symbols, self.chunks, same, unfinished~)
+  let mut start = unchanged(self.columns, same)
+  if chunks
+    .iter()
+    .zip(self.chunks.iter())
+    .find_first(pair => !pair.0.is_same(pair.1))
+    is Some((chunk, _)) {
+    start = @cmp.minimum(start, chunk.start)
+  }
+  // `is_identifier` は前後の記号を、`is_camel_case` は後ろの大文字を見るので、記号が変わった区間では、`read` では引き継げる位置が決まらない
+  let mut changed = same
+  while changed > 0 && symbols[changed - 1] != ' ' {
+    changed -= 1
+  }
+  let depends_on_context = (symbols : Array[Char]) => {
+    let symbols = symbols[changed:chunk_end(symbols, changed)]
+    symbols.any(c => c is ('_' | ':' | '.' | '/')) || is_camel_case(symbols)
+  }
+  if depends_on_context(symbols) || depends_on_context(self.symbols) {
+    start = @cmp.minimum(start, changed)
+  }
   self.columns.truncate(start)
   for columns in self.corrected {
     columns.truncate(@cmp.minimum(start, unchanged(columns, same)))
@@ -593,6 +662,7 @@ fn Search::run(
   self.left = left
   self.unfinished = unfinished
   self.symbols = symbols.copy()
+  self.chunks = chunks
   // `start` より前は、引き継いだ途中結果に含まれるので空のまま
   let reached = Reached::all(symbols.length())
   let limits = Array::makei(symbols.length() + 1, at => {
@@ -607,16 +677,23 @@ fn Search::run(
       { cost: 0, right: @dictionary.boundary, text: "", words: Start, },
     ]
   }
+  let mut chunk = 0
   for at in 0..<symbols.length() {
+    if at > chunks[chunk].end {
+      chunk += 1
+    }
     if at >= start {
       let paths = reached[at].prune()
       let (edges, read) = if paths is [] {
         ([], at)
+      } else if symbols[at] == ' ' {
+        ([space(at)], at + 1)
       } else {
         let (edges, read) = edges(
           self.dictionary,
           symbols,
           at,
+          chunks[chunk],
           unfinished~,
           names=self.names,
         )
@@ -630,6 +707,13 @@ fn Search::run(
   let paths = reached[symbols.length()].paths().to_array()
   self.lowest = lowest_cost(paths)
   connect(self.dictionary, paths.iter(), @dictionary.boundary, limit)
+}
+
+///|
+/// 空白。前後の区間の連接コストは、それぞれを単独で変換したときと同じになる。
+fn space(at : Int32) -> Edge {
+  let part = @dictionary.boundary
+  { ..english(at, at + 1, " ", part, 0), kind: Space, }
 }
 
 ///|
@@ -779,7 +863,7 @@ fn splits_english(
 }
 
 ///|
-/// 日本語に続く末尾の略語 `edge` が、打ちかけのローマ字とも読めるか (`友だch`・`これはts`)
+/// 日本語に続く、区間の末尾の略語 `edge` が、打ちかけのローマ字とも読めるか (`友だch`・`これはts`)
 fn is_unfinished_kana(
   symbols : ArrayView[Char],
   at : Int32,
@@ -788,8 +872,8 @@ fn is_unfinished_kana(
 ) -> Bool {
   previous.kind is Japanese &&
   edge.kind is English &&
-  edge.end == symbols.length() &&
-  @romaji.is_pending(symbols, at)
+  symbols.get(edge.end) is (None | Some(' ')) &&
+  @romaji.is_pending(symbols[:edge.end], at)
 }
 
 ///|
@@ -1078,15 +1162,15 @@ priv struct Difference {
 ///|
 /// 違う所に、日本語でない語か、読みの違う語があれば None。`spoken` は、zenz に渡す語の表記
 fn Difference::between(
-  a : Path,
-  b : Path,
+  a : ArrayView[Edge],
+  b : ArrayView[Edge],
   spoken : (Edge) -> String,
 ) -> Difference? {
   let is_same = (a : Edge, b : Edge) => {
     a.end == b.end && a.token.surface == b.token.surface
   }
   let mut before = ""
-  let mut rest = (a.words.to_array()[:], b.words.to_array()[:])
+  let mut rest = (a, b)
   while rest is ([a, .. rest_a], [b, .. rest_b]) && is_same(a, b) {
     before = "\{before}\{spoken(a)}"
     rest = (rest_a, rest_b)

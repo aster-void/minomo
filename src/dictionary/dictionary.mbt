@@ -155,8 +155,29 @@ pub fn Dictionary::english(self : Dictionary) -> Prefix? {
 }
 
 ///|
-/// `Sources` の `spaced_english` の語の見出しの先頭に付ける文字
-const SPACED_ENGLISH : Char = '\u{2}'
+/// `Sources` の `lowercase_english` のうち、`ENGLISH` の見出しに同じ表記が無い語の見出しの先頭に付ける文字
+const COMMON_ENGLISH : Char = '\u{2}'
+
+///|
+/// 固有名詞でない英単語のうち、`english` に同じ表記が無い語の見出しを先頭から引く。
+/// 日本語の打鍵に混ぜない語 (`hats`) と、固有名詞などと同じ綴りの語 (`notion`)
+pub fn Dictionary::common_english(self : Dictionary) -> Prefix? {
+  self.advance(self.japanese(), COMMON_ENGLISH)
+}
+
+///|
+/// 綴り `word` で始まる `english` の見出し。大文字と小文字は区別しない。
+pub fn Dictionary::english_prefix(
+  self : Dictionary,
+  word : ArrayView[Char],
+) -> Prefix? {
+  let mut prefix = self.english()
+  for c in word {
+    guard prefix is Some(p) else { return None }
+    prefix = self.advance(p, c.to_ascii_lowercase())
+  }
+  prefix
+}
 
 ///|
 /// 数詞と助数詞の見出しの先頭に付ける文字。語のコストの代わりに `Numeral::code` を持つ
@@ -202,22 +223,12 @@ pub fn Dictionary::numeral(
 }
 
 ///|
-/// 英単語か。`unfinished` なら、英単語の書き出しも含む。大文字と小文字は区別しない。
-pub fn Dictionary::is_english(
-  self : Dictionary,
-  word : String,
-  unfinished~ : Bool,
-) -> Bool {
-  [ENGLISH, SPACED_ENGLISH]
+/// 英単語か。大文字と小文字は区別しない。
+pub fn Dictionary::is_english(self : Dictionary, word : String) -> Bool {
+  let word = word.to_lower()
+  [ENGLISH, COMMON_ENGLISH]
   .iter()
-  .any(kind => {
-    let mut prefix = self.advance(self.japanese(), kind)
-    for c in word {
-      guard prefix is Some(p) else { break }
-      prefix = self.advance(p, c.to_ascii_lowercase())
-    }
-    prefix is Some(p) && (unfinished || !(self.tokens(p) is []))
-  })
+  .any(kind => !(self.special(kind, word) is []))
 }
 
 ///|

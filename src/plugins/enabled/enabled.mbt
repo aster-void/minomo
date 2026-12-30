@@ -1,9 +1,9 @@
 ///|
 /// 有効にするプラグイン。使わないプラグインは、この配列から外してビルドする。
-/// `is_english` は `@engine.Engine::is_english` の `word` と `unfinished` を取る
+/// `is_english` は `@engine.Engine::is_english`
 pub fn plugins(
   ctx : @ctx.Ctx,
-  is_english~ : (String, Bool) -> Bool,
+  is_english~ : (String) -> Bool,
 ) -> Array[&@plugins.Plugin] {
   let { format, record, .. } = ctx.config
   let ime_switch = @ime_switch.ImeSwitch::new()
@@ -28,7 +28,6 @@ pub fn plugins(
       ("F10", @transliterate.as_typed),
     ]),
     ime_switch,
-    // 入力全体を見るプラグインは、入力を空白で区切る `EnglishSentence` より外側に置く。
     // 記号の候補の後ろに加えるので、`SymbolNames` より外側に置く
     @emoji.Emoji::new(),
     @symbol_names.SymbolNames::new(),
@@ -49,6 +48,8 @@ pub fn plugins(
   }
   plugins.append([
     @symbols.Spelling::{ table: [("…", format.ellipsis)], },
+    // 変換結果を空白で区切るので、空白を足す書式のプラグインより内側に置く
+    @symbols.EnglishSymbols::{ },
     // 打鍵は、配列の先頭のプラグインから加工する。Ligature は、綴りの一部 (`zh`) も置き換えるので、記法を先に適用する
     @notation.Commands::new(emoji=() => {
       @emoji.entries().map(entry => {

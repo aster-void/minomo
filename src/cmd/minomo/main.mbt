@@ -9,8 +9,8 @@ fn main {
       _ => fail("usage: minomo [--ibus]")
     }
     let engine = @engines.load(ctx)
-    let plugins = @enabled.plugins(ctx, is_english=(word, unfinished) => {
-      engine.is_english(word, unfinished~)
+    let plugins = @enabled.plugins(ctx, is_english=text => {
+      engine.is_english(text)
     })
     let engine = @plugins.plug(engine, plugins)
     @connection.run(@dbus.DBus::connect(bus, address~), open=() => {

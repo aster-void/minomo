@@ -13,7 +13,7 @@ import {
 
 // Types and methods
 type EnglishSentence
-pub fn EnglishSentence::new(is_english~ : (String, Bool) -> Bool) -> Self
+pub fn EnglishSentence::new(is_english~ : (String) -> Bool) -> Self
 pub impl @plugins.Plugin for EnglishSentence
 
 // Type aliases

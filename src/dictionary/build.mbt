@@ -18,8 +18,10 @@ pub(all) struct Sources {
   common_english : Array[String]
   /// 一覧にも `common_english` にも無い製品名・パッケージ名。打ち間違いを直した先にはしない
   names : Array[String]
-  /// 日本語の打鍵には混ぜず、空白で区切った打鍵が英単語かの判定だけに使う語。小文字だけの綴り
-  spaced_english : Array[String]
+  /// 固有名詞でない英単語すべて。小文字だけの綴り。ほかの一覧に同じ表記が無い語は、日本語の打鍵には混ぜず、空白で区切った打鍵だけに使う
+  lowercase_english : Array[String]
+  /// 空白を含む名前。`english` と重複してもよい
+  phrases : Array[String]
   /// 小文字だけの英単語と、対応するカタカナの語
   loanwords : Array[(String, Array[String])]
   /// 除く語 (読み・表記)
@@ -154,6 +156,15 @@ fn common_katakana(
 }
 
 ///|
+/// 綴りが、日本語の打鍵の途中と一致しやすいか。短い語と、ローマ字として読める語 (`hats`)。
+/// `l` の綴りは小書きのかなになるだけなので、`l` を含む語 (`latte`) は、読めても日本語の打鍵とは一致しにくい
+pub fn is_like_romaji(word : String) -> Bool {
+  let word = word.to_lower()
+  word.length() < 3 ||
+  (!word.contains("l") && @romaji.is_readable(word.to_array(), 0))
+}
+
+///|
 /// 英単語の綴りが、カタカナの語のローマ字でもあるか (`pen`)
 fn is_same_spelling(word : String, katakana : String) -> Bool {
   let word = word.to_array()
@@ -210,23 +221,37 @@ pub fn build(sources : Sources, preprocess : (String) -> String) -> Bytes raise 
     id("名詞,サ変接続,*,*,*,*,*"),
   ]
   let english : Map[String, String] = Map([])
-  for word in sources.english {
-    let key = preprocess(word.to_lower())
-    if english.get(key) is Some(other) {
-      fail("英単語の重複: \{other} と \{word}")
-    }
+  let add_listed = (key : String, word : String) => {
     english[key] = word
     for part in english_parts {
       rows.push(("\{ENGLISH}\{key}", part, part, ENGLISH_COST, word))
     }
   }
-  // アポストロフィを省いた綴り (`dennys` → Denny's)
   for word in sources.english {
-    let key = preprocess(word.to_lower().replace_all(old="'", new=""))
+    let key = preprocess(word.to_lower())
+    if english.get(key) is Some(other) {
+      fail("英単語の重複: \{other} と \{word}")
+    }
+    add_listed(key, word)
+  }
+  for word in sources.phrases {
+    let key = preprocess(word.to_lower())
     if !english.contains(key) {
-      english[key] = word
-      for part in english_parts {
-        rows.push(("\{ENGLISH}\{key}", part, part, ENGLISH_COST, word))
+      add_listed(key, word)
+    }
+  }
+  // アポストロフィを省いた綴り (`dennys` → Denny's) と、空白も省いた綴り (`claudecode` → Claude Code)
+  for word in [..sources.english, ..sources.phrases] {
+    let shortened = word.to_lower().replace_all(old="'", new="")
+    let joined = shortened.replace_all(old=" ", new="")
+    let keys = if is_like_romaji(joined) {
+      [shortened]
+    } else {
+      [shortened, joined]
+    }
+    for key in keys.map(preprocess) {
+      if !english.contains(key) {
+        add_listed(key, word)
       }
     }
   }
@@ -251,8 +276,11 @@ pub fn build(sources : Sources, preprocess : (String) -> String) -> Bytes raise 
   for word in sources.names {
     add(word, true)
   }
-  for word in sources.spaced_english {
-    rows.push(("\{SPACED_ENGLISH}\{word}", noun, noun, 0, word))
+  for word in sources.lowercase_english {
+    let key = preprocess(word)
+    if english.get(key) != Some(word) {
+      rows.push(("\{COMMON_ENGLISH}\{key}", noun, noun, 0, word))
+    }
   }
   let costs = katakana_costs(sources.words)
   for loanword in sources.loanwords {

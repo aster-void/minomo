@@ -38,7 +38,8 @@ fn sources(words : Array[@dictionary.Word]) -> @dictionary.Sources {
     english: ["GitHub", "Node.js", "pen", "server"],
     common_english: ["github", "citadel"],
     names: ["Citadel", "mpv"],
-    spaced_english: ["make"],
+    phrases: ["Citadel Pro", "Go To"],
+    lowercase_english: ["make", "pen", "server"],
     loanwords: [
       ("server", ["サーバ", "サーバー"]),
       ("citadel", ["シタデル"]),
@@ -95,6 +96,15 @@ test "build した辞書を引く" {
   // `.` は、エンジンに渡る前に `。` に置き換わっている
   assert_eq(english("node。js")[0], "Node.js")
   assert_eq(english("citadel"), ["citadel"])
+  assert_eq(english("citadel pro")[0], "Citadel Pro")
+  assert_eq(english("citadelpro")[0], "Citadel Pro")
+  // ローマ字として読める綴りは、空白を省くと日本語の打鍵と区別できない
+  assert_eq(english("go to")[0], "Go To")
+  assert_eq(english("goto"), [])
+  let common = key => surfaces(dictionary, dictionary.common_english(), key)
+  assert_eq(common("make"), ["make"])
+  // `english` に同じ表記がある
+  assert_eq(common("pen"), [])
   assert_eq(dictionary.connection(PartOfSpeech(2), PartOfSpeech(3)), 170)
 }
 
@@ -306,21 +316,17 @@ test "途中で切れたファイルを拒否する" {
 ///|
 test "英単語かを判定する" {
   let dictionary = @dictionary.Dictionary::parse(build(sources([])))
-  let is_english = (word, unfinished) => {
-    dictionary.is_english(word, unfinished~)
-  }
   for word in ["github", "GitHub", "citadel", "make", "Make"] {
-    assert_true(is_english(word, false))
+    assert_true(dictionary.is_english(word))
   }
-  assert_false(is_english("mak", false))
-  assert_true(is_english("mak", true))
-  assert_false(is_english("makes", true))
+  assert_false(dictionary.is_english("mak"))
+  assert_false(dictionary.is_english("makes"))
 }
 
 ///|
 test "ほかの出典に無い名前を区別する" {
   let dictionary = @dictionary.Dictionary::parse(build(sources([])))
-  assert_true(dictionary.is_english("mpv", unfinished=false))
+  assert_true(dictionary.is_english("mpv"))
   assert_true(dictionary.is_name("mpv"))
   assert_false(dictionary.is_name("citadel"))
 }

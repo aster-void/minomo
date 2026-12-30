@@ -13,11 +13,7 @@ fn plugins(
       config,
       config_error: None,
     },
-    is_english=(word, unfinished) => {
-      ["I", "am", "a", "pen"]
-      .iter()
-      .any(w => w == word || (unfinished && w.has_prefix(word)))
-    },
+    is_english=word => ["I", "am", "a", "pen", "12"].contains(word),
   )
 }
 
@@ -130,32 +126,44 @@ test "設定で書式を選ぶ" {
 }
 
 ///|
-test "空白で区切った打鍵のうち、英単語でないものだけを変換する" {
+test "空白で区切った区間に日本語が無ければ、記号を打鍵のままにする" {
   let echo = Echo::{ accepted: [], }
   let engine = @plugins.plug(echo, plugins())
   let input = (symbols : String) => @engine.Input::{ left: "", symbols, }
-  assert_eq(engine.live(input("pen a->b a")), {
-    text: "pen a→b a",
-    ends: [1, 2, 3, 4, 5, 7, 8, 9, 10],
+  assert_eq(engine.live(input("pen a->b, a")), {
+    text: "pen a->b, a",
+    ends: [1, 2, 3, 4, 5, 7, 8, 9, 10, 11],
     suggestions: [],
   })
-  // 打っている途中の英単語は、末尾だけ英単語とみなす
-  assert_eq(engine.live(input("I->pe pe->")).text, "I→pe pe→")
   let texts = symbols => {
     let { first, rest, } = engine.convert(input(symbols))
     [first, ..rest].map(c => c.text)
   }
-  assert_eq(texts("kana a pen"), ["kana a pen", "kana2 a pen"])
-  assert_eq(texts("kana kaki"), ["kana kaki", "kana kaki2", "kana2 kaki"])
-  assert_eq(texts("I am a pen."), ["I am a pen."])
-  // 語が英単語なら、続く記号も打鍵のまま残す
-  assert_eq(texts("I am a->pen"), ["I am a->pen"])
-  assert_eq(texts("pen neko"), ["pen neko", "pen neko2"])
+  assert_eq(texts("I am a pen."), ["I am a pen.", "I am a pen.2"])
+  assert_eq(texts("それ,これ I am, a.b."), [
+    "それ、これ I am, a.b.", "それ、これ I am, a.b.2",
+  ])
+  assert_eq(texts("a -> かな->な"), [
+    "a -> かな→な", "a -> かな->な", "a -> かな→な 2",
+  ])
+  // 綴りから作った記号は、打鍵のままにしない
+  assert_eq(texts("\\alpha a."), ["α a.", "α a.2"])
+  // パスは空白で終わる
+  assert_eq(texts("~/pen かな/かな")[0], "~/pen かな・かな")
   let { text, suggestions, .. } = engine.live(input("\\alp \\saxophon"))
   assert_eq(text, "\\alp \\saxophon")
   assert_eq(suggestions.map(c => c.text), ["\\alp 🎷"])
   engine.accepted(input("a->b pen"), "確定")
   assert_eq(echo.accepted, [("a→b pen", "確定")])
+}
+
+///|
+test "書式のプラグインは、打鍵の空白の隣に空白を重ねない" {
+  let engine = @plugins.plug(Echo::{ accepted: [], }, plugins())
+  let text = symbols => engine.live({ left: "", symbols, }).text
+  assert_eq(text("かな pen かな"), "かな pen かな")
+  assert_eq(text("重さ 10 kg"), "重さ 10 kg")
+  assert_eq(text("かな (かな) かな"), "かな (かな) かな")
 }
 
 ///|

@@ -8,7 +8,13 @@ pub impl @plugins.Plugin for RawSymbols with fn on_convert(_, request, next~) {
   let response = next(request)
   let { first, rest, } = response.candidates
   guard request.purpose is Candidates &&
-    with_raw_symbols(first.text, response.symbols) is Some(text) &&
+    with_typed_symbols(
+      first.text,
+      response.symbols,
+      is_replaced=typed => !(typed is ("." | "," | "...")),
+      is_target=(_, _, _) => true,
+    )
+    is Some(text) &&
     text != first.text else {
     return response
   }
@@ -18,23 +24,42 @@ pub impl @plugins.Plugin for RawSymbols with fn on_convert(_, request, next~) {
 }
 
 ///|
-/// `text` の記号を、`symbols` の打鍵に戻す。`text` に見つからない記号があれば、対応がわからないので None
-fn with_raw_symbols(text : String, symbols : Array[@plugins.Symbol]) -> String? {
+/// `text` の記号のうち、打鍵が `is_replaced` を、`text` の中の範囲が `is_target` を満たすものを、`symbols` の打鍵に戻す。
+/// 記号は、`text` と `symbols` に同じ順に並ぶ。`text` に見つからない記号があれば、対応がわからないので None
+fn with_typed_symbols(
+  text : String,
+  symbols : Array[@plugins.Symbol],
+  is_replaced~ : (String) -> Bool,
+  is_target~ : (ArrayView[Char], Int32, Int32) -> Bool,
+) -> String? {
+  let chars = text.to_array()
   let out = StringBuilder()
-  let mut rest = text[:]
+  let mut at = 0
   for symbol in symbols {
-    let { text, typed, } = symbol
-    if text == typed ||
-      typed is ("." | "," | "...") ||
-      !typed.iter().all(c => c.is_ascii_punctuation()) ||
-      typed.has_prefix("\\") {
+    // 綴り (`\alpha`・`zh`) から作った記号は戻さない
+    if symbol.text == symbol.typed ||
+      symbol.typed.has_prefix("\\") ||
+      !symbol.typed.iter().all(c => c.is_ascii_punctuation()) ||
+      !is_replaced(symbol.typed) {
       continue
     }
-    guard rest.split_once(text) is Some((before, after)) else { return None }
-    out.write_view(before)
-    out.write_string(typed)
-    rest = after
+    // 内側のプラグインが、すでに打鍵に戻していることもある
+    let shown = [symbol.text, symbol.typed].map(s => s.to_array())
+    let found = at => shown.iter().find_first(s => chars[at:].has_prefix(s))
+    let start = at
+    while at < chars.length() && found(at) is None {
+      at += 1
+    }
+    guard found(at) is Some(old) else { return None }
+    let end = at + old.length()
+    out.write_string(String::from_array(chars[start:at]))
+    if is_target(chars, at, end) {
+      out.write_string(symbol.typed)
+    } else {
+      out.write_string(String::from_array(chars[at:end]))
+    }
+    at = end
   }
-  out.write_view(rest)
+  out.write_string(String::from_array(chars[at:]))
   Some(out.to_string())
 }

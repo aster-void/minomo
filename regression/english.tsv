@@ -82,3 +82,37 @@ mpvwotukau	mpv を使う
 
 # かなの綴りに `la` を使うローマ字としてだけ読める英単語
 lattewotukuru	latte を作る
+
+# 空白を含む打鍵。固有名詞は一覧の表記にする
+github 	GitHub 
+github wotukau	GitHub を使う
+kyouhagithub wotukau	今日は GitHub を使う
+latest github release	latest GitHub release
+Github toha	Github とは
+github.com wohiraku	github.com を開く
+
+# 空白を含む名前。空白を省いて打ってもよい
+claude codewotukau	Claude Code を使う
+claudecodewotukau	Claude Code を使う
+CLAUDE codewotukau	CLAUDE Code を使う
+watasinoclaude codewotukau	私の Claude Code を使う
+amazon bedrockwotukau	Amazon Bedrock を使う
+amazonbedrockwotukau	Amazon Bedrock を使う
+geminiprowotukau	Gemini Pro を使う
+github actions	GitHub Actions
+visual studio codewohiraku	Visual Studio Code を開く
+
+# 普通の英単語でもある名前は、英語の文の中では打鍵のまま
+notion wotukau	Notion を使う
+the notion of	the notion of
+let it go	let it go
+rust to go	rust to go
+slack 	Slack 
+make 	make 
+
+# 空白で区切った英語の文
+I use it.	I use it.
+I don't know what it's for, but we're here.	I don't know what it's for, but we're here.
+for a -> b, use it	for a -> b, use it
+printer nokamigakireta	printer の紙が切れた
+kyouha iitenkidesune.	今日は いい天気ですね。

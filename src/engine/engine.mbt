@@ -1,5 +1,6 @@
 ///|
 /// 変換エンジンへの入力。`symbols` は、打鍵をプラグインで加工した記号列 (`kyouha`・`migi→hidari`) で、ローマ字の解釈や日英分割はエンジンの責務。
+/// 空白は、打鍵にある空白で、変換結果にも残す。
 /// `left` はアプリから取得した左文脈の全文で、切り詰めもエンジンの責務。アプリが左文脈を提供しなければ空文字列になる。
 #derive(Eq, Debug)
 pub(all) struct Input {
@@ -75,15 +76,13 @@ pub(open) trait Engine {
   fn live(Self, Input) -> Live raise EngineError
   /// 変換キーで呼ばれる。打鍵のままの候補は `core` が、記号の名前などによる候補はプラグインが加える。
   fn convert(Self, Input) -> Candidates raise EngineError
-  /// 空白で区切った打鍵の中の `word` が英単語か。`unfinished` なら、英単語の書き出しも含む。
-  /// 既定の実装は、空白を含む打鍵をすべて英語の文とみなす。
-  fn is_english(Self, String, unfinished~ : Bool) -> Bool = _
+  /// 空白を含まない ASCII の文字列が、英単語・数字・記号だけか。既定の実装は、すべて英単語とみなす。
+  fn is_english(Self, String) -> Bool = _
   /// `output` が確定された後に呼ばれる。`output` は、変換結果をプラグインで加工した文字列、打鍵のまま、`Replace` の文字列のどれか。
   fn accepted(Self, Input, output : String) -> Unit raise EngineError
 }
 
 ///|
-impl Engine with fn is_english(_, _, unfinished~) {
-  ignore(unfinished)
+impl Engine with fn is_english(_, _) {
   true
 }

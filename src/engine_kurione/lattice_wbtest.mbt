@@ -34,10 +34,11 @@ fn dictionary(words : Array[@dictionary.Word]) -> @dictionary.Dictionary raise {
           "名詞,数,漢数字,*,*,*,*": PartOfSpeech(7),
           "名詞,接尾,助数詞,*,*,*,*": PartOfSpeech(8),
         },
-        english: ["Zenn", "open", "quizlet"],
+        english: ["Zenn", "Rust", "open", "quizlet", "Zenn Pro"],
         common_english: [],
         names: [],
-        spaced_english: [],
+        phrases: [],
+        lowercase_english: ["it", "is", "no", "rust"],
         loanwords: [],
         excluded: [],
       },
@@ -121,8 +122,7 @@ test "途中結果を引き継いでも、最初から探索した結果と一�
     for unfinished in [true, false] {
       let convert = (search : Search) => {
         let typed = search.run(symbols, 4, unfinished~)
-        let typos_end = typos_end(symbols, unfinished~)
-        (show(typed), show(search.correct(typed, 4, typos=2, typos_end~)))
+        (show(typed), show(search.correct(typed, 4, typos=2)))
       }
       assert_eq(convert(search), convert(Search::new(dictionary)))
     }
@@ -131,7 +131,8 @@ test "途中結果を引き継いでも、最初から探索した結果と一�
     line in [
       "konnichihazennno", "rennainokitte", "OpennoFireshipkitte", "zennoxtsuno-n'a",
       "Qui→etno5kittenn", "noquinoshitk", "kittenokitteno", "nozenn_openno", "konnnitihhanorennaikitteww",
-      "nooepnnozemnkitte", "nov3noxutf8kittexnono",
+      "nooepnnozemnkitte", "nov3noxutf8kittexnono", "zenn prono zenn kitte", "rust kitteno rust is no",
+      "kitte zennpro openn kitteww", "foo_bar zenn/kitte rustno", "nozenn pronokitemkitte",
     ] {
     let symbols = line.to_array()
     for end in 1..<=symbols.length() {
@@ -161,8 +162,8 @@ test "打ち間違いを直す" {
   ])
   let search = Search::new(dictionary)
   let correct = (symbols : String, typos : Int32) => {
-    let typed = search.run(symbols.to_array(), 8)
-    search.correct(typed, 1, typos~, typos_end=symbols.length())
+    let typed = search.run(symbols.to_array(), 8, unfinished=false)
+    search.correct(typed, 1, typos~)
   }
   let corrected = (symbols, typos) => correct(symbols, typos).map(p => p.text)
   let cases = [
@@ -205,10 +206,7 @@ test "英単語の打ち間違いを直す" {
   let corrected = (symbols : String, unfinished : Bool) => {
     let symbols = symbols.to_array()
     let typed = search.run(symbols, 8, unfinished~)
-    let typos_end = typos_end(symbols, unfinished~)
-    search
-    .correct(typed, 1, typos=1, typos_end~)
-    .map(path => (path.text, path.ends()))
+    search.correct(typed, 1, typos=1).map(path => (path.text, path.ends()))
   }
   let cases = [
     // 余計な字・抜け・別の字・入れ替わり
@@ -237,10 +235,8 @@ test "英単語の打ち間違いを直す" {
   assert_false(becomes_open("openk", false))
   // 辞書の表記にしない設定
   let search = Search::new(dictionary, names=false)
-  let typed = search.run("zennmka".to_array(), 8)
-  assert_eq(search.correct(typed, 1, typos=1, typos_end=7).map(p => p.text), [
-    "zennか",
-  ])
+  let typed = search.run("zennmka".to_array(), 8, unfinished=false)
+  assert_eq(search.correct(typed, 1, typos=1).map(p => p.text), ["zennか"])
 }
 
 ///|
@@ -402,7 +398,8 @@ test "2 つの変換の違う所" {
   ])
   let differences = (symbols : String) => {
     let paths = Search::new(dictionary).run(symbols.to_array(), 2)
-    Difference::between(paths[0], paths[1], word => word.token.surface)
+    let words = paths.map(path => path.words.to_array())
+    Difference::between(words[0], words[1], word => word.token.surface)
   }
   assert_eq(
     differences("nobunno"),
@@ -424,4 +421,52 @@ test "`=` を含む語" {
   }
   assert_eq(convert("mi=go"), "ミ＝ゴ")
   assert_eq(convert("go=mi"), "語=身")
+}
+
+///|
+test "空白を含む記号列" {
+  let dictionary = dictionary([
+    word("の", 10, "の"),
+    word("ぷろの", 100, "プロの"),
+    word("いて", 100, "居て"),
+  ])
+  let search = Search::new(dictionary)
+  let texts = (symbols : String) => {
+    search.run(symbols.to_array(), 4, unfinished=false).map(p => p.text)
+  }
+  let cases = [
+    // 空白を含む見出しの語。空白を省いて打ってもよい
+    ("zenn pro", "Zenn Pro"),
+    ("zenn prono", "Zenn Proの"),
+    ("zennprono", "Zenn Proの"),
+    ("nozenn prono", "のZenn Proの"),
+    // 大文字で打った語は、打鍵のまま
+    ("ZENN pro", "ZENN Pro"),
+    ("ZENN is", "ZENN is"),
+    // 英単語だけの区間は、日本語にしない
+    ("no it is", "no it is"),
+    ("it's no", "it's no"),
+    ("isn't it", "isn't it"),
+    ("I'm no", "I'm no"),
+    // 普通の英単語でもある名前は、英語の文の中では打鍵のまま
+    ("zenn is", "Zenn is"),
+    ("rust is", "rust is"),
+    ("it rust", "it rust"),
+    ("rust no", "rust no"),
+    ("rust -> zenn", "Rust -> Zenn"),
+    ("rust openの", "Rust openの"),
+    ("rust ", "Rust "),
+    // 綴りの一部は、一覧の表記にしない
+    ("zenn-open it", "zenn-open it"),
+    ("/zenn it", "/zenn it"),
+    ("(zenn) it", "(Zenn) it"),
+    ("  の ", "  の "),
+  ]
+  for case in cases {
+    let (symbols, expected) = case
+    assert_eq((symbols, texts(symbols)[0]), (symbols, expected))
+  }
+  // 優先しない表記も候補に残す
+  assert_eq(texts("it rust"), ["it rust", "it Rust"])
+  assert_eq(texts("zenn is"), ["Zenn is", "zenn is"])
 }

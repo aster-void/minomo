@@ -44,6 +44,28 @@ fn is_laughter(symbols : ArrayView[Char], at : Int32) -> Bool {
 }
 
 ///|
+/// 区間の中の、日本語と英単語の打ち間違いを直す範囲の終わり。英単語だけの区間では、どちらも区間の始まり。
+fn Chunk::typos_ends(
+  self : Chunk,
+  symbols : ArrayView[Char],
+  unfinished~ : Bool,
+) -> (Int32, Int32) {
+  let { start, end, .. } = self
+  if self.english is Some(_) {
+    return (start, start)
+  }
+  let symbols = symbols[start:end]
+  let typos_end = typos_end(symbols, unfinished~)
+  // 打ち終えた英単語 (`githb`) は、子音で終わることが多い
+  let english_end = if unfinished || @romaji.is_pending(symbols, typos_end) {
+    typos_end
+  } else {
+    symbols.length()
+  }
+  (start + typos_end, start + english_end)
+}
+
+///|
 /// 打ち間違いを直してよい範囲の終わり。末尾の子音は、打ちかけか、笑いの `w` なので直さない。
 /// 1 打鍵だけの入力は、1 か所違いの語が多すぎるので直さない (`a` → が・な・は)。
 /// `unfinished` なら、最後のかなも、続きの打鍵で解釈が変わるので直さない。直すと、表示が打鍵のたびに変わる (`junba` → 準備、`kar` → お AR)。
@@ -67,7 +89,7 @@ fn typos_end(symbols : ArrayView[Char], unfinished~ : Bool) -> Int32 {
 ///|
 /// 記号列の `at` 文字目から始まるかなを、`end` より前の打ち間違いを 1 か所直して解釈したものすべて。
 /// 数字に続く子音は、辞書に無い単位 (`4km`) のことが多いので、直さない。数字の前の子音 (`v3`)、笑いの `w` (`kitaw!`)、記号に挟まれた 1 文字 (`p/`) も直さない。
-fn corrections(
+fn kana_corrections(
   symbols : ArrayView[Char],
   at : Int32,
   end : Int32,
@@ -129,7 +151,7 @@ fn corrections(
 }
 
 ///|
-/// `corrections` が `at` のために読む範囲の終わり。`is_laughter` は、`w` の並びの次まで読む。
+/// `kana_corrections` が `at` のために読む範囲の終わり。`is_laughter` は、`w` の並びの次まで読む。
 fn corrections_read(symbols : ArrayView[Char], at : Int32) -> Int32 {
   let mut read = at + 7
   while symbols.get(read - 1) is Some('w') {
@@ -204,9 +226,8 @@ fn Search::correct(
   typed : Array[Path],
   limit : Int32,
   typos~ : Int32,
-  typos_end~ : Int32,
 ) -> Array[Path] {
-  let { dictionary, symbols, columns, .. } = self
+  let { dictionary, symbols, chunks, columns, unfinished, .. } = self
   let length = symbols.length()
   // 位置ごとの、打鍵のとおりの変換の最小のコスト。
   // かなの綴りの途中では高くなるので、後ろの位置のコストも超えないようにする
@@ -219,16 +240,13 @@ fn Search::correct(
   while limits.get(same) is Some(limit) && self.limits.get(same) == Some(limit) {
     same += 1
   }
-  // 打ち終えた英単語 (`githb`) は、子音で終わることが多い
-  let english_end = if self.unfinished || @romaji.is_pending(symbols, typos_end) {
-    typos_end
-  } else {
-    length
-  }
-  for
-    ends in [(typos_end, self.typos_end), (english_end, self.english_typos_end)] {
-    if ends.0 != ends.1 {
-      same = @cmp.minimum(same, @cmp.minimum(ends.0, ends.1))
+  let ends = chunks.map(chunk => chunk.typos_ends(symbols, unfinished~))
+  for pair in ends.iter().zip(self.typos_ends.iter()) {
+    let ((typos, english), (last_typos, last_english)) = pair
+    for ends in [(typos, last_typos), (english, last_english)] {
+      if ends.0 != ends.1 {
+        same = @cmp.minimum(same, @cmp.minimum(ends.0, ends.1))
+      }
     }
   }
   if self.corrected.length() != typos {
@@ -239,15 +257,13 @@ fn Search::correct(
     @cmp.minimum(start, unchanged(columns, same))
   })
   self.limits = limits.copy()
-  self.typos_end = typos_end
-  self.english_typos_end = english_end
-  let corrections = Array::makei(length, at => {
-    if at < start {
-      []
-    } else {
-      corrections(symbols, at, typos_end)
+  self.typos_ends = ends
+  let corrections = Array::makei(length, _ => [])
+  for i, chunk in chunks {
+    for at in @cmp.maximum(chunk.start, start)..<ends[i].0 {
+      corrections[at] = kana_corrections(symbols[:chunk.end], at, ends[i].0)
     }
-  })
+  }
   // `start` より前は、引き継いだ途中結果に含まれる
   let join_limits = limits.mapi((at, limit) => {
     if at < start {
@@ -261,7 +277,13 @@ fn Search::correct(
   for found in self.corrected {
     found.truncate(start)
     let reached = Reached::all(length)
+    let mut chunk = 0
     for at in 0..<length {
+      if at > chunks[chunk].end {
+        chunk += 1
+      }
+      let end = chunks[chunk].end
+      let english_end = ends[chunk].1
       let before = fewer[at].paths
       if at >= start {
         let paths = reached[at].prune()
@@ -269,6 +291,7 @@ fn Search::correct(
           ([], at + 1)
         } else {
           let lowest = lowest_cost(before)
+          let symbols = symbols[:end]
           let worth = (end, cost) => lowest + cost < limits[end]
           let (japanese, read) = corrected_edges(
             dictionary, symbols, at, corrections, worth,
@@ -280,11 +303,18 @@ fn Search::correct(
             english_end,
             // 続きを打つと別の語になるので、直すと表示が打鍵のたびに変わる (`inter` → winter)
             (end, cost) => {
-              (!self.unfinished || end <= english_end) && worth(end, cost)
+              (!unfinished || end <= english_end) && worth(end, cost)
             },
             names=self.names,
           )
-          ([..japanese, ..english], @cmp.maximum(read, english_read))
+          let read = @cmp.maximum(read, english_read)
+          // 空白で終わる区間の終わりは、続きを打っても変わらない
+          let read = if end < length {
+            @cmp.minimum(read, end + 1)
+          } else {
+            read
+          }
+          ([..japanese, ..english], read)
         }
         found.push({ paths, edges, read, })
       }
@@ -339,10 +369,7 @@ fn corrected_english(
     read = @cmp.maximum(read, position + 2)
     if is_corrected &&
       spelling.length() >= CORRECTED_ENGLISH_LETTERS &&
-      !dictionary.is_english(
-        String::from_array(symbols[at:position]),
-        unfinished=false,
-      ) &&
+      !dictionary.is_english(String::from_array(symbols[at:position])) &&
       !dictionary.is_name(spelling) &&
       !is_name(position) &&
       !is_identifier(symbols, at, position) {

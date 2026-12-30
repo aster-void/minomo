@@ -33,9 +33,11 @@ cases=(
   './srcwohiraku' './src を開く'
   'I<S-Space>have a pen.' 'I have a pen.'                 # 英単語だけの打鍵は変換しない
   'make<S-Space>it<BS><BS><BS>' '負け'
-  'claude<S-Space>code wotukau <Down>' 'claude code をつかう'    # 英単語の後の Space は空白、ほかの後は変換
+  'claude<S-Space>code wotukau <Down>' 'Claude code を使う'      # 英単語の後の Space は空白、ほかの後は変換
   'googlewotukau <S-Space>it works' 'Google を使う it works'
   'printer cable' 'printer cable'
+  'claudecode wotukau' 'Claude Code を使う'
+  'github actions<BS><BS>nswotukau' 'GitHub Actions を使う'
   'I have a pen.' 'I have a pen.'
   'korehaprinter wotukau' 'これは printer を使う'
   'make it' '負け IT'                                     # 日本語として表示している綴りの後は変換

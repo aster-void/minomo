@@ -95,13 +95,26 @@ fn PlainZenz::generate(
 }
 
 ///|
+/// 英単語を区別できないので、空白を含む打鍵は、すべて英語の文とみなして変換しない。
+fn is_english_sentence(input : @engine.Input) -> Bool {
+  input.symbols.contains(" ")
+}
+
+///|
 /// 英単語を区別しないので、すべてかなにする。
 pub impl @engine.Engine for PlainZenz with fn reading(_, input) {
+  if is_english_sentence(input) {
+    return input.symbols
+  }
   @romaji.to_kana(input.symbols.to_array())
 }
 
 ///|
 pub impl @engine.Engine for PlainZenz with fn live(self, input) {
+  if is_english_sentence(input) {
+    let ends = Array::makei(input.symbols.char_length(), i => i + 1)
+    return { text: input.symbols, ends, suggestions: [], }
+  }
   let kana = @romaji.to_kana(input.symbols.to_array()).to_array()
   let (reading, pending) = split_pending(kana)
   let generated = []
@@ -135,6 +148,9 @@ pub impl @engine.Engine for PlainZenz with fn live(self, input) {
 ///|
 pub impl @engine.Engine for PlainZenz with fn convert(self, input) {
   let first = @engine.Engine::live(self, input).text
+  if is_english_sentence(input) {
+    return @engine.Candidates::plain(first, [])
+  }
   let kana = @romaji.to_kana(input.symbols.to_array())
   @engine.Candidates::plain(first, if kana == first { [] } else { [kana] })
 }

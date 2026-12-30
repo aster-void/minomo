@@ -176,8 +176,6 @@ fn configure(ctx : @ctx.Ctx, path : String?) -> @ctx.Ctx raise {
 ///|
 fn engine(ctx : @ctx.Ctx) -> (&@engine.Engine, Array[&@plugins.Plugin]) raise {
   let engine = @engines.load(ctx)
-  let plugins = @enabled.plugins(ctx, is_english=(word, unfinished) => {
-    engine.is_english(word, unfinished~)
-  })
+  let plugins = @enabled.plugins(ctx, is_english=text => engine.is_english(text))
   (@plugins.plug(engine, plugins), plugins)
 }

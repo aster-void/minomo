@@ -121,6 +121,6 @@ impl @engine.Engine for Plugged with fn accepted(self, input, output) {
 }
 
 ///|
-impl @engine.Engine for Plugged with fn is_english(self, word, unfinished~) {
-  self.engine.is_english(word, unfinished~)
+impl @engine.Engine for Plugged with fn is_english(self, text) {
+  self.engine.is_english(text)
 }

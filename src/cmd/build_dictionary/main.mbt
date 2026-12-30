@@ -60,16 +60,19 @@ fn main {
         Some(_) => fail("Meltype の辞書にある英単語: \{word}")
       }
     }
-    // 短い語とローマ字として読める語 (`hats`) は、日本語の打鍵の途中と一致するので、空白で区切った打鍵だけに使う
-    // `l` の綴りは小書きのかなになるだけなので、`l` を含む語 (`latte`) は、読めても日本語の打鍵とは一致しにくい
-    let is_common = (word : String) => {
-      let word = word.to_lower()
-      word.length() >= 3 &&
-      (word.contains("l") || !@romaji.is_readable(word.to_array(), 0))
-    }
     let scowl = list(text(scowl))
-    let common_english = scowl.filter(is_common)
-    let spaced_english = scowl.filter(word => !is_common(word))
+    let names = list(text(names))
+    // 普通の英単語だけの名前 (`Open Access`) は、語の並びと区別できないので、使う名前を dictionary/english/names.txt で選ぶ
+    let lowercase = Set::from_iter(scowl.iter())
+    let phrases = names.filter(name => {
+      name.contains(" ") &&
+      !name
+      .split(" ")
+      .all(word => lowercase.contains(word.to_owned().to_lower()))
+    })
+    let is_mixed = (word : String) => {
+      !word.contains(" ") && !@dictionary.is_like_romaji(word)
+    }
     let excluded = []
     for line in list(text("\{lists}/excluded-readings.tsv")) {
       guard line.split_once("\t") is Some((reading, surface)) else {
@@ -83,7 +86,7 @@ fn main {
         config: @config.Config::default(),
         config_error: None,
       },
-      is_english=(_, _) => false,
+      is_english=_ => false,
     )
     @unix.write_file(
       out,
@@ -95,9 +98,10 @@ fn main {
           ),
           parts,
           english,
-          common_english,
-          names: list(text(names)).filter(is_common),
-          spaced_english,
+          common_english: scowl.filter(is_mixed),
+          names: names.filter(is_mixed),
+          phrases,
+          lowercase_english: scowl,
           loanwords: @e2k.loanwords(text(e2k)),
           excluded,
         },
