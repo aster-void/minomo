@@ -376,6 +376,29 @@ test "綴りから英単語とわかる語" {
 }
 
 ///|
+test "拡張子か TLD の付いた名前" {
+  let dictionary = dictionary([
+    word("を", 10, "を"),
+    word("ふぉ", 6000, "フォ"),
+    word("ひらく", 100, "開く"),
+  ])
+  let search = Search::new(dictionary)
+  for name in ["foo.js", "src/app.ts", "example.com"] {
+    let typed = "\{name}wohiraku"
+    // 1 文字ずつ打っても、名前は変わらない
+    for end in (name.length() - 1)..<=typed.length() {
+      let text = search.run(typed[:end].to_array(), 1)[0].text
+      let shown = @cmp.minimum(end, name.length())
+      assert_eq(
+        (typed[:end].to_owned(), text[:shown].to_owned()),
+        (typed[:end].to_owned(), typed[:shown].to_owned()),
+      )
+    }
+    assert_eq(search.run(typed.to_array(), 1)[0].text, "\{name}を開く")
+  }
+}
+
+///|
 test "2 か所を替えた候補" {
   // 隣り合う 2 か所は、互いの点に影響するので合わせない
   assert_eq(

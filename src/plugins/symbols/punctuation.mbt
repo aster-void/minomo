@@ -34,7 +34,7 @@ pub impl @plugins.Plugin for Punctuation with fn on_convert(_, request, next~) {
     response
   }
   // かな配列で打った `。` は句点なので、変えない
-  if symbols.any(s => s is { text: "。", typed: ".", }) &&
+  if symbols.any(s => s.typed == ".") &&
     !symbols.any(s => s.text == "。" && s.typed != ".") {
     response.map_text(text => with_word_dots(request.left, text))
   } else {

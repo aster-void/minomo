@@ -197,6 +197,9 @@ fn edges(
   }
   let whole = symbols
   let symbols = whole[:chunk.end]
+  if symbols[at] == '.' && @path.name_end(symbols, at) is Some(end) {
+    return suffix_edges(dictionary, symbols, at, end)
+  }
   let unfinished = unfinished && chunk.end == whole.length()
   let edges = unlisted(dictionary, symbols, at)
   let (spellings, spellings_read) = spellings(dictionary, symbols, at)
@@ -263,13 +266,36 @@ fn edges(
   let (formed, formed_read) = formed_words(dictionary, symbols, at, japanese)
   edges.append(formed)
   read = @cmp.maximum(read, formed_read)
-  // パスと URL の区切りの隣の綴り (`/minomo/`) は、日本語として読まない。`.` の隣は、文の終わりのこともある
+  // パスと URL の区切りの隣の綴り (`/minomo/`) は、日本語として読まない。`.` の前は、日本語のこともある (`設定を.toml に`)
   if symbols[at].is_ascii_lowercase() {
     let after_slash = symbols.get(at - 1) == Some('/')
     edges.retain(edge => {
       !(edge.kind is Japanese &&
       (after_slash || symbols.get(edge.end) == Some('/')))
     })
+  }
+  (edges, read)
+}
+
+///|
+/// `at` の `.` から `end` までの拡張子か TLD と、それより長い英単語 (`foo.component`)。後ろに続くローマ字が、拡張子の一部にならないように、ほかの語は無い。
+fn suffix_edges(
+  dictionary : @dictionary.Dictionary,
+  symbols : ArrayView[Char],
+  at : Int32,
+  end : Int32,
+) -> (Array[Edge], Int32) {
+  let (words, read) = listed_edges(dictionary, symbols, at + 1, names=false)
+  // 英単語とみなすと、前の英単語と区切れなくなる
+  let suffix = end => {
+    ..literal(dictionary, symbols, at, end),
+    kind: Japanese,
+  }
+  let edges = [suffix(end)]
+  for word in words {
+    if word.end > end {
+      edges.push(suffix(word.end))
+    }
   }
   (edges, read)
 }

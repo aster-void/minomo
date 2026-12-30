@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 隔離した ibus-daemon と fcitx5 に D-Bus で打鍵し、確定した文字列を期待値と比べる。コンテナと画面は使わない。
+# 隔離した ibus-daemon と fcitx5 に D-Bus で打鍵し、確定した文字列を期待値と比べる。1 文字ずつの表示の安定性も確かめる。コンテナと画面は使わない。
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -27,6 +27,8 @@ cases=(
   'src/app.tswohiraku' 'src/app.ts を開く'
   'kyou/asita  ' '今日/明日'                             # 選ばなかった `/` の表記も、候補の上位に残す
   'origin/main  <Down>' 'origin・main'
+  'main.go  <Down>' 'main。ご'                            # 選ばなかった `.` の解釈
+  'GitHub.' 'GitHub。'
   'kyouu<BS>' '今日'
   'kyouhagoogle<BS><BS>le' '今日は Google'
   'nihongo<Esc>abc<Henkan>' '日本語<Esc>abc'
@@ -130,10 +132,45 @@ check() {
   fi
 }
 
+# 拡張子か TLD の付いた名前と、その後ろの打鍵
+names=(
+  src/app.ts wohiraku
+  docs/README.md woyomu
+  app.TS wohiraku
+  app.ts nihakaku
+  example.com wohiraku
+  github.io wohiraku
+  index.json wohiraku
+  main.py wohiraku
+  main.go wohiraku
+  main.java wotukau
+  index.html nonakami
+)
+
+# 1 文字ずつ打つ間、名前の `.` の次の文字からの表示が、名前で始まるか
+check_names() {
+  local i j name stem typed text input='' status=0
+  for ((i = 0; i < ${#names[@]}; i += 2)); do
+    name=${names[i]} typed=${names[i]}${names[i + 1]} stem=${names[i]%.*}
+    for ((j = ${#stem} + 2; j <= ${#typed}; j++)); do
+      input+="$name"$'\t'"${typed:0:j}"$'\n'
+    done
+  done
+  while IFS=$'\t' read -r name typed text; do
+    if [[ $text != "${typed:0:${#name}}"* ]]; then
+      echo "- $typed => $text"
+      status=1
+    fi
+  done < <(paste <(printf %s "$input") <(cut -f2 <<<"${input%$'\n'}" | ./dev.sh --convert))
+  if [ "$status" = 0 ]; then echo "ok   1 文字ずつの表示"; else echo "FAIL 1 文字ずつの表示"; fi
+  return "$status"
+}
+
 fcitx5_cases=("${cases[@]}" "${fcitx5_cases[@]}")
 check ibus cases &
 ibus=$!
 status=0
 check fcitx5 fcitx5_cases --fcitx5 || status=1
 wait "$ibus" || status=1
+check_names || status=1
 exit "$status"

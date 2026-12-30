@@ -104,7 +104,9 @@ fn is_english_sentence(input : @engine.Input) -> Bool {
 /// 打鍵のかな。綴りからパスとわかるもののほかの `/` は、`・` にする。
 fn to_kana(symbols : String) -> String {
   let chars = symbols.to_array()
-  let { separators, ambiguous, } = @path.Slashes::new(chars)
+  let { separators, ambiguous, } = @path.Separators::new(chars, is_english=_ => {
+    false
+  })
   @romaji.to_kana(@path.separate(chars, [..separators, ..ambiguous.flatten()]))
 }
 

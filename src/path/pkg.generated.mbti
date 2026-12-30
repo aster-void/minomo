@@ -8,16 +8,18 @@ pub fn is_identifier(ArrayView[Char], Int32, Int32) -> Bool
 
 pub fn literals(ArrayView[Char], left? : String) -> Array[Bool]
 
+pub fn name_end(ArrayView[Char], Int32) -> Int32?
+
 pub fn separate(Array[Char], Array[Int32]) -> Array[Char]
 
 // Errors
 
 // Types and methods
-pub(all) struct Slashes {
+pub(all) struct Separators {
   separators : Array[Int32]
   ambiguous : Array[Array[Int32]]
 }
-pub fn Slashes::new(ArrayView[Char]) -> Self
+pub fn Separators::new(ArrayView[Char], is_english~ : (String) -> Bool) -> Self
 
 // Type aliases
 

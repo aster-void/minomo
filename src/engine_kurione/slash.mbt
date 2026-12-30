@@ -1,5 +1,5 @@
 ///|
-/// 選んだ `/` の解釈の変換
+/// 選んだ `/` と `.` の解釈の変換
 priv struct Interpreted {
   search : Search
   ranked : Ranked
@@ -10,12 +10,12 @@ priv struct Interpreted {
 }
 
 ///|
-/// 英字の後ろの `/` を `・` とみなす変換の減点。英単語の後ろの `・` は少ない。
-/// 8 以下では `origin/main` が、12 以下では `origin/main` の途中の `mai` が `・` になり、18 以上では `pc/suma` が `・` にならない。
+/// 英字の後ろの `/` や `.` を、日本語の区切りとみなす変換の減点。英単語の後ろの `・` は少ない。
+/// 8 以下では `origin/main` が、12 以下では `origin/main` の途中の `mai` が `・` になり、18 以上では `pc/suma` が `・` にならない。0 では `main.go` が `main。ご` になる。
 const AFTER_ENGLISH_PENALTY : Double = 15
 
 ///|
-/// 綴りからは決まらない `/` の解釈を決めた打鍵と、綴りごとに `・` とみなしたか
+/// 綴りからは決まらない `/` と `.` の解釈を決めた打鍵と、綴りごとに日本語の区切りとみなしたか
 priv struct Decided {
   left : String
   symbols : Array[Char]
@@ -24,7 +24,7 @@ priv struct Decided {
 
 ///|
 /// 変換結果を返す。引数は `rank_symbols` と同じ。
-/// 綴りからは決まらない `/` は、パスの `/` と日本語の `・` のそれぞれで変換し、1 位どうしを比べて決める。
+/// 綴りからは決まらない `/` と `.` は、パスの一部と日本語の区切り (`・`・`。`) のそれぞれで変換し、1 位どうしを比べて決める。
 /// 打ちかけのローマ字は、続きを打つと変わる変換になるので、それを除いた打鍵で決める。
 fn Kurione::rank(
   self : Kurione,
@@ -40,7 +40,7 @@ fn Kurione::rank(
   let end = symbols.length() - unsettled(symbols)
   guard unfinished else { return interpret(symbols, []) }
   let decided = if end == symbols.length() ||
-    @path.Slashes::new(symbols).ambiguous is [] {
+    self.separators(symbols).ambiguous is [] {
     []
   } else {
     let settled = symbols[:end].to_owned()
@@ -68,6 +68,16 @@ fn unsettled(symbols : ArrayView[Char]) -> Int32 {
 }
 
 ///|
+fn Kurione::separators(
+  self : Kurione,
+  symbols : ArrayView[Char],
+) -> @path.Separators {
+  @path.Separators::new(symbols, is_english=word => {
+    self.dictionary.is_english(word)
+  })
+}
+
+///|
 /// 解釈が `decided` に無い綴りは、採点して決める。
 fn Kurione::interpret(
   self : Kurione,
@@ -77,7 +87,7 @@ fn Kurione::interpret(
   unfinished~ : Bool,
   as_japanese~ : Bool,
 ) -> Interpreted raise @engine.EngineError {
-  let { separators, ambiguous, } = @path.Slashes::new(symbols)
+  let { separators, ambiguous, } = self.separators(symbols)
   let mut symbols = @path.separate(symbols, separators)
   let rank = (search, symbols) => {
     self.rank_symbols(search, left, symbols, unfinished~, as_japanese~)
@@ -87,18 +97,18 @@ fn Kurione::interpret(
   let mut ranked = rank(searches.0, symbols)
   let others = []
   let separated = []
-  for i, slashes in ambiguous {
-    // 英語の文の中の `/` は、`・` にしない
-    if searches.0.is_english(slashes[0]) {
+  for i, positions in ambiguous {
+    // 英語の文の中では、日本語の区切りにしない
+    if searches.0.is_english(positions[0]) {
       separated.push(false)
       continue
     }
-    let other_symbols = @path.separate(symbols, slashes)
+    let other_symbols = @path.separate(symbols, positions)
     let other = rank(searches.1, other_symbols)
     let is_separator = match (decided.get(i), ranked.best(), other.best()) {
       (Some(decided), _, _) => decided
       (None, Some(path), Some(japanese)) =>
-        self.is_separator(searches.1, slashes, path, japanese)
+        self.is_separator(searches.1, positions, path, japanese)
       _ => false
     }
     separated.push(is_separator)
@@ -119,11 +129,11 @@ fn Kurione::interpret(
 }
 
 ///|
-/// 綴りからは決まらない `slashes` を、日本語の `・` とみなすか。`path` と `japanese` は、それぞれの解釈で変換した 1 位で、`search` は `japanese` の探索
+/// 綴りからは決まらない `positions` を、日本語の区切りとみなすか。`path` と `japanese` は、それぞれの解釈で変換した 1 位で、`search` は `japanese` の探索
 fn Kurione::is_separator(
   self : Kurione,
   search : Search,
-  slashes : Array[Int32],
+  positions : Array[Int32],
   path : Path,
   japanese : Path,
 ) -> Bool raise @engine.EngineError {
@@ -134,7 +144,7 @@ fn Kurione::is_separator(
   let is_after_english = words
     .mapi((i, word) => {
       i > 0 &&
-      slashes.contains(word.end - 1) &&
+      positions.contains(word.end - 1) &&
       is_letter(words[i - 1].token.surface.iter().last())
     })
     .contains(true)

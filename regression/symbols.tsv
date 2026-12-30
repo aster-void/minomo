@@ -15,7 +15,24 @@ Foo.sendTowoyobu	Foo.sendTo を呼ぶ
 README.mdwoyomu	README.md を読む
 main.rswohiraku	main.rs を開く
 example.comno	example.com の
+app.ts	app.ts
+app.TSwohiraku	app.TS を開く
+index.ts	index.ts
+github.comno	github.com の
+foo.js	foo.js
+foo.jsonwohiraku	foo.json を開く
+foo.tar.gzwohiraku	foo.tar.gz を開く
+korehaapp.tswohiraku	これは app.ts を開く
+example.co	example.co
+index.ht	index.ht
+node.jswotukau	Node.js を使う
+setteiwo.tomlnikaku	設定を.toml に書く
+main.go	main.go
+main.gowohiraku	main.go を開く
+main.java	main.java
+kyou.go	今日。ご
 desu.korekara	です。これから
+GitHub.kono	GitHub。この
 GitHub.korekara	GitHub。これから
 desu.netto	です。ネット
 
@@ -58,6 +75,8 @@ ire-nu/jorio=kyuri-	イレーヌ・ジョリオ＝キュリー
 i-ronn/masuku	イーロン・マスク
 x=1	x=1
 # パス
+src/app.	src/app.
+src/app.t	src/app.t
 src/app.ts	src/app.ts
 src/app.tswohiraku	src/app.ts を開く
 docs/README.mdwoyomu	docs/README.md を読む
