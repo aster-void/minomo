@@ -17,9 +17,7 @@ pub impl @plugins.Plugin for Memes with fn on_convert(self, request, next~) {
   guard request.purpose is (Live | Candidates) && at_start(request.left) else {
     return response
   }
-  let kana = @romaji.to_kana(
-    response.symbols.map(s => s.text).join("").to_array(),
-  )
+  let kana = response.kana()
   let reading = kana.trim_end(chars="！？。").to_owned()
   let marks = kana[reading.length():]
   let found = self.table

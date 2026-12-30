@@ -62,6 +62,12 @@ pub(all) struct Response {
 }
 
 ///|
+/// エンジンが受け取った記号の列の全体を、かなにしたもの
+pub fn Response::kana(self : Response) -> String {
+  @romaji.to_kana(text(self.symbols).to_array())
+}
+
+///|
 /// 候補の文字列を加工する。説明は変えない。
 pub fn Response::map_text(self : Response, f : (String) -> String) -> Response {
   let apply = (c : @engine.Candidate) => { ..c, text: f(c.text), }

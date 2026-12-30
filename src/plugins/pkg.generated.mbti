@@ -50,6 +50,7 @@ pub(all) struct Response {
   suggestions : Array[@engine.Candidate]
   ends : Array[Int32]
 }
+pub fn Response::kana(Self) -> String
 pub fn Response::map_text(Self, (String) -> String) -> Self
 
 pub(all) struct Selection {

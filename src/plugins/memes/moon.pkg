@@ -1,7 +1,6 @@
 import {
   "aster-void/minomo/engine",
   "aster-void/minomo/plugins",
-  "aster-void/minomo/romaji",
 }
 
 supported_targets = "+native"

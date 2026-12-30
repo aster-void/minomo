@@ -53,9 +53,7 @@ const MAX_CANDIDATES : Int32 = 8
 pub impl @plugins.Plugin for Emoji with fn on_convert(self, request, next~) {
   let response = next(request)
   guard request.purpose is Candidates else { return response }
-  let typed = @romaji.to_kana(
-    response.symbols.map(s => s.text).join("").to_array(),
-  )
+  let typed = response.kana()
   // 絵文字の読みは、すべて 2 文字以上
   guard typed.char_length() >= 2 else { return response }
   let { first, rest, } = response.candidates

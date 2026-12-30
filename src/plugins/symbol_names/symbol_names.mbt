@@ -31,9 +31,7 @@ pub impl @plugins.Plugin for SymbolNames with fn on_convert(
   let raw = request.typed()
   // 記号だけの打鍵 (`-`) は、`-` を除くと空文字列になる
   let name = raw.to_lower().replace_all(old="-", new="")
-  let kana = @romaji.to_kana(
-    response.symbols.map(s => s.text).join("").to_array(),
-  )
+  let kana = response.kana()
   let candidates = [response.candidates.first, ..response.candidates.rest]
   let keys = Set::from_array([raw, name, kana])
   let entries = []

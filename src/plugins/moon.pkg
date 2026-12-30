@@ -2,6 +2,7 @@ import {
   "aster-void/minomo/core",
   "aster-void/minomo/engine",
   "aster-void/minomo/key",
+  "aster-void/minomo/romaji",
 }
 
 supported_targets = "+native"

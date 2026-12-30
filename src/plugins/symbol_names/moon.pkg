@@ -1,7 +1,6 @@
 import {
   "aster-void/minomo/plugins",
   "aster-void/minomo/engine",
-  "aster-void/minomo/romaji",
   "moonbitlang/core/string",
 }
 
