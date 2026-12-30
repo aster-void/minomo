@@ -25,10 +25,9 @@ pub let semivoice : @key_bindings.Action = @key_bindings.replace_command(event =
 fn semivoiced(c : Char) -> Char {
   for cycle in cycles {
     let chars = cycle.to_array()
-    if chars.length() == 3 && "はひふへほ".contains_char(chars[0]) {
-      if chars.search(c) is Some(_) {
-        return chars[2]
-      }
+    if chars.contains(c) &&
+      chars is [_, _, 'ぱ' | 'ぴ' | 'ぷ' | 'ぺ' | 'ぽ' as last] {
+      return last
     }
   }
   c
