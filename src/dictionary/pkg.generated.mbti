@@ -18,10 +18,10 @@ pub(all) struct Connections {
 
 type Dictionary
 pub fn Dictionary::advance(Self, Prefix, Char) -> Prefix?
+pub fn Dictionary::advance_all(Self, Prefix, Iter[Char]) -> Prefix?
 pub fn Dictionary::common_english(Self) -> Prefix?
 pub fn Dictionary::connection(Self, PartOfSpeech, PartOfSpeech) -> Int32
 pub fn Dictionary::english(Self) -> Prefix?
-pub fn Dictionary::english_prefix(Self, ArrayView[Char]) -> Prefix?
 pub fn Dictionary::is_english(Self, String) -> Bool
 pub fn Dictionary::is_name(Self, String) -> Bool
 pub fn Dictionary::is_proper_noun(Self, Token) -> Bool

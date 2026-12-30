@@ -195,8 +195,8 @@ fn corrected_edges(
     if position == symbols.length() {
       continue
     }
-    let advance = (length, kana, cost, is_corrected) => {
-      if advance_all(dictionary, prefix, kana) is Some(next) {
+    let advance = (length, kana : String, cost, is_corrected) => {
+      if dictionary.advance_all(prefix, kana.iter()) is Some(next) {
         let end = position + length
         // 綴りが丸ごと抜けたかなは、打鍵が無いので、次のかなと一緒に消す
         let ends = if length == 0 { ends } else { [..ends, end] }

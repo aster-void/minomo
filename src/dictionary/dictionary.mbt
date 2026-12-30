@@ -149,7 +149,7 @@ pub fn Dictionary::japanese(self : Dictionary) -> Prefix {
 const ENGLISH : Char = '\u{1}'
 
 ///|
-/// 英単語の見出し (`english_key`) を先頭から引く。
+/// 英単語の見出しを先頭から引く。
 pub fn Dictionary::english(self : Dictionary) -> Prefix? {
   self.advance(self.japanese(), ENGLISH)
 }
@@ -163,20 +163,6 @@ const COMMON_ENGLISH : Char = '\u{2}'
 /// 日本語の打鍵に混ぜない語 (`hats`) と、固有名詞などと同じ綴りの語 (`notion`)
 pub fn Dictionary::common_english(self : Dictionary) -> Prefix? {
   self.advance(self.japanese(), COMMON_ENGLISH)
-}
-
-///|
-/// 綴り `word` で始まる `english` の見出し。大文字と小文字は区別しない。
-pub fn Dictionary::english_prefix(
-  self : Dictionary,
-  word : ArrayView[Char],
-) -> Prefix? {
-  let mut prefix = self.english()
-  for c in word {
-    guard prefix is Some(p) else { return None }
-    prefix = self.advance(p, c.to_ascii_lowercase())
-  }
-  prefix
 }
 
 ///|
@@ -210,12 +196,10 @@ pub fn Dictionary::numeral(
   reading : String,
   surface : String,
 ) -> Numeral? {
-  let mut prefix = self.japanese()
-  for c in [NUMERAL, ..reading.iter()] {
-    guard self.advance(prefix, c) is Some(next) else { return None }
-    prefix = next
-  }
-  guard self.tokens(prefix).iter().find_first(t => t.surface == surface)
+  guard self
+    .special(NUMERAL, reading)
+    .iter()
+    .find_first(t => t.surface == surface)
     is Some({ cost, .. }) else {
     return None
   }
@@ -260,12 +244,10 @@ fn Dictionary::special(
   kind : Char,
   word : String,
 ) -> Array[Token] {
-  let mut prefix = self.advance(self.japanese(), kind)
-  for c in word {
-    guard prefix is Some(p) else { return [] }
-    prefix = self.advance(p, c)
-  }
-  prefix.map_or([], p => self.tokens(p))
+  self
+  .advance(self.japanese(), kind)
+  .bind(prefix => self.advance_all(prefix, word.iter()))
+  .map_or([], prefix => self.tokens(prefix))
 }
 
 ///|
@@ -313,6 +295,20 @@ pub fn Dictionary::advance(
   }
   let end = self.lower_bound({ ..prefix, start, }, unit + 1)
   Some({ start, end, depth: prefix.depth + 1, })
+}
+
+///|
+pub fn Dictionary::advance_all(
+  self : Dictionary,
+  prefix : Prefix,
+  chars : Iter[Char],
+) -> Prefix? {
+  let mut prefix = prefix
+  for c in chars {
+    guard self.advance(prefix, c) is Some(next) else { return None }
+    prefix = next
+  }
+  Some(prefix)
 }
 
 ///|

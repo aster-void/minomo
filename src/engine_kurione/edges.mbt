@@ -219,7 +219,7 @@ fn edges(
     }
     if position < symbols.length() {
       for unit in @romaji.units(symbols, position) {
-        if advance_all(dictionary, prefix, unit.kana) is Some(next) {
+        if dictionary.advance_all(prefix, unit.kana.iter()) is Some(next) {
           let end = position + unit.length
           let spelling = spelling + spelling_cost(unit)
           stack.push((end, next, reading + unit.kana, [..ends, end], spelling))
@@ -241,7 +241,9 @@ fn edges(
   edges.append(listed)
   read = @cmp.maximum(read, listed_read)
   // 打っている途中の英単語 (`googl`)
-  if dictionary.english_prefix(symbols[at:]) is Some(p) {
+  let typed = symbols[at:].iter().map(c => c.to_ascii_lowercase())
+  if dictionary.english() is Some(root) &&
+    dictionary.advance_all(root, typed) is Some(p) {
     let end = symbols.length()
     let surface = String::from_array(symbols[at:])
     let noun = dictionary.unlisted().noun
@@ -350,20 +352,6 @@ fn as_typed(surface : String, typed : ArrayView[Char]) -> String {
     out.write_char(if typed[i].is_ascii_uppercase() { typed[i] } else { c })
   }
   out.to_string()
-}
-
-///|
-fn advance_all(
-  dictionary : @dictionary.Dictionary,
-  prefix : @dictionary.Prefix,
-  kana : String,
-) -> @dictionary.Prefix? {
-  let mut prefix = prefix
-  for c in kana {
-    guard dictionary.advance(prefix, c) is Some(next) else { return None }
-    prefix = next
-  }
-  Some(prefix)
 }
 
 ///|
