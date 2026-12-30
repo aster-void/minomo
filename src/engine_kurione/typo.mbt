@@ -66,7 +66,7 @@ fn typos_end(symbols : ArrayView[Char], unfinished~ : Bool) -> Int32 {
 
 ///|
 /// 記号列の `at` 文字目から始まるかなを、`end` より前の打ち間違いを 1 か所直して解釈したものすべて。
-/// 数字に続く子音は、辞書に無い単位 (`4km`) のことが多いので、直さない。笑いの `w` (`kitaw!`) も直さない。
+/// 数字に続く子音は、辞書に無い単位 (`4km`) のことが多いので、直さない。数字の前の子音 (`v3`)、笑いの `w` (`kitaw!`)、記号に挟まれた 1 文字 (`p/`) も直さない。
 fn corrections(
   symbols : ArrayView[Char],
   at : Int32,
@@ -96,6 +96,12 @@ fn corrections(
       }
     }
   }
+  let is_correct = i => {
+    let next = symbols.get(i + 1)
+    is_laughter(symbols, i) ||
+    (is_consonant(symbols[i]) && next.map_or(false, c => c.is_ascii_digit())) ||
+    (!is_letter(symbols.get(i - 1)) && next is Some(c) && !letters.contains(c))
+  }
   let edit = (at : Int32, removed : Int32, inserted : Array[Char]) => {
     [..typed[:at], ..inserted, ..typed[at + removed:]]
   }
@@ -103,7 +109,7 @@ fn corrections(
       i < first + 4 &&
      at - first + i < end &&
      letters.contains(typed[i]) &&
-     !is_laughter(symbols, at - first + i)
+     !is_correct(at - first + i)
       i = i + 1 {
     add(edit(i, 1, []), i, 1, EXTRA_COST)
     if at - first + i + 1 < end && letters.contains(typed[i + 1]) {

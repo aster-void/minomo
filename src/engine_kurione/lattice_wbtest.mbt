@@ -127,7 +127,7 @@ test "途中結果を引き継いでも、最初から探索した結果と一�
     line in [
       "konnichihazennno", "rennainokitte", "OpennoFireshipkitte", "zennoxtsuno-n'a",
       "Qui→etno5kittenn", "noquinoshitk", "kittenokitteno", "nozenn_openno", "konnnitihhanorennaikitteww",
-      "nooepnnozemnkitte",
+      "nooepnnozemnkitte", "nov3noxutf8kittexnono",
     ] {
     let symbols = line.to_array()
     for end in 1..<=symbols.length() {
@@ -174,6 +174,9 @@ test "打ち間違いを直す" {
     ("5yyo", []),
     ("5kmyo", []),
     ("[yo", []),
+    // 数字の前の子音と、記号に挟まれた 1 文字
+    ("yo5yov3", []),
+    ("p・yo", []),
     // 英字の隣は直さない
     ("opensyo", []),
   ]
@@ -304,4 +307,27 @@ test "1 か所だけを替えた変換" {
     assert_true(texts.contains(text))
   }
   assert_eq(variants("rennai", 100), [])
+}
+
+///|
+test "綴りから英単語とわかる語" {
+  let dictionary = dictionary([
+    word("の", 10, "の"),
+    word("だ", 10, "だ"),
+    word("よう", 100, "用"),
+    word("を", 10, "を"),
+    word("ほん", 100, "本"),
+  ])
+  let convert = (symbols : String) => {
+    Search::new(dictionary).run(symbols.to_array(), 1)[0].text
+  }
+  let cases = [
+    // 数字の前の綴り
+    ("nov3noutf8dano", "のv3のutf8だの"),
+    // 後ろの長い日本語まで 1 語にしない
+    ("Tarswonohonnyouno", "Tarsをの本用の"),
+  ]
+  for case in cases {
+    assert_eq((case.0, convert(case.0)), case)
+  }
 }

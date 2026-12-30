@@ -156,6 +156,18 @@ const CAPITALIZED_COST : Int32 = 4000
 const CAPITALIZED_LETTER_COST : Int32 = 900
 
 ///|
+/// 大文字で始まる綴りの中の、かなとして続けて読める部分の、`NAME_KANA` 文字を超えた 1 文字ごとのコスト。
+/// 後ろに続く日本語まで 1 語にしない (`Fooworyousuru`)。
+const LONG_KANA_COST : Int32 = 1000
+
+///|
+const NAME_KANA : Int32 = 6
+
+///|
+/// 数字の前の綴り (`utf8`) を一覧に無い英単語とみなすのは、かなとして続けて読める部分がこの長さより短いとき。前の日本語まで 1 語にしない。
+const DIGIT_KANA : Int32 = 4
+
+///|
 /// `at` から `end` までが、変数名 (`ime_bench`)・パス・URL の一部か。`.` と `/` は、文の区切りならプラグインが `。` と `・` にしている。
 fn is_identifier(symbols : ArrayView[Char], at : Int32, end : Int32) -> Bool {
   let is_word = i => {
@@ -228,27 +240,6 @@ fn unlisted(
       _ => edge(1, c.to_string(), parts.symbol, UNLISTED_SYMBOL_COST)
     },
   )
-  if c.is_ascii_alphabetic() {
-    for length = 1
-        at + length <= symbols.length() &&
-       symbols[at + length - 1].is_ascii_alphabetic()
-        length = length + 1 {
-      if !(c.is_ascii_uppercase() && length > 1) &&
-        !is_identifier(symbols, at, at + length) &&
-        !is_camel_case(symbols[at:at + length]) {
-        continue
-      }
-      edges.push(
-        english(
-          at,
-          at + length,
-          String::from_array(symbols[at:at + length]),
-          parts.noun,
-          CAPITALIZED_COST + CAPITALIZED_LETTER_COST * length,
-        ),
-      )
-    }
-  }
   if @romaji.is_pending(symbols, at) {
     // 打ちかけのローマ字の有無で、その前の変換が変わらないように、文末と同じ扱いにする
     edges.push({
@@ -263,6 +254,58 @@ fn unlisted(
     })
   }
   edges
+}
+
+///|
+/// `at` から始まる、綴りから英単語とわかる一覧に無い語 (`Fireship`・`foo_bar`・`v3`) と、そのために読んだ範囲の終わり。
+/// 範囲は、小文字で始まる綴りでは、変数名とパスの一部かどうかのために読んだ範囲を含まない。
+fn spellings(
+  dictionary : @dictionary.Dictionary,
+  symbols : ArrayView[Char],
+  at : Int32,
+) -> (Array[Edge], Int32) {
+  let edges = []
+  let is_capitalized = symbols[at].is_ascii_uppercase()
+  // かなとして続けて読める部分の、長さと、これまでの最大
+  let mut kana_end = at + 1
+  let mut kana = 0
+  let mut longest_kana = 0
+  let mut read = at + 1
+  for end = at + 1; is_letter(symbols.get(end - 1)); end = end + 1 {
+    if kana_end < end {
+      match @romaji.units(symbols, kana_end) {
+        [unit, ..] => {
+          kana_end += unit.length
+          kana += unit.length
+        }
+        [] => {
+          kana_end += 1
+          kana = 0
+        }
+      }
+      longest_kana = @cmp.maximum(longest_kana, kana)
+    }
+    // 型番やバージョン (`v3`・`utf8`)。`read` を短くするため、長い綴りは終わりまで読まない
+    let may_have_digit = longest_kana < DIGIT_KANA
+    if is_capitalized || may_have_digit {
+      read = end + @romaji.LOOKAHEAD
+    }
+    if (is_capitalized && end - at > 1) ||
+      (
+        may_have_digit &&
+        symbols.get(end) is Some('0'..<='9') &&
+        !is_kana(symbols[at:end]) &&
+        !splits_kana(symbols, at)
+      ) ||
+      is_identifier(symbols, at, end) ||
+      is_camel_case(symbols[at:end]) {
+      let edge = literal(dictionary, symbols, at, end)
+      let cost = edge.token.cost +
+        LONG_KANA_COST * @cmp.maximum(longest_kana - NAME_KANA, 0)
+      edges.push({ ..edge, token: { ..edge.token, cost, }, })
+    }
+  }
+  (edges, read)
 }
 
 ///|
@@ -292,13 +335,9 @@ fn edges(
   names~ : Bool,
 ) -> (Array[Edge], Int32) {
   let edges = unlisted(dictionary, symbols, at)
-  // unlisted は、大文字で始まる綴りの終わりの次まで読む
-  let mut read = at + 1
-  if symbols[at].is_ascii_uppercase() {
-    while symbols.get(read - 1) is Some(c) && c.is_ascii_alphabetic() {
-      read += 1
-    }
-  }
+  let (spellings, spellings_read) = spellings(dictionary, symbols, at)
+  edges.append(spellings)
+  let mut read = spellings_read
   // 末尾まで打った打鍵で始まる日本語の語の、最小のコスト
   let mut japanese = @int.MAX_VALUE
   // 最後は、綴りのコスト
@@ -835,6 +874,51 @@ fn Search::variants(
 }
 
 ///|
+/// 一覧に無い英単語とみなした、`at` から `end` までの打鍵
+fn literal(
+  dictionary : @dictionary.Dictionary,
+  symbols : ArrayView[Char],
+  at : Int32,
+  end : Int32,
+) -> Edge {
+  english(
+    at,
+    end,
+    String::from_array(symbols[at:end]),
+    dictionary.unlisted().noun,
+    CAPITALIZED_COST + CAPITALIZED_LETTER_COST * (end - at),
+  )
+}
+
+///|
+/// 位置 `at` が、かな 1 つの綴りの途中 (`k|a`) か、促音の子音の間 (`k|ka`) か。母音の前の `xn` (`xni`) は、ん でなく、x と、`n` で始まるかなとみなす。
+fn splits_kana(symbols : ArrayView[Char], at : Int32) -> Bool {
+  guard symbols.get(at - 1) is Some(before) && symbols.get(at) is Some(after) else {
+    return false
+  }
+  if before == after && is_consonant(before) {
+    return true
+  }
+  for start in @cmp.maximum(at - @romaji.LOOKAHEAD + 1, 0)..<at {
+    let is_x = symbols[start:at + 1] == ['x', 'n'] &&
+      symbols.get(at + 1) is Some('a' | 'i' | 'u' | 'e' | 'o')
+    if !is_x &&
+      @romaji.units(symbols, start).any(unit => start + unit.length > at) {
+      return true
+    }
+  }
+  false
+}
+
+///|
+/// すべてかなとして読めるか。`@romaji.is_readable` と違い、打ちかけの綴りは読めないとみなす。
+fn is_kana(spelling : ArrayView[Char]) -> Bool {
+  @romaji.read(spelling)
+  .iter()
+  .all(unit => !unit.is_rare && !unit.kana.iter().any(c => c.is_ascii()))
+}
+
+///|
 /// `at` から始まる `words` を 1 語とみなして、かな・カタカナ・打鍵のままにしたもの
 fn respelled(
   dictionary : @dictionary.Dictionary,
@@ -863,15 +947,7 @@ fn respelled(
   }
   let typed = symbols[at:last.end]
   if typed.iter().all(c => c.is_ascii_alphabetic()) {
-    edges.push(
-      english(
-        at,
-        last.end,
-        String::from_array(typed),
-        dictionary.unlisted().noun,
-        CAPITALIZED_COST + CAPITALIZED_LETTER_COST * typed.length(),
-      ),
-    )
+    edges.push(literal(dictionary, symbols, at, last.end))
   }
   edges
 }
