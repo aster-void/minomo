@@ -53,7 +53,10 @@ struct Session {
   /// 入力中に、ほかのエラーが無ければ表示する
   notice : String?
   mut state : @core.State
+  /// カーソルの左の文章。アプリが知らせるまでは、続けて確定した文字列で補う
   mut left : String
+  /// アプリが `Surrounding` を送ったか
+  mut surrounding : Bool
   mut secret : Bool
   mut preedit : Preedit?
   mut selected : Selected?
@@ -73,6 +76,7 @@ pub fn Session::new(
     notice,
     state: Empty,
     left: "",
+    surrounding: false,
     secret: false,
     preedit: None,
     selected: None,
@@ -87,6 +91,7 @@ pub fn Session::handle(self : Session, event : Event) -> Array[Effect] {
     Key(press) => self.press(press)
     Surrounding(left) => {
       self.left = left
+      self.surrounding = true
       []
     }
     Secret(secret) => {
@@ -159,10 +164,15 @@ fn Session::press(self : Session, press : @key.Press) -> Array[Effect] {
   let effects : Array[Effect] = []
   if step.commit is Some(text) {
     effects.push(Commit(text))
+    self.left += text
   }
   effects.append(self.update(step.state, step.error))
   if !step.handled {
     effects.push(PassKey)
+    // アプリが改行やカーソルの移動をしたかもしれない
+    if !self.surrounding {
+      self.left = ""
+    }
   }
   effects
 }

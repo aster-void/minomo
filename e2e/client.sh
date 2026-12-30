@@ -37,14 +37,14 @@ cases=(
   'printer cable' 'printer cable'
   'I have a pen.' 'I have a pen.'
   'korehaprinter wotukau' 'これは printer を使う'
-  'make it' '負けIT'                                      # 日本語として表示している綴りの後は変換
-  'printer  a' 'printerあ'                                # 空白の後の Space は、空白を除いて変換
+  'make it' '負け IT'                                     # 日本語として表示している綴りの後は変換
+  'printer  a' 'printer あ'                               # 空白の後の Space は、空白を除いて変換
   'printer  <BS> cable' 'printer cable'
   # 打鍵が速くてライブ変換が行われなくても、Space の動作は変わらない
   '<Burst>printer cable' 'printer cable'
   '<Burst>korehaprinter wotukau' 'これは printer を使う'
-  '<Burst>make it' '負けIT'
-  '<Burst>printer  a' 'printerあ'
+  '<Burst>make it' '負け IT'
+  '<Burst>printer  a' 'printer あ'
   'yomodachinikarita' '友達に借りた'                      # 打ち間違い
   'cinisitemiru' 'CI にしてみる'
   'comattacoto...' '困ったこと...'

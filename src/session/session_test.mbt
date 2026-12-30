@@ -111,6 +111,23 @@ test "修飾キーとの組み合わせは、確定してからアプリに渡�
 }
 
 ///|
+test "アプリが左文脈を知らせなければ、続けて確定した文字列を左文脈にする" {
+  let s = session()
+  let commit = (c : Char) => {
+    ignore(press(s, Char(c)))
+    press(s, Enter)[0]
+  }
+  assert_eq(commit('a'), Commit("<|a>"))
+  assert_eq(commit('b'), Commit("<<|a>|b>"))
+  // アプリに渡したキーで、カーソルが動いたかもしれない
+  assert_eq(press(s, Unknown), [PassKey])
+  assert_eq(commit('c'), Commit("<|c>"))
+  ignore(s.handle(Surrounding("左")))
+  assert_eq(press(s, Enter), [PassKey])
+  assert_eq(commit('d'), Commit("<左|d>"))
+}
+
+///|
 test "パスワード欄では、キーをアプリに渡す" {
   let s = session()
   assert_eq(s.handle(Secret(true)), [])
