@@ -123,7 +123,9 @@ fn english_words(
       if contraction_end(symbols, at, unfinished~) is Some(end) {
         at = end
       }
-    } else if is_letter(Some(c)) || is_japanese(c) || c == '\\' {
+    } else if is_letter(Some(c)) ||
+      @english.is_japanese(c) ||
+      c is ('゛' | '゜' | '\\') {
       // `\` に続く綴りは、打ちかけの記号の名前
       return None
     } else {
@@ -131,11 +133,6 @@ fn english_words(
     }
   }
   Some(words)
-}
-
-///|
-fn is_japanese(c : Char) -> Bool {
-  is_kanji(c) || c is ('ぁ'..<='ゖ' | 'ァ'..<='ヺ' | 'ー' | '゛' | '゜')
 }
 
 ///|

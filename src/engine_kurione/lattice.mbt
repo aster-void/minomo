@@ -170,43 +170,6 @@ const NAME_KANA : Int32 = 6
 const DIGIT_KANA : Int32 = 4
 
 ///|
-/// `at` から `end` までが、変数名 (`ime_bench`)・パス・URL の一部か。`.` と `/` は、文の区切りなら `。` と `・` になっている。
-fn is_identifier(symbols : ArrayView[Char], at : Int32, end : Int32) -> Bool {
-  let is_word = i => {
-    symbols.get(i) is Some('a'..<='z' | 'A'..<='Z' | '0'..<='9')
-  }
-  // `-` でつないだ綴り (`feat/android-ui`) の全体が、`/` の隣にあるか
-  let part = c => c is ('a'..<='z' | 'A'..<='Z' | '0'..<='9' | '-' | '_')
-  let continues = match symbols.get(end) {
-    Some('-') => symbols[end:].iter().drop_while(part).next() is Some('/')
-    Some('_') => is_word(end + 1)
-    Some(':') => symbols.get(end + 1) is Some('/')
-    Some('.' | '/') => true
-    _ => false
-  }
-  continues ||
-  (match symbols.get(at - 1) {
-    Some('-') => symbols[:at].rev_iter().drop_while(part).next() is Some('/')
-    Some('_') => is_word(at - 2)
-    Some('.' | '/') => true
-    _ => false
-  })
-}
-
-///|
-/// 単語の区切りを大文字で示す綴り (`camelCase`) か。日本語に続く略語 (`konoAPI`) は含まない。
-fn is_camel_case(symbols : ArrayView[Char]) -> Bool {
-  for i in 2..<symbols.length() {
-    if symbols[i - 2].is_ascii_lowercase() &&
-      symbols[i - 1].is_ascii_uppercase() &&
-      symbols[i].is_ascii_lowercase() {
-      return true
-    }
-  }
-  false
-}
-
-///|
 fn spelling_cost(unit : @romaji.Kana) -> Int32 {
   if unit.is_rare {
     RARE_SPELLING_COST
@@ -305,8 +268,8 @@ fn spellings(
         !@romaji.is_kana(symbols[at:end]) &&
         !@romaji.splits_kana(symbols, at)
       ) ||
-      is_identifier(symbols, at, end) ||
-      is_camel_case(symbols[at:end]) {
+      @path.is_identifier(symbols, at, end) ||
+      @path.is_camel_case(symbols[at:end]) {
       let edge = literal(dictionary, symbols, at, end)
       let cost = edge.token.cost +
         LONG_KANA_COST * @cmp.maximum(longest_kana - NAME_KANA, 0)
@@ -447,7 +410,7 @@ fn listed_edges(
     // 空白の前までを引き継ぐかどうかは `Search::run` が決めるので、空白の後ろでは `is_identifier` が読む範囲も含める
     read = @cmp.maximum(read, if has_space { end + 2 } else { end + 1 })
     for token in dictionary.tokens(p) {
-      let surface = if !names || is_identifier(symbols, at, end) {
+      let surface = if !names || @path.is_identifier(symbols, at, end) {
         String::from_array(symbols[at:end])
       } else {
         as_typed(token.surface, symbols[at:end])
@@ -686,7 +649,8 @@ fn Search::run(
   }
   let depends_on_context = (symbols : Array[Char]) => {
     let symbols = symbols[changed:chunk_end(symbols, changed)]
-    symbols.any(c => c is ('_' | ':' | '.' | '/')) || is_camel_case(symbols)
+    symbols.any(c => c is ('_' | ':' | '.' | '/')) ||
+    @path.is_camel_case(symbols)
   }
   if depends_on_context(symbols) || depends_on_context(self.symbols) {
     start = @cmp.minimum(start, changed)

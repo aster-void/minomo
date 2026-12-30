@@ -19,18 +19,6 @@ fn insert_spaces(
 }
 
 ///|
-/// 約物は含まない。
-fn is_japanese(c : Char) -> Bool {
-  c
-  is ('ぁ'..<='ゖ'
-  | 'ァ'..<='ヺ'
-  | 'ー'
-  | '々'
-  | '\u{3400}'..<='\u{4DBF}'
-  | '\u{4E00}'..<='\u{9FFF}')
-}
-
-///|
 fn is_letter(c : Char) -> Bool {
   c is ('a'..<='z' | 'A'..<='Z')
 }
@@ -57,7 +45,7 @@ fn is_laughter(chars : Array[Char], at : Int32) -> Bool {
   }
   end > at &&
   start >= 0 &&
-  is_japanese(chars[start]) &&
+  @english.is_japanese(chars[start]) &&
   !(chars.get(end) is Some(c) && (is_letter(c) || is_digit(c)))
 }
 
@@ -71,10 +59,10 @@ pub impl @plugins.Plugin for SpaceScripts with fn on_convert(_, request, next~) 
   next(request).map_text(text => {
     insert_spaces(request.left, text, (chars, i) => {
       let is_word = c => is_letter(c) || is_digit(c)
-      if is_japanese(chars[i]) {
+      if @english.is_japanese(chars[i]) {
         is_word(chars[i - 1]) && !is_laughter(chars, i - 1)
       } else {
-        is_japanese(chars[i - 1]) &&
+        @english.is_japanese(chars[i - 1]) &&
         is_word(chars[i]) &&
         !is_laughter(chars, i) &&
         !(chars.length() - i <= PENDING_LENGTH &&
@@ -131,13 +119,13 @@ pub impl @plugins.Plugin for SpaceParentheses with fn on_convert(
     insert_spaces(request.left, text, (chars, i) => {
       match (chars[i - 1], chars[i]) {
         (before, '(') =>
-          is_japanese(before) ||
+          @english.is_japanese(before) ||
           (
             (is_letter(before) || is_digit(before)) &&
             chars.get(i + 1) is Some(inside) &&
-            is_japanese(inside)
+            @english.is_japanese(inside)
           )
-        (')', after) => is_japanese(after)
+        (')', after) => @english.is_japanese(after)
         _ => false
       }
     })

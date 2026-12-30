@@ -372,7 +372,7 @@ fn corrected_english(
       !dictionary.is_english(String::from_array(symbols[at:position])) &&
       !dictionary.is_name(spelling) &&
       !is_name(position) &&
-      !is_identifier(symbols, at, position) {
+      !@path.is_identifier(symbols, at, position) {
       for token in dictionary.tokens(prefix) {
         let cost = token.cost + typo
         let surface = if names { token.surface } else { spelling }

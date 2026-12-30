@@ -3,7 +3,8 @@
 /// `/` と `.` `~` `:` が隣り合えば (`./..`・`~/`・`https://`)、そこから次の `,` か空白までをパスとみなす。
 /// パスの中でも、後ろに英数字が続かない `.` `?` などは、文の記号とみなす。
 /// `/` を含み拡張子で終わる綴り (`src/app.ts`) も、拡張子までをパスとみなす。
-pub fn literals(chars : ArrayView[Char]) -> Array[Bool] {
+/// 行頭か空白の後の、短い拡張子 (`.rs,`) と隠しディレクトリ (`.github/`) の `.` も含む。`left` は左文脈
+pub fn literals(chars : ArrayView[Char], left~ : String = "") -> Array[Bool] {
   let is_path = Array::make(chars.length(), false)
   let is_word = i => chars.get(i) is Some(c) && is_word(c)
   let mut in_path = false
@@ -57,7 +58,33 @@ pub fn literals(chars : ArrayView[Char]) -> Array[Bool] {
       }
     }
   }
+  for at, c in chars {
+    if c is '.' && is_dot_name(left, chars, at) {
+      is_path[at] = true
+    }
+  }
   is_path
+}
+
+///|
+/// 句点とみなさない拡張子の、最大の長さ。文の続き (`.sore,`) と区別するために短くする
+const EXTENSION_LETTERS : Int32 = 3
+
+///|
+/// `at` の `.` が、行頭か空白の後にあり、後ろが、文字以外で終わる短い綴りか、`/` で終わる綴りか
+fn is_dot_name(left : String, chars : ArrayView[Char], at : Int32) -> Bool {
+  let before = if at > 0 { chars.get(at - 1) } else { left.iter().last() }
+  guard before is (None | Some(' ' | '\n')) else { return false }
+  let mut end = at + 1
+  while chars.get(end) is Some(c) && c.is_ascii_alphabetic() {
+    end += 1
+  }
+  let length = end - at - 1
+  match chars.get(end) {
+    Some('/') => length > 0
+    Some(',' | ' ' | ')') => length > 0 && length <= EXTENSION_LETTERS
+    _ => false
+  }
 }
 
 ///|
@@ -187,4 +214,43 @@ fn extension_end(chars : ArrayView[Char], start : Int32, dot : Int32) -> Int32? 
   } else {
     found
   }
+}
+
+///|
+/// `at` から `end` までが、変数名 (`ime_bench`)・パス・URL の一部か。`.` と `/` は、文の区切りなら `。` と `・` になっている。
+pub fn is_identifier(
+  symbols : ArrayView[Char],
+  at : Int32,
+  end : Int32,
+) -> Bool {
+  let is_word_at = i => symbols.get(i) is Some(c) && is_word(c)
+  // `-` でつないだ綴り (`feat/android-ui`) の全体が、`/` の隣にあるか
+  let part = c => is_word(c) || c is ('-' | '_')
+  let continues = match symbols.get(end) {
+    Some('-') => symbols[end:].iter().drop_while(part).next() is Some('/')
+    Some('_') => is_word_at(end + 1)
+    Some(':') => symbols.get(end + 1) is Some('/')
+    Some('.' | '/') => true
+    _ => false
+  }
+  continues ||
+  (match symbols.get(at - 1) {
+    Some('-') => symbols[:at].rev_iter().drop_while(part).next() is Some('/')
+    Some('_') => is_word_at(at - 2)
+    Some('.' | '/') => true
+    _ => false
+  })
+}
+
+///|
+/// 単語の区切りを大文字で示す綴り (`camelCase`) か。日本語に続く略語 (`konoAPI`) は含まない。
+pub fn is_camel_case(symbols : ArrayView[Char]) -> Bool {
+  for i in 2..<symbols.length() {
+    if symbols[i - 2].is_ascii_lowercase() &&
+      symbols[i - 1].is_ascii_uppercase() &&
+      symbols[i].is_ascii_lowercase() {
+      return true
+    }
+  }
+  false
 }

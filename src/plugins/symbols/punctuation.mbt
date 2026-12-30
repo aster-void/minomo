@@ -1,5 +1,5 @@
 ///|
-/// 記号を日本語の約物にする。数字に挟まれた `.` と `,` は、小数と桁区切りなので変えない。負の数の前の `,` (`1,-2`) と、行頭か空白の後の短い拡張子 (`.rs,`) の `.` も変えない。長音はローマ字の解釈に含まれるので、エンジンが扱う。
+/// 記号を日本語の約物にする。数字に挟まれた `.` と `,` は、小数と桁区切りなので変えない。負の数の前の `,` (`1,-2`) も変えない。長音はローマ字の解釈に含まれるので、エンジンが扱う。
 /// 英数字に挟まれた `.` (`foo.sendTo`) も変えないが、打鍵では `desu.korekara` と区別できないので、変換結果で判定する。
 /// `/` は、パスかどうかをエンジンが決める。
 /// `=` は、名前の区切り (`レヴィ＝ストロース`) かどうかを、変換結果で判定する。
@@ -8,7 +8,7 @@ pub(all) struct Punctuation {}
 ///|
 pub impl @plugins.Plugin for Punctuation with fn on_convert(_, request, next~) {
   let chars = request.symbols.map(s => s.first_char())
-  let is_path = @path.literals(chars)
+  let is_path = @path.literals(chars, left=request.left)
   let is_digit = i => chars.get(i) is Some('0'..<='9')
   let symbols = request.symbols.mapi((i, symbol) => {
     let text = match chars[i] {
@@ -16,7 +16,6 @@ pub impl @plugins.Plugin for Punctuation with fn on_convert(_, request, next~) {
       '.' | ',' if is_digit(i - 1) && is_digit(i + 1) => return symbol
       ',' if is_digit(i - 1) && chars.get(i + 1) == Some('-') && is_digit(i + 2) =>
         return symbol
-      '.' if is_extension(request.left, chars, i) => return symbol
       '.' => "。"
       ',' => "、"
       '[' => "「"
@@ -76,22 +75,4 @@ fn replace_between(
     }
   }
   String::from_array(chars[start:])
-}
-
-///|
-/// 句点とみなさない拡張子の、最大の長さ。文の続き (`.sore,`) と区別するために短くする
-const EXTENSION_LETTERS : Int32 = 3
-
-///|
-/// `at` の `.` が、行頭か空白の後にあり、後ろの短い綴りが文字以外で終わるか
-fn is_extension(left : String, chars : ArrayView[Char], at : Int32) -> Bool {
-  let before = if at > 0 { chars.get(at - 1) } else { left.iter().last() }
-  guard before is (None | Some(' ' | '\n')) else { return false }
-  let mut end = at + 1
-  while chars.get(end) is Some(c) && c.is_ascii_alphabetic() {
-    end += 1
-  }
-  end > at + 1 &&
-  end - at - 1 <= EXTENSION_LETTERS &&
-  chars.get(end) is Some(',' | ' ' | ')' | '/')
 }

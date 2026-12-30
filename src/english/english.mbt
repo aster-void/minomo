@@ -34,7 +34,7 @@ pub fn is_in_sentence(left : String) -> Bool {
       is_empty = false
     } else {
       finish()
-      if c == '\n' || is_japanese(c) {
+      if c == '\n' || is_japanese_text(c) {
         words.clear()
       }
     }
@@ -44,11 +44,29 @@ pub fn is_in_sentence(left : String) -> Bool {
 }
 
 ///|
+/// `left` に続く打鍵 `typed` が、英語の文かもしれないか。空白を含むか、英語の文に続く打鍵
+pub fn may_be_sentence(left : String, typed : String) -> Bool {
+  typed.contains(" ") || is_in_sentence(left)
+}
+
+///|
+/// かな・漢字。約物は含まない。
+pub fn is_japanese(c : Char) -> Bool {
+  c
+  is ('ぁ'..<='ゖ'
+  | 'ァ'..<='ヺ'
+  | 'ー'
+  | '々'
+  | '\u{3400}'..<='\u{4DBF}'
+  | '\u{4E00}'..<='\u{9FFF}')
+}
+
+///|
 const LEFT_LENGTH : Int32 = 100
 
 ///|
 /// かな・漢字と、日本語の約物
-fn is_japanese(c : Char) -> Bool {
+fn is_japanese_text(c : Char) -> Bool {
   c
   is ('\u{3000}'..<='\u{30FF}'
   | '\u{3400}'..<='\u{9FFF}'

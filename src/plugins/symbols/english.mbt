@@ -9,8 +9,7 @@ pub impl @plugins.Plugin for EnglishSymbols with fn on_convert(
   next~,
 ) {
   let response = next(request)
-  if request.symbols.any(s => s.typed == " ") ||
-    @english.is_in_sentence(request.left) {
+  if @english.may_be_sentence(request.left, request.typed()) {
     response.map_text(text => {
       with_typed_symbols(
         text,
@@ -27,15 +26,7 @@ pub impl @plugins.Plugin for EnglishSymbols with fn on_convert(
 ///|
 /// `start` から `end` までを含む、空白で区切った区間に、日本語が無いか
 fn is_in_english(chars : ArrayView[Char], start : Int32, end : Int32) -> Bool {
-  let is_english = (c : Char) => {
-    !(c
-    is ('ぁ'..<='ゖ'
-    | 'ァ'..<='ヺ'
-    | 'ー'
-    | '々'
-    | '\u{3400}'..<='\u{4DBF}'
-    | '\u{4E00}'..<='\u{9FFF}'))
-  }
+  let is_english = c => !@english.is_japanese(c)
   chars[:start].rev_iter().take_while(c => c != ' ').all(is_english) &&
   chars[end:].iter().take_while(c => c != ' ').all(is_english)
 }

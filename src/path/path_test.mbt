@@ -22,6 +22,12 @@ test "拡張子で終わる綴りは、拡張子までがパス" {
 }
 
 ///|
+test "行頭の . で始まる名前" {
+  inspect(marked(".github/foo"), content="^..........")
+  inspect(marked(".sore,"), content="......")
+}
+
+///|
 /// パスの `/` は残し、`・` は `・`、綴りからは決まらない `/` は、綴りごとの番号にする。
 fn interpreted(typed : String) -> String {
   let { separators, ambiguous, } = @path.Slashes::new(typed.to_array())

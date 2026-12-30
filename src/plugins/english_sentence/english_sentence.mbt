@@ -45,10 +45,7 @@ fn EnglishSentence::ends_with_english(
   let has_letter = word.iter().any(c => c.is_ascii_alphabetic())
   word != "" &&
   !is_unfinished_kana &&
-  (
-    has_letter ||
-    (is_whole && (raw.contains(" ") || @english.is_in_sentence(left)))
-  ) &&
+  (has_letter || (is_whole && @english.may_be_sentence(left, raw))) &&
   (is_capitalized || (self.is_english)(word))
 }
 

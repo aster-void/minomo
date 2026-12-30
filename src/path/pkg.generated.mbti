@@ -2,7 +2,11 @@
 package "aster-void/minomo/path"
 
 // Values
-pub fn literals(ArrayView[Char]) -> Array[Bool]
+pub fn is_camel_case(ArrayView[Char]) -> Bool
+
+pub fn is_identifier(ArrayView[Char], Int32, Int32) -> Bool
+
+pub fn literals(ArrayView[Char], left? : String) -> Array[Bool]
 
 pub fn separate(Array[Char], Array[Int32]) -> Array[Char]
 
