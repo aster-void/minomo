@@ -59,8 +59,6 @@ struct Session {
   mut state : @core.State
   /// カーソルの左の文章。アプリが知らせるまでは、続けて確定した文字列で補う
   mut left : String
-  /// カーソルの右の文章。アプリが知らせなければ空
-  mut right : String
   /// 最後に届いた `Surrounding`
   mut reported : (String, String)?
   /// `reported` が、今のアプリの文章か
@@ -86,7 +84,6 @@ pub fn Session::new(
     always_lists,
     state: Empty,
     left: "",
-    right: "",
     reported: None,
     surrounding: false,
     secret: false,
@@ -104,12 +101,12 @@ pub fn Session::handle(self : Session, event : Event) -> Array[Effect] {
     Surrounding(left~, right~) => {
       self.reported = Some((left, right))
       self.surrounding = true
-      self.restore_surrounding()
+      self.left = self.surrounding_texts().0
       []
     }
     SupportsSurrounding(supports) => {
       self.surrounding = supports && self.reported is Some(_)
-      self.restore_surrounding()
+      self.left = self.surrounding_texts().0
       []
     }
     Secret(secret) => {
@@ -121,21 +118,19 @@ pub fn Session::handle(self : Session, event : Event) -> Array[Effect] {
     Reset => {
       // 未確定文字列の表示は、確定した側が消す
       self.preedit = None
-      self.restore_surrounding()
+      self.left = self.surrounding_texts().0
       self.update(Empty, None)
     }
   }
 }
 
 ///|
-/// 左右の文章を、アプリが最後に知らせた文章に戻す。
-fn Session::restore_surrounding(self : Session) -> Unit {
-  let (left, right) = match self.reported {
+/// 今のアプリが最後に知らせた、カーソルの左右の文章。知らせなければ空
+fn Session::surrounding_texts(self : Session) -> (String, String) {
+  match self.reported {
     Some(texts) if self.surrounding => texts
     _ => ("", "")
   }
-  self.left = left
-  self.right = right
 }
 
 ///|
@@ -186,7 +181,7 @@ fn Session::press(self : Session, press : @key.Press) -> Array[Effect] {
     press,
     command: command(press),
     left: self.left,
-    right: self.right,
+    right: self.surrounding_texts().1,
     raw: self.state.raw(),
     live: @core.live(self.state, self.engine, self.left),
     selection: selected(self.state).map(s => {
