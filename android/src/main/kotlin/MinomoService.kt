@@ -9,7 +9,6 @@ import android.text.style.UnderlineSpan
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
-import android.view.inputmethod.InputMethodManager
 
 /** エンジンに渡す左文脈の長さ。src/zenz の `LEFT_LENGTH` は、記号を除いた 40 文字 */
 private const val LEFT_LENGTH = 64
@@ -38,7 +37,7 @@ class MinomoService : InputMethodService() {
     }
 
     override fun onCreateInputView(): View =
-        KeyboardView(this, ::paste, ::switchKeyboard).also { keyboard = it }
+        KeyboardView(this, ::paste).also { keyboard = it }
 
     override fun onEvaluateFullscreenMode() = false
 
@@ -158,12 +157,6 @@ class MinomoService : InputMethodService() {
 
     private fun paste() {
         currentInputConnection?.commitText(clipText() ?: return, 1)
-    }
-
-    private fun switchKeyboard() {
-        if (!switchToNextInputMethod(false)) {
-            getSystemService(InputMethodManager::class.java).showInputMethodPicker()
-        }
     }
 }
 

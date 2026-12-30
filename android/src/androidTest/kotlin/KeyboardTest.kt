@@ -150,11 +150,11 @@ class KeyboardTest {
         press("かな")
         press("?#")
         type("(")
+        press("ABC")
+        press("かな")
         press("123")
         type("3")
         press("かな")
-        press("123")
-        press("?#")
         press("ABC")
         type("a")
         press("確定")
@@ -166,6 +166,30 @@ class KeyboardTest {
         focus("lines")
         press("あ")
         press("ABC")
+    }
+
+    /** 画面を切り替えるキーと同じ位置を押すと、元の画面に戻る */
+    @Test
+    fun returnsToPreviousPanel() {
+        for ((from, back) in listOf("かな" to "ABC", "?#" to "ABC", "123" to "かな")) {
+            // 123 はかなの画面にある
+            if (from == "123") press("かな")
+            val point = key(from)
+            tap(point)
+            waitUntil { has(back) && !has(from) }
+            tap(point)
+            waitUntil { has(from) }
+            if (from == "123") press("ABC")
+        }
+    }
+
+    @Test
+    fun flicksBackslash() {
+        focus("password")
+        flick("j", 0, -1)
+        press("?#")
+        press("\\")
+        expect("password", "\\\\")
     }
 
     @Test
@@ -423,6 +447,11 @@ class KeyboardTest {
     }
 
     private fun press(name: String) = tap(key(name))
+
+    private fun has(name: String): Boolean {
+        val packageName = activity.packageName
+        return device.hasObject(By.pkg(packageName).desc(name)) || device.hasObject(By.pkg(packageName).text(name))
+    }
 
     private fun key(name: String): Pair<Float, Float> {
         val packageName = activity.packageName

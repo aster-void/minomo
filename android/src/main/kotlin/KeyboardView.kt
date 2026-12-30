@@ -8,7 +8,6 @@ import android.text.Spanned
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.view.ViewConfiguration
 import android.view.WindowInsets
@@ -23,19 +22,19 @@ enum class Panel { KANA, LETTERS, SHIFTED, CAPS_LOCK, SYMBOLS, MORE_SYMBOLS, NUM
 /** QWERTY のキーの文字。上から 10・10・7 個ずつ並ぶ */
 private fun Panel.characters() = when (this) {
     Panel.SHIFTED, Panel.CAPS_LOCK -> "QWERTYUIOPASDFGHJKL-ZXCVBNM"
-    Panel.SYMBOLS -> "1234567890-/:;()@\"'&!?#%+=*"
-    Panel.MORE_SYMBOLS -> "1234567890[]{}<>_\\|~$^`!?+="
+    Panel.SYMBOLS -> "1234567890-/:;()@\"'&!?#%\\=*"
+    Panel.MORE_SYMBOLS -> "1234567890[]{}<>_*|~$^`!?+="
     else -> "qwertyuiopasdfghjkl-zxcvbnm"
 }
 
 /** 英字のキーを上にフリックすると入力する文字 */
-private const val LETTER_FLICKS = "1234567890@#$&_~+()/*\"':;!?"
+private const val LETTER_FLICKS = "1234567890@#$&_~\\()/*\"':;!?"
 
 private const val PREFERS_KANA = "prefers_kana"
 
 /** 候補の一覧とキー。候補の一覧は、キーを押すまで 1 行だけ表示する */
 @SuppressLint("ViewConstructor")
-class KeyboardView(context: Context, private val onPaste: () -> Unit, onSwitch: () -> Unit) : LinearLayout(context) {
+class KeyboardView(context: Context, private val onPaste: () -> Unit) : LinearLayout(context) {
     private val preferences = context.getSharedPreferences("keyboard", Context.MODE_PRIVATE)
     private var panel = Panel.LETTERS
 
@@ -92,18 +91,16 @@ class KeyboardView(context: Context, private val onPaste: () -> Unit, onSwitch: 
     }
     private val qwertySymbols = symbolsKey()
     private val qwertyLetters = lettersKey()
-    private val qwertyNumbers = numbersKey()
     private val qwerty = column(
         row(*characters.subList(0, 10).map { it to 1f }.toTypedArray()),
         row(*characters.subList(10, 20).map { it to 1f }.toTypedArray()),
         row(shift to 1.5f, *characters.subList(20, 27).map { it to 1f }.toTypedArray(), backspace() to 1.5f),
         row(
+            kanaKey() to 1.3f,
             qwertySymbols to 1.3f,
             qwertyLetters to 1.3f,
-            kanaKey() to 1f,
-            qwertyNumbers to 1f,
             character(",") to 0.9f,
-            space() to 2.4f,
+            space() to 3.4f,
             character(".") to 0.9f,
             left() to 1f,
             right() to 1f,
@@ -111,23 +108,23 @@ class KeyboardView(context: Context, private val onPaste: () -> Unit, onSwitch: 
         ),
     )
 
-    /** 数字と記号には、ほかの画面を経由せずに移る */
+    /** 画面を切り替えるキーと同じ位置に、元の画面に戻るキーがある */
     private val kana = column(
-        row(symbolsKey() to 1f, *kanaKeys("あいうえお", "かきくけこ", "さしすせそ"), backspace() to 1f),
-        row(numbersKey() to 1f, *kanaKeys("たちつてと", "なにぬねの", "はひふへほ"), left() to 0.5f, right() to 0.5f),
-        row(lettersKey() to 1f, *kanaKeys("まみむめも", "や「ゆ」よ", "らりるれろ"), space() to 1f),
+        row(numbersKey() to 1f, *kanaKeys("あいうえお", "かきくけこ", "さしすせそ"), backspace() to 1f),
+        row(left() to 1f, *kanaKeys("たちつてと", "なにぬねの", "はひふへほ"), right() to 1f),
+        row(symbolsKey() to 1f, *kanaKeys("まみむめも", "や「ゆ」よ", "らりるれろ"), space("空白") to 1f),
         row(
-            switch(onSwitch) to 1f,
+            lettersKey() to 1f,
             functionKey { Engine.key(Engine.KANA_MODIFIER) }.apply { label("゛゜小") } to 1.2f,
             *kanaKeys("わをんー〜", "、。？！…"),
             enter() to 1f,
         ),
     )
     private val numbers = column(
-        row(symbolsKey() to 1f, *numberKeys("1", "2", "3"), backspace() to 1f),
-        row(kanaKey() to 1f, *numberKeys("4", "5", "6"), left() to 0.5f, right() to 0.5f),
-        row(lettersKey() to 1f, *numberKeys("7", "8", "9"), space() to 1f),
-        row(switch(onSwitch) to 1f, *numberKeys("- +", "0", ". ,"), enter() to 1f),
+        row(kanaKey() to 1f, *numberKeys("1", "2", "3"), backspace() to 1f),
+        row(left() to 1f, *numberKeys("4", "5", "6"), right() to 1f),
+        row(symbolsKey() to 1f, *numberKeys("7", "8", "9"), space("空白") to 1f),
+        row(lettersKey() to 1f, *numberKeys("- +", "0", ". ,"), enter() to 1f),
     )
 
     init {
@@ -274,7 +271,6 @@ class KeyboardView(context: Context, private val onPaste: () -> Unit, onSwitch: 
         }
         qwertySymbols.visibility = if (isLetters) VISIBLE else GONE
         qwertyLetters.visibility = if (isLetters) GONE else VISIBLE
-        qwertyNumbers.visibility = if (isLetters) GONE else VISIBLE
         when (panel) {
             Panel.SHIFTED -> shift.icon(R.drawable.shift_on, "Shift")
             Panel.CAPS_LOCK -> shift.icon(R.drawable.caps_lock, "Shift")
@@ -306,7 +302,10 @@ class KeyboardView(context: Context, private val onPaste: () -> Unit, onSwitch: 
         for ((view, weight) in views) addView(view, LayoutParams(0, LayoutParams.MATCH_PARENT, weight))
     }
 
-    private fun kanaKeys(vararg keys: String) = keys.map { character(it) to 1.2f }.toTypedArray()
+    /** 句読点のキーは 4 文字を並べるので、キーに収まる大きさにする */
+    private fun kanaKeys(vararg keys: String) = keys.map {
+        character(it).apply { if (it.startsWith("、")) textSize = 14f } to 1.2f
+    }.toTypedArray()
 
     private fun numberKeys(vararg keys: String) =
         keys.map { character(it).apply { showsHint = true } to 1.2f }.toTypedArray()
@@ -329,20 +328,9 @@ class KeyboardView(context: Context, private val onPaste: () -> Unit, onSwitch: 
         style(R.drawable.key, 22f)
     }
 
-    /** 触れたときに切り替えると、指を離す操作が次のキーボードに届くので、離したときに切り替える */
-    private fun switch(onSwitch: () -> Unit) = object : KeyView(context, false, {}) {
-        override fun onTouchEvent(event: MotionEvent): Boolean {
-            if (event.actionMasked == MotionEvent.ACTION_UP) onSwitch()
-            return super.onTouchEvent(event)
-        }
-    }.apply {
-        setOnClickListener { onSwitch() }
-        style(R.drawable.function_key, 15f)
-        icon(R.drawable.globe, "キーボードの切り替え")
-    }
-
-    private fun space() = KeyView(context, false) { Engine.key(' ') }.apply {
-        style(R.drawable.key, 22f)
+    private fun space(label: String? = null) = KeyView(context, false) { Engine.key(' ') }.apply {
+        style(R.drawable.key, 15f)
+        if (label != null) text = label
         contentDescription = "スペース"
     }
 
