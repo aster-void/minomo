@@ -78,18 +78,8 @@ fn parse(text : String) -> Map[String, Array[Entry]] {
       continue
     }
     let fields = line.split("\t").to_array()
-    guard fields is [symbol, description, readings, .. position] &&
-      position.length() <= 1 else {
+    guard fields is [symbol, description, readings] else {
       abort("symbols.tsv: \{line}")
-    }
-    let position = match position {
-      [position] =>
-        try @string.parse_int(position) catch {
-          _ => abort("symbols.tsv: \{line}")
-        } noraise {
-          position => Some(position)
-        }
-      _ => None
     }
     let text = match symbol.strip_prefix("U+") {
       Some(code) =>
@@ -105,6 +95,11 @@ fn parse(text : String) -> Map[String, Array[Entry]] {
       description: Some(description.to_owned()),
     }
     for reading in readings.split(" ") {
+      let (reading, position) = match reading {
+        [.. reading, '@', '1'..<='9' as n] =>
+          (reading, Some(n.to_int() - '0'.to_int()))
+        _ => (reading, None)
+      }
       table
       .get_or_init(reading.to_owned(), () => [])
       .push({ candidate, position, })
