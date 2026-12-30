@@ -1,10 +1,9 @@
 ///|
 /// 辞書のラティスで変換の候補を作り、zenz で並べ替えるエンジン
 struct Kurione {
+  dictionary : @dictionary.Dictionary
   /// `/` の解釈ごとの探索。途中結果を次の打鍵に引き継ぐため、解釈ごとに分ける
   searches : (Search, Search)
-  /// `searches` のうち、直前の `rank` が選んだ解釈の探索
-  mut search : Search
   /// 直前の `rank` で決めた、`/` の解釈
   mut decided : Decided
   zenz : @zenz.Zenz
@@ -16,13 +15,9 @@ pub fn Kurione::load(
   model~ : String,
   names~ : Bool,
 ) -> Kurione raise {
-  let searches = (
-    Search::new(dictionary, names~),
-    Search::new(dictionary, names~),
-  )
   {
-    searches,
-    search: searches.0,
+    dictionary,
+    searches: (Search::new(dictionary, names~), Search::new(dictionary, names~)),
     decided: { left: "", symbols: [], separated: [], },
     zenz: @zenz.Zenz::load(model),
   }
@@ -94,7 +89,7 @@ const READING_WEIGHT : Double = 0.75
 fn Kurione::spoken(self : Kurione, word : Edge) -> String {
   let { surface, .. } = word.token
   if word.kind is (English | CorrectedEnglish) &&
-    self.search.dictionary.loanword(surface) is Some(katakana) {
+    self.dictionary.loanword(surface) is Some(katakana) {
     katakana
   } else {
     surface
@@ -118,20 +113,20 @@ fn Kurione::spoken_left(self : Kurione, left : String) -> String {
       at += 1
     } else {
       let word = String::from_array(chars[start:at])
-      out.write_string(self.search.dictionary.loanword(word).unwrap_or(word))
+      out.write_string(self.dictionary.loanword(word).unwrap_or(word))
     }
   }
   out.to_string()
 }
 
 ///|
-/// zenz の点とラティスのコストを合わせた、`paths` それぞれの点。互いの比較にだけ使える。zenz の文脈長に収まらなければ None
+/// zenz の点とラティスのコストを合わせた、`search` の結果 `paths` それぞれの点。互いの比較にだけ使える。zenz の文脈長に収まらなければ None
 fn Kurione::score(
   self : Kurione,
-  left : String,
+  search : Search,
   paths : Array[Path],
 ) -> Array[Double]? raise @engine.EngineError {
-  let (left, words) = self.search.scored_words(left, paths)
+  let (left, words) = search.scored_words(paths)
   // 打ちかけのローマ字は、その前の変換の点を変えるので採点させない
   let texts = words.map(words => {
     words
@@ -178,12 +173,13 @@ fn Ranked::best(self : Ranked) -> Path? {
 /// 記号列 `symbols` をそのまま変換する。`unfinished` は、打ちかけの入力かどうか。`as_japanese` なら、左文脈が英語の文でも、日本語とも読める綴りを英単語とみなさない。
 fn Kurione::rank_symbols(
   self : Kurione,
+  search : Search,
   left : String,
   symbols : Array[Char],
   unfinished~ : Bool,
   as_japanese~ : Bool,
 ) -> Ranked raise @engine.EngineError {
-  let found = self.search.run(
+  let found = search.run(
     symbols,
     CANDIDATES,
     left~,
@@ -195,18 +191,18 @@ fn Kurione::rank_symbols(
     .search_by(path => path.cost - found[0].cost > COST_GAP)
     .unwrap_or(found.length())
   let typed = found[:scored].to_owned()
-  let corrected = self.search.correct(typed, CORRECTED_CANDIDATES, typos=TYPOS)
+  let corrected = search.correct(typed, CORRECTED_CANDIDATES, typos=TYPOS)
   let paths = [..typed, ..corrected]
   if paths.length() <= 1 {
     return { scored: [], rest: found, }
   }
-  match self.score(left, paths) {
+  match self.score(search, paths) {
     // zenz の文脈長に収まらない長文は、ラティスの順のまま返す
     None => { scored: [], rest: found, }
     Some(points) => {
       let ranked = paths.mapi((i, path) => (points[i], path))
       ranked.sort_by((a, b) => b.0.compare(a.0))
-      self.compare_readings(left, ranked)
+      self.compare_readings(search, ranked)
       let rest = found[scored:]
         .iter()
         .filter(path => !corrected.iter().any(c => c.text == path.text))
@@ -228,13 +224,12 @@ fn continues_sentence(left : String) -> Bool {
 /// 3 位以下も比べると、正解はわずかに増えるが、打鍵ごとの表示の書き換わりも増える。
 fn Kurione::compare_readings(
   self : Kurione,
-  left : String,
+  search : Search,
   ranked : Array[(Double, Path)],
 ) -> Unit raise @engine.EngineError {
   guard ranked is [(best, first), (next, second), ..] &&
     best - next <= READING_GAP &&
-    self.search.scored_words(left, [first, second])
-    is (left, [first_words, second_words]) &&
+    search.scored_words([first, second]) is (left, [first_words, second_words]) &&
     Difference::between(first_words, second_words, word => self.spoken(word))
     is Some({ before, reading, texts, }) &&
     // zenz は、カタカナで渡した読みをそのまま写した表記の確率を高く見積もる (「査収」→「サ終」)
@@ -266,12 +261,12 @@ fn count_katakana(text : String) -> Int32 {
 /// 1 位の `best` の 1 か所だけを替えた変換。`Ranked` の点は、`best` に対する点の差
 fn Kurione::variants(
   self : Kurione,
-  left : String,
+  search : Search,
   best : Path,
   known : Array[Path],
 ) -> Ranked raise @engine.EngineError {
   let scored = []
-  let found = self.search.variants(best, known, VARIANTS + UNSCORED_VARIANTS)
+  let found = search.variants(best, known, VARIANTS + UNSCORED_VARIANTS)
   let scored_count = @cmp.minimum(found.length(), VARIANTS)
   let mut variants = found[:scored_count]
   while !(variants is []) {
@@ -290,7 +285,7 @@ fn Kurione::variants(
       indices.push((index(variant.part), index(variant.original), variant.path))
       variants = rest
     }
-    guard self.score(left, paths) is Some(points) else { break }
+    guard self.score(search, paths) is Some(points) else { break }
     for entry in indices {
       let (part, original, path) = entry
       scored.push((points[part] - points[original], path))
@@ -304,11 +299,11 @@ fn Kurione::variants(
 /// `best` の漢数字を算用数字に替えた変換と、`best` に対する点の差。助数詞の付いた漢数字が無ければ空
 fn Kurione::arabic(
   self : Kurione,
-  left : String,
+  search : Search,
   best : Path,
 ) -> Array[(Double, String)] raise @engine.EngineError {
-  guard best.with_arabic_numerals(self.search.dictionary) is Some(arabic) &&
-    self.score(left, [best, arabic]) is Some([point, arabic_point]) else {
+  guard best.with_arabic_numerals(self.dictionary) is Some(arabic) &&
+    self.score(search, [best, arabic]) is Some([point, arabic_point]) else {
     return []
   }
   [(arabic_point - point, arabic.text)]
@@ -319,10 +314,10 @@ fn Kurione::arabic(
 /// 2 文字以下の語 (`go`) は、同音の漢字 (`五`・`碁`) を選ぶ妨げになるので除く。
 fn Kurione::as_english(
   self : Kurione,
-  left : String,
+  search : Search,
   best : Path,
 ) -> Array[(Double, String)] raise @engine.EngineError {
-  let { dictionary, symbols, .. } = self.search
+  let { dictionary, symbols, .. } = search
   guard english_words(dictionary, symbols, 0, unfinished=false)
     is Some([{ start: 0, end, .. }]) &&
     end == symbols.length() &&
@@ -339,7 +334,7 @@ fn Kurione::as_english(
     dictionary,
     literal(dictionary, symbols, 0, end),
   )
-  guard self.score(left, [best, english]) is Some([point, english_point]) else {
+  guard self.score(search, [best, english]) is Some([point, english_point]) else {
     return []
   }
   [(english_point - point, english.text)]
@@ -407,7 +402,10 @@ pub impl @engine.Engine for Kurione with fn reading(self, input) {
 
 ///|
 pub impl @engine.Engine for Kurione with fn live(self, input) {
-  let { ranked, others: interpretations, } = self.rank(input, unfinished=true)
+  let { search, ranked, others: interpretations, .. } = self.rank(
+    input,
+    unfinished=true,
+  )
   guard ranked.best() is Some(best) else {
     return { text: "", ends: [], others: [], suggestions: [], }
   }
@@ -416,7 +414,7 @@ pub impl @engine.Engine for Kurione with fn live(self, input) {
       ..interpretations,
       ..ranked.scored.map(r => r.1.text),
       ..ranked.rest.map(path => path.text),
-      self.search.kana(),
+      search.kana(),
     ]
     .iter()
     .filter(text => seen.insert_and_check(text))
@@ -446,17 +444,17 @@ fn Kurione::candidates(
   input : @engine.Input,
   as_japanese~ : Bool,
 ) -> Array[String] raise @engine.EngineError {
-  let { ranked, others: interpretations, } = self.rank(
+  let { search, ranked, others: interpretations, .. } = self.rank(
     input,
     unfinished=false,
     as_japanese~,
   )
-  let kana = self.search.kana()
+  let kana = search.kana()
   guard ranked.best() is Some(best) else { return [kana] }
-  let variants = self.variants(input.left, best, ranked.scored.map(r => r.1))
+  let variants = self.variants(search, best, ranked.scored.map(r => r.1))
   let others = [
-    ..self.arabic(input.left, best),
-    ..self.as_english(input.left, best),
+    ..self.arabic(search, best),
+    ..self.as_english(search, best),
     ..ranked.scored.map(r => (r.0 - ranked.scored[0].0, r.1.text)),
     ..variants.scored.map(r => (r.0, r.1.text)),
   ]
@@ -479,6 +477,6 @@ pub impl @engine.Engine for Kurione with fn accepted(_, _, _) {
 
 ///|
 pub impl @engine.Engine for Kurione with fn is_english(self, text) {
-  english_words(self.search.dictionary, text.to_array(), 0, unfinished=false)
+  english_words(self.dictionary, text.to_array(), 0, unfinished=false)
   is Some(_)
 }

@@ -1,9 +1,12 @@
 ///|
 /// 選んだ `/` の解釈の変換
 priv struct Interpreted {
+  search : Search
   ranked : Ranked
   /// 選ばなかった解釈の 1 位の変換
   others : Array[String]
+  /// `Decided` の `separated`
+  separated : Array[Bool]
 }
 
 ///|
@@ -35,17 +38,22 @@ fn Kurione::rank(
     self.interpret(left, symbols, decided, unfinished~, as_japanese~)
   }
   let end = symbols.length() - unsettled(symbols)
-  if !unfinished ||
-    end == symbols.length() ||
+  guard unfinished else { return interpret(symbols, []) }
+  let decided = if end == symbols.length() ||
     @path.Slashes::new(symbols).ambiguous is [] {
-    return interpret(symbols, [])
+    []
+  } else {
+    let settled = symbols[:end].to_owned()
+    // 直前の打鍵で決めていることが多い
+    if self.decided.left == left && self.decided.symbols == settled {
+      self.decided.separated
+    } else {
+      interpret(settled, []).separated
+    }
   }
-  let settled = symbols[:end].to_owned()
-  // 直前の打鍵で決めていることが多い
-  if self.decided.left != left || self.decided.symbols != settled {
-    ignore(interpret(settled, []))
-  }
-  interpret(symbols, self.decided.separated)
+  let interpreted = interpret(symbols, decided)
+  self.decided = { left, symbols, separated: interpreted.separated, }
+  interpreted
 }
 
 ///|
@@ -70,11 +78,9 @@ fn Kurione::interpret(
   as_japanese~ : Bool,
 ) -> Interpreted raise @engine.EngineError {
   let { separators, ambiguous, } = @path.Slashes::new(symbols)
-  let typed = symbols
   let mut symbols = @path.separate(symbols, separators)
   let rank = (search, symbols) => {
-    self.search = search
-    self.rank_symbols(left, symbols, unfinished~, as_japanese~)
+    self.rank_symbols(search, left, symbols, unfinished~, as_japanese~)
   }
   // 選んだ解釈の探索と、もう一方
   let mut searches = self.searches
@@ -92,7 +98,7 @@ fn Kurione::interpret(
     let is_separator = match (decided.get(i), ranked.best(), other.best()) {
       (Some(decided), _, _) => decided
       (None, Some(path), Some(japanese)) =>
-        self.is_separator(left, slashes, path, japanese)
+        self.is_separator(searches.1, slashes, path, japanese)
       _ => false
     }
     separated.push(is_separator)
@@ -109,23 +115,19 @@ fn Kurione::interpret(
       others.push(path.text)
     }
   }
-  self.search = searches.0
-  if unfinished {
-    self.decided = { left, symbols: typed, separated, }
-  }
-  { ranked, others, }
+  { search: searches.0, ranked, others, separated, }
 }
 
 ///|
-/// 綴りからは決まらない `slashes` を、日本語の `・` とみなすか。`path` と `japanese` は、直前にそれぞれの解釈で変換した 1 位
+/// 綴りからは決まらない `slashes` を、日本語の `・` とみなすか。`path` と `japanese` は、それぞれの解釈で変換した 1 位で、`search` は `japanese` の探索
 fn Kurione::is_separator(
   self : Kurione,
-  left : String,
+  search : Search,
   slashes : Array[Int32],
   path : Path,
   japanese : Path,
 ) -> Bool raise @engine.EngineError {
-  guard self.score(left, [path, japanese]) is Some([point, japanese_point]) else {
+  guard self.score(search, [path, japanese]) is Some([point, japanese_point]) else {
     return false
   }
   let words = japanese.words.to_array()

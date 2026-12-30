@@ -344,18 +344,17 @@ fn Search::kana(self : Search) -> String {
 /// 除かないと、英語の文を打つ間も、日本語を含む区間の採点をやり直す。
 fn Search::scored_words(
   self : Search,
-  left : String,
   paths : Array[Path],
 ) -> (String, Array[ArrayView[Edge]]) {
   let words = paths.map(path => path.words.to_array()[:])
   let japanese = self.chunks.filter(chunk => chunk.english is None)
   guard japanese is [first, ..] && japanese.last() is Some(last) else {
-    return (left, words)
+    return (self.left, words)
   }
   let (left, words) = match split_at(words, first.start) {
     Some((before, words)) if is_same_text(before) =>
-      ("\{left}\{text(before[0])}", words)
-    _ => (left, words)
+      ("\{self.left}\{text(before[0])}", words)
+    _ => (self.left, words)
   }
   match split_at(words, last.end) {
     Some((words, after)) if is_same_text(after) => (left, words)
