@@ -129,6 +129,27 @@ test "アプリが左文脈を知らせなければ、続けて確定した文�
 }
 
 ///|
+test "フォーカスが戻ったら、アプリが最後に知らせた文章を左文脈にする" {
+  let s = session()
+  let commit = () => {
+    ignore(press(s, Char('a')))
+    press(s, Enter)[0]
+  }
+  ignore(s.handle(Surrounding(left="左", right="")))
+  assert_eq(commit(), Commit("<左|a>"))
+  ignore(s.handle(Reset))
+  assert_eq(commit(), Commit("<左|a>"))
+  // 文章を知らせないアプリに移る
+  ignore(s.handle(Reset))
+  ignore(s.handle(SupportsSurrounding(false)))
+  assert_eq(commit(), Commit("<|a>"))
+  assert_eq(commit(), Commit("<<|a>|a>"))
+  ignore(s.handle(Reset))
+  ignore(s.handle(SupportsSurrounding(true)))
+  assert_eq(commit(), Commit("<左|a>"))
+}
+
+///|
 test "パスワード欄では、キーをアプリに渡す" {
   let s = session()
   assert_eq(s.handle(Secret(true)), [])

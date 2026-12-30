@@ -5,6 +5,8 @@ pub(all) enum Event {
   Key(@key.Press)
   /// カーソルの左右の文章が変わった
   Surrounding(left~ : String, right~ : String)
+  /// アプリが `Surrounding` を送れるか。送れるアプリに移っても、文章が最後の `Surrounding` と同じなら、`Surrounding` は届かない
+  SupportsSurrounding(Bool)
   /// パスワード欄か。パスワード欄では、すべてのキーをアプリに渡す
   Secret(Bool)
   /// 候補の一覧をクリックしたときのような、キーによらない操作
@@ -59,7 +61,9 @@ struct Session {
   mut left : String
   /// カーソルの右の文章。アプリが知らせなければ空
   mut right : String
-  /// アプリが `Surrounding` を送ったか
+  /// 最後に届いた `Surrounding`
+  mut reported : (String, String)?
+  /// `reported` が、今のアプリの文章か
   mut surrounding : Bool
   mut secret : Bool
   mut preedit : Preedit?
@@ -83,6 +87,7 @@ pub fn Session::new(
     state: Empty,
     left: "",
     right: "",
+    reported: None,
     surrounding: false,
     secret: false,
     preedit: None,
@@ -97,9 +102,14 @@ pub fn Session::handle(self : Session, event : Event) -> Array[Effect] {
     Key(_) if self.secret => [PassKey]
     Key(press) => self.press(press)
     Surrounding(left~, right~) => {
-      self.left = left
-      self.right = right
+      self.reported = Some((left, right))
       self.surrounding = true
+      self.restore_surrounding()
+      []
+    }
+    SupportsSurrounding(supports) => {
+      self.surrounding = supports && self.reported is Some(_)
+      self.restore_surrounding()
       []
     }
     Secret(secret) => {
@@ -111,11 +121,21 @@ pub fn Session::handle(self : Session, event : Event) -> Array[Effect] {
     Reset => {
       // 未確定文字列の表示は、確定した側が消す
       self.preedit = None
-      self.left = ""
-      self.right = ""
+      self.restore_surrounding()
       self.update(Empty, None)
     }
   }
+}
+
+///|
+/// 左右の文章を、アプリが最後に知らせた文章に戻す。
+fn Session::restore_surrounding(self : Session) -> Unit {
+  let (left, right) = match self.reported {
+    Some(texts) if self.surrounding => texts
+    _ => ("", "")
+  }
+  self.left = left
+  self.right = right
 }
 
 ///|

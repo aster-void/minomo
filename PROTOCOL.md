@@ -18,6 +18,7 @@ Minomo は、IBus のエンジンのインターフェースと同じ形のメ�
 | `.Factory` (パスは任意) | `CreateEngine` | `s` → `o` | 入力欄ごとに呼び出す。引数は無視する |
 | `.Engine` | `ProcessKeyEvent` | `uuu` → `b` | keysym、keycode (無視する)、修飾キー。`false` ならキーをアプリに渡す |
 | `.Engine` | `SetSurroundingText` | `vuu` | 周囲の文字列、カーソル、選択範囲の端 (文字数) |
+| `.Engine` | `SetCapabilities` | `u` | IBusCapabilite。周囲の文字列を送れるか (`1 << 5`) だけを使う。省略できる |
 | `.Engine` | `Reset` | | 入力を破棄する。未確定文字列の確定はクライアントが行う |
 | `.Engine` | `CandidateClicked` | `uuu` | 候補の一覧でクリックした候補の番号 (0 から)、ボタン (無視する)、修飾キー (無視する) |
 | `.Service` | `Destroy` | | 入力欄を破棄する |

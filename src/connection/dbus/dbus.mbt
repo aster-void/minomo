@@ -276,12 +276,14 @@ fn DBus::dispatch(
       let (left, right) = read_surrounding(args)
       Event(Surrounding(left~, right~))
     }
+    // IBUS_CAP_SURROUNDING_TEXT。ibus-daemon は、前回と同じ SetSurroundingText を、アプリを移っても送らない
+    (".Engine", "SetCapabilities") =>
+      Event(SupportsSurrounding((args.u32() & (1 << 5)) != 0))
     // 未確定の文字列は、クライアントが確定する (PREEDIT_COMMIT)
     (".Engine", "FocusOut") | (".Engine", "Reset") | (".Engine", "Disable") =>
       Event(Reset)
     (".Engine", "FocusIn")
     | (".Engine", "Enable")
-    | (".Engine", "SetCapabilities")
     | (".Engine", "SetCursorLocation")
     | (".Engine", "PropertyActivate")
     | (".Engine", "PropertyShow")

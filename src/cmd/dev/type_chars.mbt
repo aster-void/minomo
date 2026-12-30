@@ -91,7 +91,7 @@ fn Client::connect(framework : Framework, address : String) -> Client raise {
 
 ///|
 /// フォーカスのある入力コンテキストを作り、パスを返す。
-fn Client::create_context(self : Client) -> String raise {
+fn Client::create_context(self : Client, surrounding~ : Bool) -> String raise {
   let reply = match self.framework {
     IBus =>
       self.call(
@@ -113,11 +113,14 @@ fn Client::create_context(self : Client) -> String raise {
   let context = reply.string()
   match self.framework {
     // IBUS_CAP_PREEDIT_TEXT | IBUS_CAP_AUXILIARY_TEXT | IBUS_CAP_LOOKUP_TABLE | IBUS_CAP_FOCUS | IBUS_CAP_SURROUNDING_TEXT
-    IBus => self.notify(context, "SetCapabilities", "u", e => e.u32(0b101111))
+    IBus =>
+      self.notify(context, "SetCapabilities", "u", e => {
+        e.u32(if surrounding { 0b101111 } else { 0b1111 })
+      })
     // Preedit | FormattedPreedit | SurroundingText | ClientSideInputPanel (候補の一覧とエラーを受け取る)
     Fcitx5 =>
       self.notify(context, "SetCapability", "t", e => {
-        e.u32(0b1010010)
+        e.u32(if surrounding { 0b1010010 } else { 0b10010 })
         e.u32(1 << 7)
       })
   }
@@ -148,7 +151,7 @@ fn Client::type_line(
   self.preedit = ""
   self.candidates = ""
   self.errors.clear()
-  let context = self.create_context()
+  let context = self.create_context(surrounding=left != "")
   if left != "" {
     let (left, right) = match left.split_once("<Cursor>") {
       Some((left, right)) => (left.to_owned(), right.to_owned())

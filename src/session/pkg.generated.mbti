@@ -27,6 +27,7 @@ pub(all) enum Effect {
 pub(all) enum Event {
   Key(@key.Press)
   Surrounding(left~ : String, right~ : String)
+  SupportsSurrounding(Bool)
   Secret(Bool)
   Command(@core.Command)
   Reset
