@@ -220,9 +220,7 @@ fn Search::run(
     }
   })
   if start == 0 {
-    reached[0].0[@dictionary.boundary] = [
-      { cost: 0, right: @dictionary.boundary, text: "", words: Start, },
-    ]
+    reached[0].0[@dictionary.boundary] = [empty]
   }
   let mut chunk = 0
   for at in 0..<symbols.length() {

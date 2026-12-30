@@ -9,6 +9,15 @@ priv struct Path {
 }
 
 ///|
+/// 1 語も無い変換
+let empty : Path = {
+  cost: 0,
+  right: @dictionary.boundary,
+  text: "",
+  words: Start,
+}
+
+///|
 /// 語の列。多くの変換で前半を共有するので、後ろからたどる。
 priv enum Words {
   Start
@@ -87,6 +96,11 @@ priv struct Edge {
   kind : Kind
   /// 語の中を、かな 1 つか英字 1 文字に区切る位置。最後は `end`
   ends : Array[Int32]
+}
+
+///|
+fn text(words : ArrayView[Edge]) -> String {
+  words.iter().map(word => word.token.surface).join("")
 }
 
 ///|

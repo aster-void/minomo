@@ -30,9 +30,6 @@ fn Difference::between(
   let reading = (words : ArrayView[Edge]) => {
     words.iter().map(word => word.reading).join("")
   }
-  let text = (words : ArrayView[Edge]) => {
-    words.iter().map(word => word.token.surface).join("")
-  }
   guard [..a, ..b].iter().all(word => word.kind is Japanese) &&
     reading(a) == reading(b) &&
     text(a) != text(b) else {

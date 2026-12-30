@@ -64,8 +64,7 @@ fn Path::with_arabic_numerals(
     let is_vague = start > 0 &&
       words[start - 1].token.surface is ([.., '何'] | [.., '数'])
     if is_counted && !is_vague {
-      let text = words[start:end + 1].iter().map(w => w.token.surface).join("")
-      let chars = text.to_array()
+      let chars = text(words[start:end + 1]).to_array()
       let length = chars
         .search_by(c => !@dictionary.is_kanji_digit(c))
         .unwrap_or(chars.length())
@@ -87,7 +86,7 @@ fn Path::with_arabic_numerals(
   guard is_changed else { return None }
   Some({
     ..self,
-    text: words.iter().map(word => word.token.surface).join(""),
+    text: text(words),
     words: words
     .iter()
     .fold(init=Start, (previous, word) => Word(word, previous~)),

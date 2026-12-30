@@ -394,11 +394,6 @@ fn split_at(
 }
 
 ///|
-fn text(words : ArrayView[Edge]) -> String {
-  words.iter().map(word => word.token.surface).join("")
-}
-
-///|
 fn is_same_text(paths : Array[ArrayView[Edge]]) -> Bool {
   paths.iter().all(words => text(words) == text(paths[0]))
 }

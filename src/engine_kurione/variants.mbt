@@ -25,9 +25,7 @@ fn Search::variants(
     return []
   }
   // 語の前までの変換。最後は文全体
-  let before = [
-    Path::{ cost: 0, right: @dictionary.boundary, text: "", words: Start, },
-  ]
+  let before = [empty]
   for word in words {
     before.push(before[before.length() - 1].append_word(dictionary, word))
   }

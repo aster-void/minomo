@@ -324,13 +324,7 @@ fn Kurione::as_english(
     end >= 3 else {
     return []
   }
-  let start = Path::{
-    cost: 0,
-    right: @dictionary.boundary,
-    text: "",
-    words: Start,
-  }
-  let english = start.append_word(
+  let english = empty.append_word(
     dictionary,
     literal(dictionary, symbols, 0, end),
   )
