@@ -29,6 +29,9 @@ pub(all) struct KeyEvent {
   reading : (String) -> String raise @engine.EngineError
 }
 
+pub(all) struct KeyRule((KeyEvent) -> @core.Command? raise @engine.EngineError)
+pub impl Plugin for KeyRule
+
 #derive(Eq, @debug.Debug)
 pub(all) enum Purpose {
   Live
@@ -65,6 +68,9 @@ pub(all) struct Symbol {
 }
 pub fn Symbol::first_char(Self) -> Char
 pub fn Symbol::merge(ArrayView[Self], String) -> Self
+
+pub(all) struct TextRule((String, String) -> String)
+pub impl Plugin for TextRule
 
 // Type aliases
 pub type Convert = (Request) -> Response raise @engine.EngineError

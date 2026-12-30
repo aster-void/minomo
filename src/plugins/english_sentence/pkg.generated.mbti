@@ -2,23 +2,17 @@
 package "aster-void/minomo/plugins/english_sentence"
 
 import {
-  "aster-void/minomo/core",
-  "aster-void/minomo/engine",
   "aster-void/minomo/plugins",
 }
 
 // Values
+pub fn insert_space(is_english~ : (String) -> Bool) -> @plugins.KeyRule
+
+pub let inside_word : @plugins.KeyRule
 
 // Errors
 
 // Types and methods
-type EnglishSentence
-pub fn EnglishSentence::new(is_english~ : (String) -> Bool) -> Self
-pub impl @plugins.Plugin for EnglishSentence
-
-pub(all) struct InsideWord {
-}
-pub impl @plugins.Plugin for InsideWord
 
 // Type aliases
 

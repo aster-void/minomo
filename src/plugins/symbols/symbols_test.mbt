@@ -105,7 +105,7 @@ test "数字に挟まれた記号は変えない" {
 
 ///|
 test "変換結果の記号の表記" {
-  let spelling = @symbols.Spelling::{ table: [("…", "...")], }
+  let spelling = @symbols.spelling(old="…", new="...")
   let text = postprocess([spelling], "", "ええ……？")
   assert_eq(text, "ええ......？")
 }

@@ -22,38 +22,44 @@ pub impl @plugins.Plugin for ImeSwitch with fn on_key(self, event, next~) {
 
 ///|
 /// 変換ありにする。
-pub fn ImeSwitch::turn_on(self : ImeSwitch) -> @key_bindings.Action {
-  (event, next) => { ..self.switch(true, event, next), handled: true, }
+pub fn ImeSwitch::turn_on(self : ImeSwitch) -> &@plugins.Plugin {
+  Switch::{ ime: self, to: _ => true, passes_key: false, }
 }
 
 ///|
 /// 変換なしにする。
-pub fn ImeSwitch::turn_off(self : ImeSwitch) -> @key_bindings.Action {
-  (event, next) => { ..self.switch(false, event, next), handled: true, }
+pub fn ImeSwitch::turn_off(self : ImeSwitch) -> &@plugins.Plugin {
+  Switch::{ ime: self, to: _ => false, passes_key: false, }
 }
 
 ///|
-pub fn ImeSwitch::toggle(self : ImeSwitch) -> @key_bindings.Action {
-  (event, next) => { ..self.switch(!self.open, event, next), handled: true, }
+pub fn ImeSwitch::toggle(self : ImeSwitch) -> &@plugins.Plugin {
+  Switch::{ ime: self, to: open => !open, passes_key: false, }
 }
 
 ///|
 /// 変換なしにして、キーをアプリに渡す。Esc を、vim などのノーマルモードに戻る操作とみなすときに使う。
-pub fn ImeSwitch::leave(self : ImeSwitch) -> @key_bindings.Action {
-  (event, next) => self.switch(false, event, next)
+pub fn ImeSwitch::leave(self : ImeSwitch) -> &@plugins.Plugin {
+  Switch::{ ime: self, to: _ => false, passes_key: true, }
 }
 
 ///|
-/// 未確定文字列を確定してから切り替える。確定に失敗したら切り替えない。
-fn ImeSwitch::switch(
-  self : ImeSwitch,
-  open : Bool,
-  event : @plugins.KeyEvent,
-  next : (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError,
-) -> @core.Step raise @engine.EngineError {
+/// 未確定文字列を確定してから切り替える動作。確定に失敗したら切り替えない。
+priv struct Switch {
+  ime : ImeSwitch
+  to : (Bool) -> Bool
+  passes_key : Bool
+}
+
+///|
+impl @plugins.Plugin for Switch with fn on_key(self, event, next~) {
   let step = next({ ..event, command: Exit, })
   if step.state is Empty {
-    self.open = open
+    self.ime.open = (self.to)(self.ime.open)
   }
-  step
+  if self.passes_key {
+    step
+  } else {
+    { ..step, handled: true, }
+  }
 }

@@ -1,7 +1,7 @@
 ///|
 /// `core` に届く命令
 fn press(
-  bindings : Array[(String, @key_bindings.Action)],
+  bindings : Array[(String, @plugins.KeyRule)],
   key : @key.Key,
   modifiers : @key.Modifiers,
   selection? : @plugins.Selection,
@@ -9,7 +9,9 @@ fn press(
   let mut received : @core.Command = Exit
   ignore(
     @plugins.Plugin::on_key(
-      @key_bindings.KeyBindings::new(bindings),
+      @key_bindings.KeyBindings::new(
+        bindings.map(b => (b.0, b.1 as &@plugins.Plugin)),
+      ),
       {
         press: { key, modifiers, },
         command: Exit,

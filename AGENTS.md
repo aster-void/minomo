@@ -41,6 +41,7 @@
 
 - すべてを疎結合でpluggableにする
 - コアは最小、基本的にすべてのFeatureはプラグインで実装する
+- プラグインは、足りる中で最も狭い拡張ポイントで作る: 変換結果の表記だけを直すなら `@plugins.TextRule`、押されたキーの動作だけを置き換えるなら `@plugins.KeyRule`。打鍵や候補の加工・`next` の結果を使う処理は `@plugins.Plugin` を実装する
 - write good code
 
 ## What we do

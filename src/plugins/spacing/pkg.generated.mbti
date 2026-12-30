@@ -2,26 +2,19 @@
 package "aster-void/minomo/plugins/spacing"
 
 import {
-  "aster-void/minomo/engine",
   "aster-void/minomo/plugins",
 }
 
 // Values
+pub let space_parentheses : @plugins.TextRule
+
+pub let space_scripts : @plugins.TextRule
+
+pub let space_units : @plugins.TextRule
 
 // Errors
 
 // Types and methods
-pub(all) struct SpaceParentheses {
-}
-pub impl @plugins.Plugin for SpaceParentheses
-
-pub(all) struct SpaceScripts {
-}
-pub impl @plugins.Plugin for SpaceScripts
-
-pub(all) struct SpaceUnits {
-}
-pub impl @plugins.Plugin for SpaceUnits
 
 // Type aliases
 

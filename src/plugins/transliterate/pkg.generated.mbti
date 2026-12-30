@@ -2,21 +2,19 @@
 package "aster-void/minomo/plugins/transliterate"
 
 import {
-  "aster-void/minomo/core",
-  "aster-void/minomo/engine",
   "aster-void/minomo/plugins",
 }
 
 // Values
-pub fn as_typed(@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
+pub let as_typed : @plugins.KeyRule
 
-pub fn half_width_katakana(@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
+pub let half_width_katakana : @plugins.KeyRule
 
-pub fn hiragana(@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
+pub let hiragana : @plugins.KeyRule
 
-pub fn katakana(@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
+pub let katakana : @plugins.KeyRule
 
-pub fn reading(@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
+pub let reading : @plugins.KeyRule
 
 // Errors
 

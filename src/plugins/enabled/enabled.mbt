@@ -36,22 +36,22 @@ pub fn plugins(
     // 書式の設定によらず表記どおりに出すので、書式のプラグインより外側に置く
     @memes.Memes::new(),
     @symbols.RawSymbols::{ },
-    @english_sentence.EnglishSentence::new(is_english~),
-    @english_sentence.InsideWord::{ },
-    @slash_command.SlashCommand::{ },
+    @english_sentence.insert_space(is_english~),
+    @english_sentence.inside_word,
+    @slash_command.slash_command,
   ]
   // 変換結果は、配列の後ろのプラグインから加工する
   if format.space_units {
-    plugins.push(@spacing.SpaceUnits::{ })
+    plugins.push(@spacing.space_units)
   }
   if format.space_parentheses {
-    plugins.push(@spacing.SpaceParentheses::{ })
+    plugins.push(@spacing.space_parentheses)
   }
   if format.space_japanese_english {
-    plugins.push(@spacing.SpaceScripts::{ })
+    plugins.push(@spacing.space_scripts)
   }
   plugins.append([
-    @symbols.Spelling::{ table: [("…", format.ellipsis)], },
+    @symbols.spelling(old="…", new=format.ellipsis),
     // 変換結果を空白で区切るので、空白を足す書式のプラグインより内側に置く
     @symbols.EnglishSymbols::{ },
     // 打鍵は、配列の先頭のプラグインから加工する。Ligature は、綴りの一部 (`zh`) も置き換えるので、記法を先に適用する

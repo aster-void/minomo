@@ -24,11 +24,7 @@ fn check(cases : Array[(String, String, String)]) -> Unit raise {
   for case in cases {
     let (left, text, expected) = case
     let text = postprocess(
-      [
-        @spacing.SpaceUnits::{ },
-        @spacing.SpaceParentheses::{ },
-        @spacing.SpaceScripts::{ },
-      ],
+      [@spacing.space_units, @spacing.space_parentheses, @spacing.space_scripts],
       left,
       text,
     )

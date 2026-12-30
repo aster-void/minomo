@@ -7,6 +7,7 @@ import {
 }
 
 // Values
+pub fn spelling(old~ : String, new~ : String) -> @plugins.TextRule
 
 // Errors
 
@@ -30,11 +31,6 @@ pub impl @plugins.Plugin for RawSymbols
 pub(all) struct SoundMark {
 }
 pub impl @plugins.Plugin for SoundMark
-
-pub(all) struct Spelling {
-  table : Array[(String, String)]
-}
-pub impl @plugins.Plugin for Spelling
 
 // Type aliases
 

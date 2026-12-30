@@ -1,20 +1,8 @@
 ///|
-/// 英単語の後の Space で空白を入れる。空白を含む打鍵の変換は、エンジンが行う。
-struct EnglishSentence {
-  /// `@engine.Engine::is_english`
-  is_english : (String) -> Bool
-}
-
-///|
-pub fn EnglishSentence::new(is_english~ : (String) -> Bool) -> EnglishSentence {
-  { is_english, }
-}
-
-///|
 /// 左文脈 `left` に続く打鍵 `raw` のライブ変換の結果 `live` が、英単語で終わっているか。
 /// 変換結果で判定するので、`make` (負け) や `i` (い) のように日本語と重なる綴りは、日本語として表示している間は英単語とみなさない。
-fn EnglishSentence::ends_with_english(
-  self : EnglishSentence,
+fn ends_with_english(
+  is_english : (String) -> Bool,
   left : String,
   raw : String,
   live : String,
@@ -22,7 +10,7 @@ fn EnglishSentence::ends_with_english(
   let chunk = raw.split(" ").last().unwrap().to_owned()
   // ライブ変換は、末尾を打ちかけのローマ字とみなす (`um` → うm) が、Space を押したので打ち終えている
   if !@romaji.is_kana(chunk.to_array()) &&
-    (self.is_english)(chunk) &&
+    is_english(chunk) &&
     chunk.iter().any(c => c.is_ascii_alphabetic()) {
     return true
   }
@@ -46,7 +34,7 @@ fn EnglishSentence::ends_with_english(
   word != "" &&
   !is_unfinished_kana &&
   (has_letter || (is_whole && @english.may_be_sentence(left, raw))) &&
-  (is_capitalized || (self.is_english)(word))
+  (is_capitalized || is_english(word))
 }
 
 ///|
@@ -74,17 +62,24 @@ fn is_list_marker(raw : String) -> Bool {
 ///|
 /// Shift+Space と、英単語の後の Space で空白を入れる。空白に続く Space は、`core` がその空白を除いて変換する。
 /// Markdown の行頭の記号の後の Space も空白にする (`- あ`)。
-pub impl @plugins.Plugin for EnglishSentence with fn on_key(self, event, next~) {
-  let is_space = event.command is Convert &&
-    event.raw is Some(raw) &&
-    (
-      event.press.modifiers.shift ||
-      (is_list_marker(raw) && is_line_start(event.left)) ||
+/// 空白を含む打鍵の変換は、エンジンが行う。`is_english` は `@engine.Engine::is_english`
+pub fn insert_space(is_english~ : (String) -> Bool) -> @plugins.KeyRule {
+  KeyRule(event => {
+    let is_space = event.command is Convert &&
+      event.raw is Some(raw) &&
       (
-        event.live is Some(live) &&
-        !raw.has_suffix(" ") &&
-        self.ends_with_english(event.left, raw, live())
+        event.press.modifiers.shift ||
+        (is_list_marker(raw) && is_line_start(event.left)) ||
+        (
+          event.live is Some(live) &&
+          !raw.has_suffix(" ") &&
+          ends_with_english(is_english, event.left, raw, live())
+        )
       )
-    )
-  next(if is_space { { ..event, command: Insert(' '), } } else { event })
+    if is_space {
+      Some(Insert(' '))
+    } else {
+      None
+    }
+  })
 }

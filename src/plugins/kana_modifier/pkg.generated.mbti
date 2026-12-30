@@ -2,15 +2,13 @@
 package "aster-void/minomo/plugins/kana_modifier"
 
 import {
-  "aster-void/minomo/core",
-  "aster-void/minomo/engine",
   "aster-void/minomo/plugins",
 }
 
 // Values
-pub fn modify(@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
+pub let modify : @plugins.KeyRule
 
-pub fn semivoice(@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
+pub let semivoice : @plugins.KeyRule
 
 // Errors
 

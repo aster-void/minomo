@@ -1,12 +1,13 @@
 ///|
 /// 動作を実行したときに `core` に届く命令
 fn run(
-  action : @key_bindings.Action,
+  action : @plugins.KeyRule,
   raw : String?,
 ) -> @core.Command raise @engine.EngineError {
   let mut received : @core.Command = Exit
   ignore(
-    action(
+    @plugins.Plugin::on_key(
+      action,
       {
         press: { key: Unknown, modifiers: @key.no_modifiers, },
         command: Exit,
@@ -17,7 +18,7 @@ fn run(
         selection: None,
         reading: raw => "<\{raw}>",
       },
-      event => {
+      next=event => {
         received = event.command
         { state: Empty, handled: true, commit: None, error: None, }
       },

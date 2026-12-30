@@ -13,7 +13,7 @@ test "直前のかなを替える" {
     }
     let mut received : @core.Command = event.command
     ignore(
-      @kana_modifier.modify(event, event => {
+      @plugins.Plugin::on_key(@kana_modifier.modify, event, next=event => {
         received = event.command
         { state: Empty, handled: true, commit: None, error: None, }
       }),
@@ -50,7 +50,7 @@ test "直前のかなを半濁音にする" {
     }
     let mut received : @core.Command = event.command
     ignore(
-      @kana_modifier.semivoice(event, event => {
+      @plugins.Plugin::on_key(@kana_modifier.semivoice, event, next=event => {
         received = event.command
         { state: Empty, handled: true, commit: None, error: None, }
       }),

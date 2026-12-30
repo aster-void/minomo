@@ -1,8 +1,11 @@
 import {
-  "aster-void/minomo/core",
-  "aster-void/minomo/engine",
   "aster-void/minomo/key",
   "aster-void/minomo/plugins",
 }
+
+import {
+  "aster-void/minomo/core",
+  "aster-void/minomo/engine",
+} for "test"
 
 supported_targets = "+native"

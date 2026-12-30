@@ -47,24 +47,19 @@ fn is_laughter(chars : Array[Char], at : Int32) -> Bool {
 ///|
 /// 日本語と英数字の間にスペースを入れる。笑いの `w` の前後には入れない。
 /// 打ちかけのローマ字の前に入れると、子音を打つたびに表示がずれるので、末尾の短い小文字の前には入れない。
-pub(all) struct SpaceScripts {}
-
-///|
-pub impl @plugins.Plugin for SpaceScripts with fn on_convert(_, request, next~) {
-  next(request).map_text(text => {
-    insert_spaces(request.left, text, (chars, i) => {
-      if @english.is_japanese(chars[i]) {
-        is_word(chars[i - 1]) && !is_laughter(chars, i - 1)
-      } else {
-        @english.is_japanese(chars[i - 1]) &&
-        is_word(chars[i]) &&
-        !is_laughter(chars, i) &&
-        !(chars.length() - i <= PENDING_LENGTH &&
-        chars[i:].all(c => c.is_ascii_lowercase()))
-      }
-    })
+pub let space_scripts : @plugins.TextRule = TextRule((left, text) => {
+  insert_spaces(left, text, (chars, i) => {
+    if @english.is_japanese(chars[i]) {
+      is_word(chars[i - 1]) && !is_laughter(chars, i - 1)
+    } else {
+      @english.is_japanese(chars[i - 1]) &&
+      is_word(chars[i]) &&
+      !is_laughter(chars, i) &&
+      !(chars.length() - i <= PENDING_LENGTH &&
+      chars[i:].all(c => c.is_ascii_lowercase()))
+    }
   })
-}
+})
 
 ///|
 /// `3D`・`4K`・`5G` のように単位でない読み方が多いものは含まない。
@@ -77,54 +72,40 @@ let units : Set[String] = Set([
 
 ///|
 /// 数字と単位の間にスペースを入れる。英字に続く数字は、型番など (`iPhone5s`・`1h30m`) なので対象にしない。
-pub(all) struct SpaceUnits {}
-
-///|
-pub impl @plugins.Plugin for SpaceUnits with fn on_convert(_, request, next~) {
-  next(request).map_text(text => {
-    insert_spaces(request.left, text, (chars, i) => {
-      guard chars[i - 1].is_ascii_digit() && chars[i].is_ascii_alphabetic() else {
-        return false
-      }
-      let mut start = i - 1
-      while start > 0 &&
-            (chars[start - 1].is_ascii_digit() || chars[start - 1] is '.') {
-        start -= 1
-      }
-      let mut end = i
-      while end < chars.length() && chars[end].is_ascii_alphabetic() {
-        end += 1
-      }
-      !(start > 0 && chars[start - 1].is_ascii_alphabetic()) &&
-      !(chars.get(end) is Some(c) && c.is_ascii_digit()) &&
-      units.contains(String::from_array(chars[i:end]))
-    })
+pub let space_units : @plugins.TextRule = TextRule((left, text) => {
+  insert_spaces(left, text, (chars, i) => {
+    guard chars[i - 1].is_ascii_digit() && chars[i].is_ascii_alphabetic() else {
+      return false
+    }
+    let mut start = i - 1
+    while start > 0 &&
+          (chars[start - 1].is_ascii_digit() || chars[start - 1] is '.') {
+      start -= 1
+    }
+    let mut end = i
+    while end < chars.length() && chars[end].is_ascii_alphabetic() {
+      end += 1
+    }
+    !(start > 0 && chars[start - 1].is_ascii_alphabetic()) &&
+    !(chars.get(end) is Some(c) && c.is_ascii_digit()) &&
+    units.contains(String::from_array(chars[i:end]))
   })
-}
+})
 
 ///|
 /// 半角の括弧の外側にスペースを入れる。関数の呼び出し (`foo(bar)`) は、括弧の内側も外側も英数字なので対象にしない。
-pub(all) struct SpaceParentheses {}
-
-///|
-pub impl @plugins.Plugin for SpaceParentheses with fn on_convert(
-  _,
-  request,
-  next~,
-) {
-  next(request).map_text(text => {
-    insert_spaces(request.left, text, (chars, i) => {
-      match (chars[i - 1], chars[i]) {
-        (before, '(') =>
-          @english.is_japanese(before) ||
-          (
-            is_word(before) &&
-            chars.get(i + 1) is Some(inside) &&
-            @english.is_japanese(inside)
-          )
-        (')', after) => @english.is_japanese(after)
-        _ => false
-      }
-    })
+pub let space_parentheses : @plugins.TextRule = TextRule((left, text) => {
+  insert_spaces(left, text, (chars, i) => {
+    match (chars[i - 1], chars[i]) {
+      (before, '(') =>
+        @english.is_japanese(before) ||
+        (
+          is_word(before) &&
+          chars.get(i + 1) is Some(inside) &&
+          @english.is_japanese(inside)
+        )
+      (')', after) => @english.is_japanese(after)
+      _ => false
+    }
   })
-}
+})

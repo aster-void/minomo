@@ -1,17 +1,14 @@
 ///|
-/// スラッシュコマンド (`/commit`) の入力中の ASCII の文字を、変換せずにアプリに渡す。
-/// 渡すのは、行頭か空白の後の `/` と、`/` で始まる空白区切りの語の続き (英数字と `-_:/.`)。かなの打鍵 (フリック入力) は変換する。
-pub(all) struct SlashCommand {}
-
-///|
 fn is_command_char(c : Char) -> Bool {
   c.is_ascii_alphabetic() ||
-  c is ('0'..<='9') ||
+  c.is_ascii_digit() ||
   c is ('-' | '_' | ':' | '/' | '.')
 }
 
 ///|
-pub impl @plugins.Plugin for SlashCommand with fn on_key(_, event, next~) {
+/// スラッシュコマンド (`/commit`) の入力中の ASCII の文字を、変換せずにアプリに渡す。
+/// 渡すのは、行頭か空白の後の `/` と、`/` で始まる空白区切りの語の続き (英数字と `-_:/.`)。かなの打鍵 (フリック入力) は変換する。
+pub let slash_command : @plugins.KeyRule = KeyRule(event => {
   let is_command = event.raw is None &&
     event.command is Insert(c) &&
     c.is_ascii() &&
@@ -22,8 +19,12 @@ pub impl @plugins.Plugin for SlashCommand with fn on_key(_, event, next~) {
       ) ||
       (is_command_char(c) && in_command(event.left))
     )
-  next(if is_command { { ..event, command: Exit, } } else { event })
-}
+  if is_command {
+    Some(Exit)
+  } else {
+    None
+  }
+})
 
 ///|
 /// 左文脈の末尾の空白区切りの語が、`/` で始まり、以降が `is_command_char` だけか

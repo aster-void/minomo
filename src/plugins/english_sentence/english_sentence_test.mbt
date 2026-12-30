@@ -14,7 +14,7 @@ fn space(left : String, raw : String) -> @core.Command raise {
   let mut received : @core.Command = Exit
   ignore(
     @plugins.Plugin::on_key(
-      @english_sentence.EnglishSentence::new(is_english=_ => false),
+      @english_sentence.insert_space(is_english=_ => false),
       event,
       next=event => {
         received = event.command

@@ -13,7 +13,7 @@ fn press(left : String, c : Char, raw~ : String? = None) -> @core.Command raise 
   }
   let mut received : @core.Command = Exit
   ignore(
-    @plugins.Plugin::on_key(@slash_command.SlashCommand::{ }, event, next=event => {
+    @plugins.Plugin::on_key(@slash_command.slash_command, event, next=event => {
       received = event.command
       { state: Empty, handled: true, commit: None, error: None, }
     }),

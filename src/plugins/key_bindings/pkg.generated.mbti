@@ -8,24 +8,21 @@ import {
 }
 
 // Values
-pub fn commit(@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
+pub let commit : @plugins.KeyRule
 
-pub fn delete_before_cursor(@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
+pub let delete_before_cursor : @plugins.KeyRule
 
-pub fn next_candidate(@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
+pub let next_candidate : @plugins.KeyRule
 
-pub fn previous_candidate(@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
-
-pub fn replace_command((@plugins.KeyEvent) -> @core.Command? raise @engine.EngineError) -> (@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
+pub let previous_candidate : @plugins.KeyRule
 
 // Errors
 
 // Types and methods
 type KeyBindings
-pub fn KeyBindings::new(Array[(String, (@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError)]) -> Self
+pub fn KeyBindings::new(Array[(String, &@plugins.Plugin)]) -> Self
 pub impl @plugins.Plugin for KeyBindings
 
 // Type aliases
-pub type Action = (@plugins.KeyEvent, (@plugins.KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
 
 // Traits

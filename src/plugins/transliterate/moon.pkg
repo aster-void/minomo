@@ -1,7 +1,6 @@
 import {
   "aster-void/minomo/engine",
   "aster-void/minomo/plugins",
-  "aster-void/minomo/plugins/key_bindings",
   "aster-void/minomo/plugins/symbols",
   "aster-void/minomo/romaji",
 }

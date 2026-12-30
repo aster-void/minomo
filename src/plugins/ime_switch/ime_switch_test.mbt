@@ -13,11 +13,11 @@ let event : @plugins.KeyEvent = {
 ///|
 /// 動作を実行し、`core` に届く命令と、アプリに渡さないかどうかを返す。
 fn run(
-  action : @key_bindings.Action,
+  action : &@plugins.Plugin,
   after~ : @core.State = Empty,
 ) -> (@core.Command, Bool) raise @engine.EngineError {
   let mut received = event.command
-  let step = action(event, event => {
+  let step = action.on_key(event, next=event => {
     received = event.command
     { state: after, handled: false, commit: None, error: None, }
   })
@@ -27,9 +27,7 @@ fn run(
 ///|
 /// 文字キーが、変換の対象として `core` に届くか
 fn is_open(ime : @ime_switch.ImeSwitch) -> Bool raise @engine.EngineError {
-  let (command, _) = run((event, next) => {
-    @plugins.Plugin::on_key(ime, event, next~)
-  })
+  let (command, _) = run(ime)
   command == Insert('a')
 }
 
