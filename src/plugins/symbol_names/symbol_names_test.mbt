@@ -77,14 +77,14 @@ fn ranked(typed : String) -> Array[String] raise {
 
 ///|
 test "位置を指定した記号は、第 1 候補の次あたりに出す" {
-  assert_eq(ranked("migi")[:4].to_array(), ["甲", "乙", "→", "丙"])
+  assert_eq(ranked("migi")[:4].to_owned(), ["甲", "乙", "→", "丙"])
   assert_eq(ranked("hidari")[2], "←")
   assert_eq(ranked("ue")[2], "↑")
   assert_eq(ranked("shita")[2], "↓")
   assert_true(ranked("migiyajirushi").contains("→"))
   assert_eq(ranked("kagikakko")[1], "「」")
   assert_eq(ranked("kagi")[2], "「」")
-  assert_eq(ranked("yajirushi")[:5].to_array(), [
+  assert_eq(ranked("yajirushi")[:5].to_owned(), [
     "甲", "←", "→", "↑", "↓",
   ])
   assert_true(!ranked("houkou").contains("→"))

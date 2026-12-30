@@ -264,7 +264,7 @@ pub fn build(sources : Sources, preprocess : (String) -> String) -> Bytes raise 
     let key = preprocess(word.to_lower())
     if !english.contains(key) {
       english[key] = word
-      used.add(word)
+      used.insert(word)
       let cost = COMMON_ENGLISH_COST +
         COMMON_ENGLISH_LETTER_COST * word.length()
       rows.push(("\{ENGLISH}\{key}", noun, noun, cost, word))

@@ -1,6 +1,5 @@
 ///|
 /// 同じ読みの、2 つの変換の違う所
-#derive(Eq, Debug)
 priv struct Difference {
   /// 違う所の前までの、zenz に渡す文
   before : String

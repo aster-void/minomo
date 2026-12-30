@@ -140,7 +140,9 @@ test "コストが負の語は、連接コストを下げる" {
   let token = (key : String) => {
     let mut prefix = dictionary.japanese()
     for c in key {
-      guard dictionary.advance(prefix, c) is Some(next)
+      guard dictionary.advance(prefix, c) is Some(next) else {
+        abort("無い見出し: \{key}")
+      }
       prefix = next
     }
     dictionary.tokens(prefix)[0]
@@ -206,7 +208,9 @@ fn joined(
   let token = (key : String) => {
     let mut prefix = dictionary.japanese()
     for c in key {
-      guard dictionary.advance(prefix, c) is Some(next)
+      guard dictionary.advance(prefix, c) is Some(next) else {
+        abort("無い見出し: \{key}")
+      }
       prefix = next
     }
     dictionary.tokens(prefix)[0]

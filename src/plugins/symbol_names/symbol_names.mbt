@@ -84,7 +84,7 @@ fn parse(text : String) -> Map[String, Array[Entry]] {
     }
     let position = match position {
       [position] =>
-        try @string.parse_int(position.to_string()) catch {
+        try @string.parse_int(position) catch {
           _ => abort("symbols.tsv: \{line}")
         } noraise {
           position => Some(position)

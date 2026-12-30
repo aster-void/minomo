@@ -400,12 +400,11 @@ test "2 つの変換の違う所" {
   let differences = (symbols : String) => {
     let paths = Search::new(dictionary).run(symbols.to_array(), 2)
     let words = paths.map(path => path.words.to_array())
-    Difference::between(words[0], words[1], word => word.token.surface)
+    Difference::between(words[0], words[1], word => word.token.surface).map(d => {
+      (d.before, d.reading, d.texts)
+    })
   }
-  assert_eq(
-    differences("nobunno"),
-    Some({ before: "の", reading: "ぶん", texts: ("文", "分"), }),
-  )
+  assert_eq(differences("nobunno"), Some(("の", "ぶん", ("文", "分"))))
   // 英単語を含む違いは比べない
   assert_eq(differences("nozennno"), None)
 }
