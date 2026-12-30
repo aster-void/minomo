@@ -30,7 +30,7 @@ priv struct Correction {
 
 ///|
 fn is_consonant(c : Char) -> Bool {
-  letters.contains(c) && !(c is ('a' | 'i' | 'u' | 'e' | 'o'))
+  letters.contains(c) && !@romaji.is_vowel(c)
 }
 
 ///|

@@ -285,8 +285,8 @@ fn contains_name(text : String, name : String) -> Bool {
   }
   let mut rest = text[:]
   while rest.split_once(name) is Some((before, after)) {
-    if !before.iter().last().map_or(false, is_kanji) &&
-      !after.get_char(0).map_or(false, is_kanji) {
+    if !before.iter().last().map_or(false, @english.is_kanji) &&
+      !after.get_char(0).map_or(false, @english.is_kanji) {
       return true
     }
     rest = after
@@ -339,7 +339,7 @@ fn Search::join(
     }
     let group = reached[edge.end].0.get_or_init(right, () => [])
     // 変換ごとに語を探すと遅いので、同じ打鍵が前に無い語を先に除く
-    let may_repeat = surface.iter().any(is_kanji) &&
+    let may_repeat = surface.iter().any(@english.is_kanji) &&
       is_typed_before(self.symbols, at, edge.end)
     for path in before {
       let is_repeated = may_repeat && path.words.contains(edge.reading, surface)

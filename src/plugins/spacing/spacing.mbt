@@ -19,13 +19,8 @@ fn insert_spaces(
 }
 
 ///|
-fn is_letter(c : Char) -> Bool {
-  c is ('a'..<='z' | 'A'..<='Z')
-}
-
-///|
-fn is_digit(c : Char) -> Bool {
-  c is ('0'..<='9')
+fn is_word(c : Char) -> Bool {
+  c.is_ascii_alphabetic() || c.is_ascii_digit()
 }
 
 ///|
@@ -46,7 +41,7 @@ fn is_laughter(chars : Array[Char], at : Int32) -> Bool {
   end > at &&
   start >= 0 &&
   @english.is_japanese(chars[start]) &&
-  !(chars.get(end) is Some(c) && (is_letter(c) || is_digit(c)))
+  !chars.get(end).map_or(false, is_word)
 }
 
 ///|
@@ -58,7 +53,6 @@ pub(all) struct SpaceScripts {}
 pub impl @plugins.Plugin for SpaceScripts with fn on_convert(_, request, next~) {
   next(request).map_text(text => {
     insert_spaces(request.left, text, (chars, i) => {
-      let is_word = c => is_letter(c) || is_digit(c)
       if @english.is_japanese(chars[i]) {
         is_word(chars[i - 1]) && !is_laughter(chars, i - 1)
       } else {
@@ -66,7 +60,7 @@ pub impl @plugins.Plugin for SpaceScripts with fn on_convert(_, request, next~) 
         is_word(chars[i]) &&
         !is_laughter(chars, i) &&
         !(chars.length() - i <= PENDING_LENGTH &&
-        chars[i:].all(c => c is ('a'..<='z')))
+        chars[i:].all(c => c.is_ascii_lowercase()))
       }
     })
   })
@@ -89,17 +83,20 @@ pub(all) struct SpaceUnits {}
 pub impl @plugins.Plugin for SpaceUnits with fn on_convert(_, request, next~) {
   next(request).map_text(text => {
     insert_spaces(request.left, text, (chars, i) => {
-      guard is_digit(chars[i - 1]) && is_letter(chars[i]) else { return false }
+      guard chars[i - 1].is_ascii_digit() && chars[i].is_ascii_alphabetic() else {
+        return false
+      }
       let mut start = i - 1
-      while start > 0 && (is_digit(chars[start - 1]) || chars[start - 1] is '.') {
+      while start > 0 &&
+            (chars[start - 1].is_ascii_digit() || chars[start - 1] is '.') {
         start -= 1
       }
       let mut end = i
-      while end < chars.length() && is_letter(chars[end]) {
+      while end < chars.length() && chars[end].is_ascii_alphabetic() {
         end += 1
       }
-      !(start > 0 && is_letter(chars[start - 1])) &&
-      !(chars.get(end) is Some(c) && is_digit(c)) &&
+      !(start > 0 && chars[start - 1].is_ascii_alphabetic()) &&
+      !(chars.get(end) is Some(c) && c.is_ascii_digit()) &&
       units.contains(String::from_array(chars[i:end]))
     })
   })
@@ -121,7 +118,7 @@ pub impl @plugins.Plugin for SpaceParentheses with fn on_convert(
         (before, '(') =>
           @english.is_japanese(before) ||
           (
-            (is_letter(before) || is_digit(before)) &&
+            is_word(before) &&
             chars.get(i + 1) is Some(inside) &&
             @english.is_japanese(inside)
           )

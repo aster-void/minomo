@@ -37,7 +37,7 @@ fn EnglishSentence::ends_with_english(
   let is_unfinished_kana = !is_whole &&
     word.length() <= 2 &&
     chunk.iter().last() is Some('a'..<='z' as c) &&
-    !(c is ('a' | 'i' | 'u' | 'e' | 'o'))
+    !@romaji.is_vowel(c)
   // 一覧に無くても、大文字で始めた綴りは、日本語の打鍵ではない (`I`・`Fireship`)
   let is_capitalized = chunk.has_suffix(word) &&
     word.get_char(0) is Some('A'..<='Z')
@@ -66,7 +66,7 @@ fn is_list_marker(raw : String) -> Bool {
     ['-' | '*' | '+' | '>'] => true
     ['#', ..] => chars.length() <= 6 && chars.iter().all(c => c == '#')
     [.. digits, '.'] =>
-      digits.length() > 0 && digits.iter().all(c => c is ('0'..<='9'))
+      digits.length() > 0 && digits.iter().all(c => c.is_ascii_digit())
     _ => false
   }
 }

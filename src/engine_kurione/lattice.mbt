@@ -90,11 +90,6 @@ priv struct Edge {
 }
 
 ///|
-fn is_kanji(c : Char) -> Bool {
-  c is ('々' | '\u{3400}'..<='\u{4DBF}' | '\u{4E00}'..<='\u{9FFF}')
-}
-
-///|
 fn is_letter(c : Char?) -> Bool {
   c is Some('a'..<='z' | 'A'..<='Z')
 }

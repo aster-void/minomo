@@ -234,7 +234,7 @@ fn doubles(c : Char) -> Bool {
 }
 
 ///|
-fn is_vowel(c : Char) -> Bool {
+pub fn is_vowel(c : Char) -> Bool {
   c is ('a' | 'i' | 'u' | 'e' | 'o')
 }
 
@@ -389,14 +389,12 @@ pub fn splits_kana(symbols : ArrayView[Char], at : Int32) -> Bool {
   guard symbols.get(at - 1) is Some(before) && symbols.get(at) is Some(after) else {
     return false
   }
-  if before == after &&
-    before is ('a'..<='z') &&
-    !(before is ('a' | 'i' | 'u' | 'e' | 'o')) {
+  if before == after && before is ('a'..<='z') && !is_vowel(before) {
     return true
   }
   for start in @cmp.maximum(at - LOOKAHEAD + 1, 0)..<at {
     let is_x = symbols[start:at + 1] == ['x', 'n'] &&
-      symbols.get(at + 1) is Some('a' | 'i' | 'u' | 'e' | 'o')
+      symbols.get(at + 1).map_or(false, is_vowel)
     if !is_x && units(symbols, start).any(unit => start + unit.length > at) {
       return true
     }
