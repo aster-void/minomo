@@ -33,6 +33,8 @@ pub(all) struct KeyEvent {
   command : @core.Command
   /// 未確定文字列の打鍵。未確定文字列が無ければ None
   raw : String?
+  /// 入力中なら、ライブ変換の結果を返す。表示が打鍵に追いついていなければ、エンジンを呼ぶので、使うときだけ呼び出す。
+  live : (() -> String raise @engine.EngineError)?
   /// 選べる候補も予測も無ければ None
   selection : Selection?
   /// 打鍵を、日本語はかな、英単語は英字のままにして読む。エンジンを呼ぶので、使うときだけ呼び出す。

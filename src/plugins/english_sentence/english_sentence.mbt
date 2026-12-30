@@ -1,6 +1,5 @@
 ///|
 /// 空白を含む打鍵を空白で区切り、英単語でない区切りだけを変換する (`claude codewotukau` → claude code を使う)。すべて英単語なら、英語の文のまま残る。
-/// 最初の空白は Shift+Space で入れる。Space は変換に使うので、`I` や `make` だけでは英語の文と判定できない。
 struct EnglishSentence {
   /// `@engine.Engine::is_english` の `word` と `unfinished`
   is_english : (String, Bool) -> Bool
@@ -42,19 +41,48 @@ fn EnglishSentence::is_english_chunk(
 }
 
 ///|
-/// 空白に続けて Space を押したら、日本語を打った後なら変換し、英単語の後なら次の空白を入れる。
+/// 打鍵 `raw` のライブ変換の結果 `live` が、英単語で終わっているか。
+/// 変換結果で判定するので、`make` (負け) や `i` (い) のように日本語と重なる綴りは、日本語として表示している間は英単語とみなさない。
+fn EnglishSentence::ends_with_english(
+  self : EnglishSentence,
+  raw : String,
+  live : String,
+) -> Bool {
+  let chunk = raw.split(" ").last().unwrap()
+  let shown = live.to_array()
+  let length = shown
+    .rev_iter()
+    .take_while(c => c.is_ascii() && c != ' ')
+    .count()
+  let word = String::from_array(shown[shown.length() - length:])
+  let is_whole = word.length() == chunk.length()
+  // 日本語に続く短い綴りは、打ちかけのローマ字かもしれない (`kyouk` → 虚 UK)
+  let is_unfinished_kana = !is_whole &&
+    word.length() <= 2 &&
+    chunk.iter().last() is Some('a'..<='z' as c) &&
+    !(c is ('a' | 'i' | 'u' | 'e' | 'o'))
+  // 一覧に無くても、大文字で始めた綴りは、日本語の打鍵ではない (`I`・`Fireship`)
+  let is_capitalized = chunk.has_suffix(word) &&
+    word.get_char(0) is Some('A'..<='Z')
+  // 数字と記号だけの打鍵は、空白で区切った英語の文の中でだけ英語とみなす
+  let has_letter = word.iter().any(c => c.is_ascii_alphabetic())
+  word != "" &&
+  !is_unfinished_kana &&
+  (has_letter || (is_whole && raw.contains(" "))) &&
+  (is_capitalized || self.is_english_chunk(word, unfinished=false))
+}
+
+///|
+/// Shift+Space と、英単語の後の Space で空白を入れる。空白に続く Space は、`core` がその空白を除いて変換する。
 pub impl @plugins.Plugin for EnglishSentence with fn on_key(self, event, next~) {
   let is_space = event.command is Convert &&
     event.raw is Some(raw) &&
     (
       event.press.modifiers.shift ||
       (
-        !(event.selection is Some({ index: Some(_), .. })) &&
-        raw.contains(" ") &&
-        self.is_english_chunk(
-          raw.split(" ").last().unwrap().to_owned(),
-          unfinished=false,
-        )
+        event.live is Some(live) &&
+        !raw.has_suffix(" ") &&
+        self.ends_with_english(raw, live())
       )
     )
   next(if is_space { { ..event, command: Insert(' '), } } else { event })

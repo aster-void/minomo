@@ -11,6 +11,8 @@ pub fn handle(State, &@engine.Engine, String, Command) -> Step
 
 pub fn idle(State, &@engine.Engine, String) -> State raise @engine.EngineError
 
+pub fn live(State, &@engine.Engine, String) -> (() -> String raise @engine.EngineError)?
+
 pub fn view(State) -> View
 
 // Errors

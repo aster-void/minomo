@@ -7,7 +7,7 @@ async fn main {
       flags=[
         FlagArg(
           "type-chars",
-          about="IBus 経由で 1 文字ずつ打鍵し、行末で Enter を押す。行の中の空白は Space キー (変換)。<BS> <Esc> <Left> <Up> <Down> <Tab> <S-Esc> <S-Space> <Henkan> <Muhenkan> <Zenkaku_Hankaku> <F6>〜<F10> <C-a> <C-h> <C-m> <C-[> <FocusOut> も使える。<Candidates> は、表示中の候補の一覧を `[a|*b]` の形で出力する (`*` は選択中)。<Click> は、2 番目の候補をクリックする (fcitx5 だけ)",
+          about="IBus 経由で 1 文字ずつ打鍵し、行末で Enter を押す。行の中の空白は Space キー (変換)。<BS> <Esc> <Left> <Up> <Down> <Tab> <S-Esc> <S-Space> <Henkan> <Muhenkan> <Zenkaku_Hankaku> <F6>〜<F10> <C-a> <C-h> <C-m> <C-[> <FocusOut> も使える。<Candidates> は、表示中の候補の一覧を `[a|*b]` の形で出力する (`*` は選択中)。<Click> は、2 番目の候補をクリックする (fcitx5 だけ)。<Burst> の後は、行末の Enter まで、応答もライブ変換も待たずに打鍵する (Minomo が処理しないキーは出力に現れない)",
         ),
         FlagArg(
           "fcitx5",
@@ -125,6 +125,8 @@ fn choices(
     ignore(if c == ' ' { press(Space, true) } else { press(Char(c), false) })
   }
   show(session.idle())
+  // 英単語の後の Space は空白を入れる。空白の後の Space は、その空白を除いて変換する
+  ignore(press(Space, true))
   show(press(Space, false))
   for n in 6..<=10 {
     show(press(F(n), false))

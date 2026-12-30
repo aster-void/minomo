@@ -11,6 +11,7 @@ fn run(
         press: { key: Unknown, modifiers: @key.no_modifiers, },
         command: Exit,
         raw,
+        live: None,
         selection: None,
         reading: raw => "<\{raw}>",
       },

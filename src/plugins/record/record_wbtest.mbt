@@ -57,6 +57,7 @@ fn record(
         press: { key, modifiers: @key.no_modifiers, },
         command,
         raw: state.raw(),
+        live: None,
         selection: None,
         reading: raw => raw,
       },

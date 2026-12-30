@@ -165,7 +165,13 @@ fn Client::type_line(
     })
   }
   let mut rest = line[:]
+  let mut burst = false
   while rest != "" {
+    if rest.strip_prefix("<Burst>") is Some(next) {
+      burst = true
+      rest = next
+      continue
+    }
     if rest.strip_prefix("<FocusOut>") is Some(next) {
       self.notify(context, "FocusOut", "", _ => ())
       self.notify(context, "FocusIn", "", _ => ())
@@ -196,7 +202,7 @@ fn Client::type_line(
         }
         (char.to_string(), keyval, 0)
       })
-    self.press(context, name, keyval, modifiers)
+    self.press(context, name, keyval, modifiers, burst~)
     rest = rest.strip_prefix(name).unwrap()
   }
   self.press(context, "", 0xFF0D, 0) // Enter
@@ -215,27 +221,28 @@ fn Client::press(
   name : String,
   keyval : Int32,
   modifiers : Int32,
+  burst~ : Bool = false,
 ) -> Unit raise {
   let signature = match self.framework {
     IBus => "uuu"
     Fcitx5 => "uuubu"
   }
+  let iface = self.framework.input_context()
+  let write = (e : @dbus.Encoder) => {
+    e.u32(keyval)
+    e.u32(0) // keycode
+    e.u32(modifiers)
+    if self.framework is Fcitx5 {
+      e.bool(false) // isRelease
+      e.u32(0) // time
+    }
+  }
+  if burst {
+    ignore(self.send(context, iface, "ProcessKeyEvent", signature, write))
+    return
+  }
   let handled = self
-    .call(
-      context,
-      self.framework.input_context(),
-      "ProcessKeyEvent",
-      signature,
-      e => {
-        e.u32(keyval)
-        e.u32(0) // keycode
-        e.u32(modifiers)
-        if self.framework is Fcitx5 {
-          e.bool(false) // isRelease
-          e.u32(0) // time
-        }
-      },
-    )
+    .call(context, iface, "ProcessKeyEvent", signature, write)
     .bool()
   // 処理されなかったキーは、応答の時点でアプリに届く。後から届く確定とは順序が入れ替わる
   if !handled {
@@ -276,6 +283,28 @@ fn Client::call(
   signature : String,
   write : (@dbus.Encoder) -> Unit,
 ) -> @dbus.Decoder raise {
+  let serial = self.send(path, iface, name, signature, write)
+  for ;; {
+    let (message, fields) = self.receive()
+    if fields.reply_serial == Some(serial) {
+      let body = @dbus.Decoder::new(message.body)
+      // ERROR
+      guard message.msg_type != 3 else { fail("\{name}: \{body.string()}") }
+      return body
+    }
+  }
+}
+
+///|
+/// 応答を待たずにメソッドを呼び、呼び出しの番号を返す。
+fn Client::send(
+  self : Client,
+  path : String,
+  iface : String,
+  name : String,
+  signature : String,
+  write : (@dbus.Encoder) -> Unit,
+) -> Int32 raise {
   let serial = self.serial
   self.serial += 1
   let e = @dbus.Encoder::new()
@@ -296,15 +325,7 @@ fn Client::call(
       ),
     ),
   )
-  for ;; {
-    let (message, fields) = self.receive()
-    if fields.reply_serial == Some(serial) {
-      let body = @dbus.Decoder::new(message.body)
-      // ERROR
-      guard message.msg_type != 3 else { fail("\{name}: \{body.string()}") }
-      return body
-    }
-  }
+  serial
 }
 
 ///|

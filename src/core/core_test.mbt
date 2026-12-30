@@ -126,6 +126,33 @@ test "Convert は候補を循環し、次の文字で確定して入力を続け
 }
 
 ///|
+test "Convert は打鍵の末尾の空白 1 つを除く" {
+  for case in [("ka ", "ka"), ("ka  ", "ka "), (" ", " ")] {
+    let s = Session::new()
+    s.type_(case.0)
+    ignore(s.press(Convert))
+    assert_eq(s.state.raw(), Some(case.1))
+    assert_eq(s.engine.calls, ["convert L|\{case.1}"])
+  }
+}
+
+///|
+test "live は、表示が最新ならエンジンを呼ばない" {
+  let s = Session::new()
+  let live = () => @core.live(s.state, s.engine, "L").map(live => live())
+  assert_eq(live(), None)
+  s.type_("ka")
+  s.idle()
+  assert_eq(live(), Some("<ka>"))
+  assert_eq(s.engine.calls, ["live L|ka"])
+  s.type_("k")
+  assert_eq(live(), Some("<kak>"))
+  assert_eq(s.engine.calls, ["live L|ka", "live L|kak"])
+  ignore(s.press(Convert))
+  assert_eq(live(), None)
+}
+
+///|
 test "変換の取り消しと打鍵の削除" {
   let s = Session::new()
   s.type_("ka")

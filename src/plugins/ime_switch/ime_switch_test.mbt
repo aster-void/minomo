@@ -3,6 +3,7 @@ let event : @plugins.KeyEvent = {
   press: { key: Char('a'), modifiers: @key.no_modifiers, },
   command: Insert('a'),
   raw: None,
+  live: None,
   selection: None,
   reading: raw => raw,
 }

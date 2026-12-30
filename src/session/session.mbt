@@ -146,6 +146,7 @@ fn Session::press(self : Session, press : @key.Press) -> Array[Effect] {
     press,
     command: command(press),
     raw: self.state.raw(),
+    live: @core.live(self.state, self.engine, self.left),
     selection: selected(self.state).map(s => {
       index: s.index,
       count: s.candidates.length(),

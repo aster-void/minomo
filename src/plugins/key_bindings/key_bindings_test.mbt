@@ -14,6 +14,7 @@ fn press(
         press: { key, modifiers, },
         command: Exit,
         raw: None,
+        live: None,
         selection,
         reading: raw => raw,
       },

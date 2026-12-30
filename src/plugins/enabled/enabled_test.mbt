@@ -157,3 +157,57 @@ test "空白で区切った打鍵のうち、英単語でないものだけを�
   engine.accepted(input("a->b pen"), "確定")
   assert_eq(echo.accepted, [("a→b pen", "確定")])
 }
+
+///|
+test "英単語の後の Space は空白を入れ、空白の後の Space は空白を除いて変換する" {
+  let echo = Echo::{ accepted: [], }
+  // 打鍵した後の、未確定文字列と、変換中かどうか
+  let press = (keys : Array[@key.Key], idle : Bool) => {
+    let plugins = plugins()
+    let session = @session.Session::new(@plugins.plug(echo, plugins), plugins)
+    let mut shown = ("", false)
+    for key in keys {
+      let effects = session.handle(Key({ key, modifiers: @key.no_modifiers, }))
+      if idle {
+        effects.append(session.idle())
+      }
+      for effect in effects {
+        if effect is Preedit(Some({ text, converted, })) {
+          shown = (text, converted)
+        }
+      }
+    }
+    shown
+  }
+  let keys = (typed : String) => {
+    typed
+    .iter()
+    .map(c => if c == ' ' { @key.Key::Space } else { Char(c) })
+    .to_array()
+  }
+  let cases = [
+    ("pen ", "pen ", false),
+    ("pen a ", "pen a ", false),
+    ("かpen ", "か pen ", false),
+    ("pen 12 ", "pen 12 ", false),
+    ("Neko ", "Neko ", false),
+    ("pen  ", "pen", true),
+    ("pen   ", "pen2", true),
+    ("pen a  ", "pen a", true),
+    ("かな ", "かな", true),
+    ("pe ", "pe", true),
+    ("12 ", "12", true),
+    // 日本語に続く、打ちかけのローマ字
+    ("かam ", "かam", true),
+  ]
+  for case in cases {
+    let (typed, text, converted) = case
+    assert_eq(press(keys(typed), true), (text, converted))
+    // 未処理のキーがあって、ライブ変換が行われていなくても、同じ動作になる
+    assert_eq(press(keys(typed), false).1, converted)
+  }
+  // 置き換えた後の Space は変換
+  assert_true(press([..keys("pen"), F(7), Space], true).1)
+  // 変換中の Backspace は、空白を除いた打鍵に戻る
+  assert_eq(press([..keys("pen  "), Backspace], true), ("pen", false))
+}

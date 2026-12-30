@@ -47,7 +47,7 @@ pub fn State::raw(self : State) -> String? {
 #derive(Eq, Debug)
 pub(all) enum Command {
   Insert(Char)
-  /// 変換する。変換中なら、次の候補を選ぶ。
+  /// 変換する。打鍵の末尾の空白 1 つは、除いてから変換する。変換中なら、次の候補を選ぶ。
   Convert
   Commit
   /// 入力中なら打鍵を削除し、変換中なら入力中に戻る。
@@ -244,7 +244,13 @@ pub fn handle(
     }
     (Composing(..) | Converted(_) | Replaced(_), Select(_)) =>
       Step::keep(state, handled=true)
-    (Composing(raw~, ..), Convert) => convert(state, engine, { left, raw, })
+    (Composing(raw~, ..), Convert) => {
+      let raw = match raw.strip_suffix(" ") {
+        Some(rest) if rest != "" => rest.to_owned()
+        _ => raw
+      }
+      convert(state, engine, { left, raw, })
+    }
     (Replaced(source, _), Convert) => convert(state, engine, source)
     (Composing(raw~, live~), DeleteBack) =>
       Step::keep(delete_last(engine, left, raw, live), handled=true)
@@ -269,6 +275,17 @@ pub fn handle(
     (Composing(..) | Converted(_) | Replaced(_), Exit) =>
       commit(state, engine, left, next=Empty, handled=false)
   }
+}
+
+///|
+/// 入力中なら、打鍵の全体に対するライブ変換の結果を返す関数
+pub fn live(
+  state : State,
+  engine : &@engine.Engine,
+  left : String,
+) -> (() -> String raise @engine.EngineError)? {
+  guard state is Composing(raw~, live~) else { return None }
+  Some(() => fresh_live(engine, { left, raw, }, live).text)
 }
 
 ///|

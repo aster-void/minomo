@@ -34,6 +34,17 @@ cases=(
   'make<S-Space>it<BS><BS><BS>' '負け'
   'claude<S-Space>code wotukau <Down>' 'claude code をつかう'    # 英単語の後の Space は空白、ほかの後は変換
   'googlewotukau <S-Space>it works' 'Google を使う it works'
+  'printer cable' 'printer cable'
+  'I have a pen.' 'I have a pen.'
+  'korehaprinter wotukau' 'これは printer を使う'
+  'make it' '負けIT'                                      # 日本語として表示している綴りの後は変換
+  'printer  a' 'printerあ'                                # 空白の後の Space は、空白を除いて変換
+  'printer  <BS> cable' 'printer cable'
+  # 打鍵が速くてライブ変換が行われなくても、Space の動作は変わらない
+  '<Burst>printer cable' 'printer cable'
+  '<Burst>korehaprinter wotukau' 'これは printer を使う'
+  '<Burst>make it' '負けIT'
+  '<Burst>printer  a' 'printerあ'
   'yomodachinikarita' '友達に借りた'                      # 打ち間違い
   'cinisitemiru' 'CI にしてみる'
   'comattacoto...' '困ったこと...'
@@ -42,7 +53,7 @@ cases=(
   'か゛っこうへいく、' '学校へ行く、'                       # OS のかな配列の keysym
   'か゛っこう<F7>' 'ガッコウ'
   'か゛<BS>は゜んをたへ゛る' 'パンを食べる'
-  'em-dash <Up>' '—'                                      # 記号の名前。最後の候補
+  'em-dash  <Up>' '—'                                     # 記号の名前。最後の候補
   'korehats' 'これはts'                                   # ライブ変換では、末尾を打っている途中とみなす
   'korehats ' 'これは TS'
   'puzzledesu' 'puzzle です'                              # 英単語の中の zl を → にしない
