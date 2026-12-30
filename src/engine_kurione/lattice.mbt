@@ -361,6 +361,12 @@ fn edges(
           stack.push((end, next, reading + unit.kana, [..ends, end], spelling))
         }
       }
+      // 名前の中の区切り (`ミ＝ゴ`)。`a=b` を日本語として読めるとみなさないように、`units` には含めない
+      if symbols[position] == '=' &&
+        dictionary.advance(prefix, '=') is Some(next) {
+        let end = position + 1
+        stack.push((end, next, reading + "=", [..ends, end], spelling))
+      }
     }
   }
   let mut prefix = dictionary.english()

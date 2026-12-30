@@ -50,7 +50,9 @@ const COMMON_ENGLISH_LETTER_COST : Int32 = 900
 ///|
 /// 日本語の語の見出しに使える文字。ほかの文字を含む見出しは、打鍵から作れない。
 fn is_reading(key : String) -> Bool {
-  key.iter().all(c => c is ('ぁ'..<='ゖ' | 'ー' | '、' | '。' | '・'))
+  key
+  .iter()
+  .all(c => c is ('ぁ'..<='ゖ' | 'ー' | '、' | '。' | '・' | '='))
 }
 
 ///|

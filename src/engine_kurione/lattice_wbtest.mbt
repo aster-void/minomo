@@ -411,3 +411,17 @@ test "2 つの変換の違う所" {
   // 英単語を含む違いは比べない
   assert_eq(differences("nozennno"), None)
 }
+
+///|
+test "`=` を含む語" {
+  let dictionary = dictionary([
+    word("み", 100, "身"),
+    word("ご", 100, "語"),
+    word("み=ご", 100, "ミ＝ゴ"),
+  ])
+  let convert = (symbols : String) => {
+    Search::new(dictionary).run(symbols.to_array(), 1)[0].text
+  }
+  assert_eq(convert("mi=go"), "ミ＝ゴ")
+  assert_eq(convert("go=mi"), "語=身")
+}

@@ -126,6 +126,22 @@ test "英数字に挟まれた句点" {
 }
 
 ///|
+test "名前の中の区切り" {
+  let cases = [
+    ("", "レヴィ=ストロース", "レヴィ＝ストロース"),
+    ("", "ミー=ゴ", "ミー＝ゴ"),
+    ("サン", "=テグジュペリ", "＝テグジュペリ"),
+    ("", "キー=値", "キー=値"),
+    ("", "x=1", "x=1"),
+  ]
+  for case in cases {
+    let (left, text, expected) = case
+    let punctuation = @symbols.Punctuation::{ }
+    assert_eq(postprocess([punctuation], left, text, typed="="), expected)
+  }
+}
+
+///|
 test "濁点と半濁点" {
   let cases = [
     ("か゛っこう", "がっこう"),
