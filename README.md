@@ -106,9 +106,12 @@ fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/minomo ─┬─ connection/d
                                              ├─ plugins/enabled ── plugins/* ── plugins
                                              ├─ platform/unix ── ctx ── config
                                              └─ engines ─┬─ engine_kurione ────┬─ dictionary
+                                                         │                     ├─ english
+                                                         │                     ├─ path
                                                          │                     ├─ romaji
                                                          │                     └─ zenz
-                                                         └─ engine_plain_zenz ─┬─ romaji
+                                                         └─ engine_plain_zenz ─┬─ path
+                                                                               ├─ romaji
                                                                                └─ zenz
 ```
 
