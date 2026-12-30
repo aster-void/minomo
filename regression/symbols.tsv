@@ -38,3 +38,12 @@ tukau&hearts;	使う♥
 https://github.com/aster-void/minomo/issues/12	https://github.com/aster-void/minomo/issues/12
 ~/foo-bar/zhao	~/foo-bar/zhao
 kakko(tasuke)desu	カッコ (助け) です
+
+# 負の数の前の ,
+-120,-45	-120,-45
+
+# 行頭の拡張子
+.rs,.tomlwohiraku	.rs、.toml を開く
+
+# 子音に続く z は、英単語の一部
+quartzhakirei	quartz はきれい

@@ -35,6 +35,8 @@ test "合字" {
   inspect(preprocess("puzzle"), content="puzzle")
   inspect(preprocess("......"), content="……")
   inspect(preprocess("uezksitazj"), content="ue↑sita↓")
+  // 子音に続く `z` は、英単語の一部
+  inspect(preprocess("herzhanonnzh"), content="herzhanonn←")
 }
 
 ///|
@@ -96,6 +98,7 @@ test "パスと URL の記号は変えない" {
 test "数字に挟まれた記号は変えない" {
   inspect(preprocess("2026-12-28,3.14,1/2"), content="2026-12-28,3.14,1/2")
   inspect(preprocess("3."), content="3。")
+  inspect(preprocess("5,-6,-a"), content="5,-6、-a")
 }
 
 ///|
@@ -134,5 +137,34 @@ test "濁点と半濁点" {
   ]
   for case in cases {
     assert_eq(preprocess(case.0), case.1)
+  }
+}
+
+///|
+test "行頭の拡張子の . は変えない" {
+  let cases = [
+    ("", ".rs,", ".rs、"),
+    ("foo ", ".rs,", ".rs、"),
+    ("", ".rsnohou,", "。rsnohou、"),
+    ("です", ".ne,", "。ne、"),
+    ("", "a.ne,", "a。ne、"),
+  ]
+  for case in cases {
+    let (left, typed, expected) = case
+    let mut received = ""
+    ignore(
+      (@symbols.Punctuation::{ } : &@plugins.Plugin).on_convert(
+        { left, symbols: @plugins.typed_symbols(typed), purpose: Live, },
+        next=request => {
+          received = request.symbols.map(s => s.text).join("")
+          {
+            symbols: request.symbols,
+            candidates: @engine.Candidates::plain("", []),
+            ends: [],
+          }
+        },
+      ),
+    )
+    assert_eq((typed, received), (typed, expected))
   }
 }
