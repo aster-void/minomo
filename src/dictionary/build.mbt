@@ -14,8 +14,10 @@ pub(all) struct Sources {
   parts : Map[String, PartOfSpeech]
   /// 一覧で選んだ英単語
   english : Array[String]
-  /// 一覧に無い英単語。小文字だけの綴り
+  /// 一覧に無い英単語。大文字と小文字だけが違う語 (`target` と `Target`) は、先にあるほうを使う
   common_english : Array[String]
+  /// 一覧にも `common_english` にも無い製品名・パッケージ名。打ち間違いを直した先にはしない
+  names : Array[String]
   /// 日本語の打鍵には混ぜず、空白で区切った打鍵が英単語かの判定だけに使う語。小文字だけの綴り
   spaced_english : Array[String]
   /// 小文字だけの英単語と、対応するカタカナの語
@@ -39,7 +41,7 @@ pub(all) struct Connections {
 const ENGLISH_COST : Int32 = 4000
 
 ///|
-/// `common_english` の語の生起コスト。大文字で始まる綴り (`CAPITALIZED_COST`) と同じく、長さに比例させる。
+/// `common_english` と `names` の語の生起コスト。大文字で始まる綴り (`CAPITALIZED_COST`) と同じく、長さに比例させる。
 const COMMON_ENGLISH_COST : Int32 = 4000
 
 ///|
@@ -228,14 +230,24 @@ pub fn build(sources : Sources, preprocess : (String) -> String) -> Bytes raise 
   }
   // 英単語の表記
   let used = Set::from_iter(english.values())
-  for word in sources.common_english {
-    let key = preprocess(word)
+  let add = (word : String, is_name : Bool) => {
+    let key = preprocess(word.to_lower())
     if !english.contains(key) {
+      english[key] = word
       used.add(word)
       let cost = COMMON_ENGLISH_COST +
         COMMON_ENGLISH_LETTER_COST * word.length()
       rows.push(("\{ENGLISH}\{key}", noun, noun, cost, word))
+      if is_name {
+        rows.push(("\{NAME}\{key}", noun, noun, 0, word))
+      }
     }
+  }
+  for word in sources.common_english {
+    add(word, false)
+  }
+  for word in sources.names {
+    add(word, true)
   }
   for word in sources.spaced_english {
     rows.push(("\{SPACED_ENGLISH}\{word}", noun, noun, 0, word))

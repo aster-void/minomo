@@ -119,6 +119,7 @@ Minomo は GPL-3.0-or-later です。rpm には次のものを同梱します。
 - [Meltype](https://github.com/meltype/Meltype) の辞書 (GPL-3.0-or-later・CC BY-SA 4.0 ほか。ファイルごとの出典とライセンスは、rpm の `LICENSE.meltype-dictionary` にある)
 - [EDICT2](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project) を Mozc の辞書の形にした [mozcdic-ut-edict2](https://github.com/utuhiro78/mozcdic-ut-edict2) (Electronic Dictionary Research and Development Group、CC BY-SA 4.0)
 - 英単語の表 [SCOWL](http://wordlist.aspell.net/) (SCOWL ライセンス。rpm の `LICENSE.scowl` にある)
+- ブランド名の表 [simple-icons](https://github.com/simple-icons/simple-icons) (CC0-1.0) と、パッケージ名の表 [nixpkgs](https://github.com/NixOS/nixpkgs) (MIT)
 - 英単語とカタカナの語の対応表 [e2k](https://github.com/Patchethium/e2k) (Patchethium、CC BY-SA 4.0)。出典は日本語版 Wiktionary と JMdict/EDICT
 - 固有名詞と地名の [Mozc UT Dictionaries](https://github.com/utuhiro78/merge-ut-dictionaries)。出典は [SudachiDict](https://github.com/WorksApplications/SudachiDict) (Apache-2.0・BSD-3-Clause)・[mecab-ipadic-NEologd](https://github.com/neologd/mecab-ipadic-neologd) (Apache-2.0)・日本語版 Wikipedia (CC BY-SA 4.0)・日本郵便の郵便番号データ
 - [toml-parser](https://github.com/moonbit-community/toml-parser) (Apache-2.0)

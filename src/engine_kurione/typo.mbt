@@ -313,7 +313,7 @@ const CORRECTED_ENGLISH_LETTERS : Int32 = 4
 
 ///|
 /// `at` から始まり、`typos_end` より前の打ち間違いを 1 か所直した、英単語すべてと、そのために読んだ範囲の終わり。
-/// 打鍵のとおりで英単語になる綴りと、大文字か数字を含む綴り (`Fireship`・`x264`) は直さない。
+/// 打鍵のとおりで英単語になる綴りと、大文字か数字を含む綴り (`Fireship`・`x264`) は直さない。一覧に無い名前 (`sshd`) を、綴りが近いだけの名前にもしない。
 /// 終わりの位置とコストが `worth` を満たさない語は含めない。`names` は、英単語を辞書の表記にするか。
 fn corrected_english(
   dictionary : @dictionary.Dictionary,
@@ -343,6 +343,7 @@ fn corrected_english(
         String::from_array(symbols[at:position]),
         unfinished=false,
       ) &&
+      !dictionary.is_name(spelling) &&
       !is_name(position) &&
       !is_identifier(symbols, at, position) {
       for token in dictionary.tokens(prefix) {

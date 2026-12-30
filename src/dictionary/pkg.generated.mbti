@@ -19,6 +19,7 @@ pub fn Dictionary::advance(Self, Prefix, Char) -> Prefix?
 pub fn Dictionary::connection(Self, PartOfSpeech, PartOfSpeech) -> Int32
 pub fn Dictionary::english(Self) -> Prefix?
 pub fn Dictionary::is_english(Self, String, unfinished~ : Bool) -> Bool
+pub fn Dictionary::is_name(Self, String) -> Bool
 pub fn Dictionary::is_proper_noun(Self, Token) -> Bool
 pub fn Dictionary::japanese(Self) -> Prefix
 pub fn Dictionary::loanword(Self, String) -> String?
@@ -45,6 +46,7 @@ pub(all) struct Sources {
   parts : Map[String, PartOfSpeech]
   english : Array[String]
   common_english : Array[String]
+  names : Array[String]
   spaced_english : Array[String]
   loanwords : Array[(String, Array[String])]
   excluded : Array[(String, String)]

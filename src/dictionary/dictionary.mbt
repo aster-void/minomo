@@ -228,13 +228,33 @@ const LOANWORD : Char = '\u{4}'
 /// 小文字だけの英単語 `word` を、日本語の文章で書くときのカタカナの語。
 /// 綴りがカタカナの語のローマ字でもある語 (`pen`) には無い。どちらの表記にするかを、`word` のままの確率で決めるため。
 pub fn Dictionary::loanword(self : Dictionary, word : String) -> String? {
-  let mut prefix = self.advance(self.japanese(), LOANWORD)
+  guard self.special(LOANWORD, word) is [token, ..] else { return None }
+  Some(token.surface)
+}
+
+///|
+/// `Sources` の `names` の語の見出しの先頭に付ける文字
+const NAME : Char = '\u{5}'
+
+///|
+/// 小文字の綴り `word` が、`Sources` の `names` の語か。
+pub fn Dictionary::is_name(self : Dictionary, word : String) -> Bool {
+  !(self.special(NAME, word) is [])
+}
+
+///|
+/// 先頭に `kind` を付けた見出し `word` の語
+fn Dictionary::special(
+  self : Dictionary,
+  kind : Char,
+  word : String,
+) -> Array[Token] {
+  let mut prefix = self.advance(self.japanese(), kind)
   for c in word {
-    guard prefix is Some(p) else { return None }
+    guard prefix is Some(p) else { return [] }
     prefix = self.advance(p, c)
   }
-  guard prefix is Some(p) && self.tokens(p) is [token, ..] else { return None }
-  Some(token.surface)
+  prefix.map_or([], p => self.tokens(p))
 }
 
 ///|

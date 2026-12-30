@@ -31,6 +31,16 @@
         url = "https://github.com/Patchethium/e2k/releases/download/0.2.0/katakana_dict.jsonl";
         sha256 = "bce5c1740f256565efa3462664966b14eb52a87f4272129e293f81308118c914";
       };
+      simpleIcons = pkgs.fetchurl {
+        url = "https://raw.githubusercontent.com/simple-icons/simple-icons/665f320c106486c2de51f338983f16a11a50bc61/data/simple-icons.json";
+        sha256 = "a485c95c9c916dc957341041cb29e5eb1988d4f08c13c93d064be8087ba7381f";
+      };
+      # パッケージ名の一覧に使う。packaging/minomo.spec と揃えるので、inputs の nixpkgs は使わない
+      packages = pkgs.fetchurl {
+        name = "nixpkgs.tar.gz";
+        url = "https://codeload.github.com/NixOS/nixpkgs/tar.gz/08188e72276848880a783b2a36619fe3766f3173";
+        sha256 = "2a36f3003556345e499b6ba2b25b7f2918e3ae7f03d574bf9195b75b91ddada2";
+      };
       # packaging/minomo.spec の Source11〜15
       mozcUt = name: rev: sha256: pkgs.fetchurl {
         url = "https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-${name}/${rev}/mozcdic-ut-${name}.txt.bz2";
@@ -58,6 +68,9 @@
         MINOMO_E2K = e2k;
         MINOMO_SCOWL = pkgs.runCommand "scowl.txt" { } ''
           bash ${./dictionary/scripts/scowl.sh} ${scowl} > $out
+        '';
+        MINOMO_NAMES = pkgs.runCommand "names.txt" { } ''
+          bash ${./dictionary/scripts/names.sh} ${simpleIcons} ${packages} > $out
         '';
       };
     };

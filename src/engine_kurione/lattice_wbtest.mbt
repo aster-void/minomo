@@ -36,6 +36,7 @@ fn dictionary(words : Array[@dictionary.Word]) -> @dictionary.Dictionary raise {
         },
         english: ["Zenn", "open", "quizlet"],
         common_english: [],
+        names: [],
         spaced_english: [],
         loanwords: [],
         excluded: [],

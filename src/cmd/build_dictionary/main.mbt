@@ -1,11 +1,12 @@
 ///|
-/// Mozc・Meltype・Mozc-UT・SCOWL・e2k の辞書と dictionary/ の一覧から、Minomo が実行時に読む辞書を作る。
+/// Mozc・Meltype・Mozc-UT・SCOWL・simple-icons・nixpkgs・e2k の辞書と dictionary/ の一覧から、Minomo が実行時に読む辞書を作る。
 fn main {
   try {
-    guard @env.args() is [_, mozc, mozc_ut, scowl, e2k, lists, out, .. meltype] &&
+    guard @env.args()
+      is [_, mozc, mozc_ut, scowl, names, e2k, lists, out, .. meltype] &&
       meltype is [_, ..] else {
       fail(
-        "usage: build_dictionary <Mozc の data/dictionary_oss> <dictionary/scripts/mozc-ut.sh の出力> <dictionary/scripts/scowl.sh の出力> <e2k の katakana_dict.jsonl> <dictionary> <出力> <Meltype の dictionaries/words/*.txt>",
+        "usage: build_dictionary <Mozc の data/dictionary_oss> <dictionary/scripts/mozc-ut.sh の出力> <dictionary/scripts/scowl.sh の出力> <dictionary/scripts/names.sh の出力> <e2k の katakana_dict.jsonl> <dictionary> <出力> <Meltype の dictionaries/words/*.txt>",
       )
     }
     let parts = @mozc.parts(text("\{mozc}/id.def"))
@@ -60,8 +61,11 @@ fn main {
       }
     }
     // 短い語とローマ字として読める語 (`hats`) は、日本語の打鍵の途中と一致するので、空白で区切った打鍵だけに使う
+    // `l` の綴りは小書きのかなになるだけなので、`l` を含む語 (`latte`) は、読めても日本語の打鍵とは一致しにくい
     let is_common = (word : String) => {
-      word.length() > 3 && !@romaji.is_readable(word.to_array(), 0)
+      let word = word.to_lower()
+      word.length() >= 3 &&
+      (word.contains("l") || !@romaji.is_readable(word.to_array(), 0))
     }
     let scowl = list(text(scowl))
     let common_english = scowl.filter(is_common)
@@ -92,6 +96,7 @@ fn main {
           parts,
           english,
           common_english,
+          names: list(text(names)).filter(is_common),
           spaced_english,
           loanwords: @e2k.loanwords(text(e2k)),
           excluded,

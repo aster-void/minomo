@@ -37,6 +37,7 @@ fn sources(words : Array[@dictionary.Word]) -> @dictionary.Sources {
     },
     english: ["GitHub", "Node.js", "pen", "server"],
     common_english: ["github", "citadel"],
+    names: ["Citadel", "mpv"],
     spaced_english: ["make"],
     loanwords: [
       ("server", ["サーバ", "サーバー"]),
@@ -314,4 +315,12 @@ test "英単語かを判定する" {
   assert_false(is_english("mak", false))
   assert_true(is_english("mak", true))
   assert_false(is_english("makes", true))
+}
+
+///|
+test "ほかの出典に無い名前を区別する" {
+  let dictionary = @dictionary.Dictionary::parse(build(sources([])))
+  assert_true(dictionary.is_english("mpv", unfinished=false))
+  assert_true(dictionary.is_name("mpv"))
+  assert_false(dictionary.is_name("citadel"))
 }
