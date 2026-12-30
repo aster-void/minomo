@@ -12,6 +12,8 @@ pub fn is_readable(ArrayView[Char], Int32) -> Bool
 
 pub fn read(ArrayView[Char]) -> Array[Kana]
 
+pub fn splits_kana(ArrayView[Char], Int32) -> Bool
+
 pub fn to_kana(ArrayView[Char]) -> String
 
 pub fn to_katakana(String) -> String

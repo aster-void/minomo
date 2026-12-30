@@ -53,7 +53,7 @@ test "ほかの記号列を含む合字" {
     ("a<<<b<<c", "a⋘b≪c"),
     ("a>>>b>>c", "a⋙b≫c"),
     ("a---b--c", "a—b–c"),
-    ("a//b/c", "a∥b・c"),
+    ("a//b/c", "a∥b/c"),
     ("a_|_b||c||", "a⊥b‖c‖"),
     ("a|>b<|c|-d|=e", "a▷b◁c⊢d⊨e"),
     ("a:=b=:c::d", "a≔b≕c∷d"),
@@ -81,12 +81,13 @@ test "パスと URL の記号は変えない" {
     ("~/.config/a", "~/.config/a"),
     ("./src/main.rswohiraku.", "./src/main.rswohiraku。"),
     ("https://example.com/a//b", "https://example.com/a//b"),
-    ("a,./b/c,d/e.", "a、./b/c、d・e。"),
+    ("a,./b/c,d/e.", "a、./b/c、d/e。"),
     ("https://example.com/?q=a&b=c", "https://example.com/?q=a&b=c"),
     ("https://example.com/a--b#c", "https://example.com/a--b#c"),
     ("~/foo-bar/zhao", "~/foo-bar/zhao"),
     ("https://example.com/miruno?", "https://example.com/miruno？"),
-    ("a/b.c", "a・b。c"),
+    ("src/app.tswohiraku.", "src/app.tswohiraku。"),
+    ("kyou/asita.go", "kyou/asita。go"),
     ("a...", "a…"),
     ("a~b", "a〜b"),
   ]
@@ -166,7 +167,9 @@ test "記号を打鍵のままにした候補" {
       @symbols.Punctuation::{ },
     ]
     let mut convert : @plugins.Convert = request => {
+      // エンジンは、`/` を `・` にすることがある
       let text = request.symbols.map(s => s.text).join("")
+      let text = text.replace_all(old="/", new="・")
       {
         symbols: request.symbols,
         candidates: @engine.Candidates::plain(text, ["別の候補"]),
@@ -188,6 +191,9 @@ test "記号を打鍵のままにした候補" {
   }
   assert_eq(candidates("a->b//[c],...", Candidates), [
     "a→b∥「c」、…", "a->b//[c]、…", "別の候補",
+  ])
+  assert_eq(candidates("a/b->c", Candidates), [
+    "a・b→c", "a/b->c", "別の候補",
   ])
   assert_eq(candidates("a,b.", Candidates), ["a、b。", "別の候補"])
   assert_eq(candidates("a->b", Live), ["a→b", "別の候補"])

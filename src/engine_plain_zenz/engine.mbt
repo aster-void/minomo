@@ -101,12 +101,20 @@ fn is_english_sentence(input : @engine.Input) -> Bool {
 }
 
 ///|
+/// 打鍵のかな。綴りからパスとわかるもののほかの `/` は、`・` にする。
+fn to_kana(symbols : String) -> String {
+  let chars = symbols.to_array()
+  let { separators, ambiguous, } = @path.Slashes::new(chars)
+  @romaji.to_kana(@path.separate(chars, [..separators, ..ambiguous.flatten()]))
+}
+
+///|
 /// 英単語を区別しないので、すべてかなにする。
 pub impl @engine.Engine for PlainZenz with fn reading(_, input) {
   if is_english_sentence(input) {
     return input.symbols
   }
-  @romaji.to_kana(input.symbols.to_array())
+  to_kana(input.symbols)
 }
 
 ///|
@@ -115,7 +123,7 @@ pub impl @engine.Engine for PlainZenz with fn live(self, input) {
     let ends = Array::makei(input.symbols.char_length(), i => i + 1)
     return { text: input.symbols, ends, others: [], suggestions: [], }
   }
-  let kana = @romaji.to_kana(input.symbols.to_array()).to_array()
+  let kana = to_kana(input.symbols).to_array()
   let (reading, pending) = split_pending(kana)
   let generated = []
   let mut text = ""
@@ -151,7 +159,7 @@ pub impl @engine.Engine for PlainZenz with fn convert(self, input) {
   if is_english_sentence(input) {
     return @engine.Candidates::plain(first, [])
   }
-  let kana = @romaji.to_kana(input.symbols.to_array())
+  let kana = to_kana(input.symbols)
   @engine.Candidates::plain(first, if kana == first { [] } else { [kana] })
 }
 

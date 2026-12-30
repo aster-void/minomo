@@ -24,6 +24,9 @@ cases=(
   'kyouha<FocusOut>korehapendesu' '今日はこれはペンです'
   'kyouha<BS><BS><BS>a' 'あ'                             # かな 1 つずつ削除する
   'nihonngoha<BS><BS>jinn' '日本人'
+  'src/app.tswohiraku' 'src/app.ts を開く'
+  'kyou/asita  ' '今日/明日'                             # 選ばなかった `/` の表記も、候補の上位に残す
+  'origin/main  <Down>' 'origin・main'
   'kyouu<BS>' '今日'
   'kyouhagoogle<BS><BS>le' '今日は Google'
   'nihongo<Esc>abc<Henkan>' '日本語<Esc>abc'

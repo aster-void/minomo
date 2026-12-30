@@ -318,6 +318,14 @@ const SPACED_COST : Int32 = 4000
 const OTHER_SPELLING_COST : Int32 = 5000
 
 ///|
+/// 直前の `run` の記号列の位置 `at` が、英単語だけの区間にあるか
+fn Search::is_english(self : Search, at : Int32) -> Bool {
+  self.chunks.any(chunk => {
+    chunk.start <= at && at < chunk.end && chunk.english is Some(_)
+  })
+}
+
+///|
 /// 直前の `run` の記号列の、英単語だけの区間のほかを、かなにしたもの
 fn Search::kana(self : Search) -> String {
   self.chunks

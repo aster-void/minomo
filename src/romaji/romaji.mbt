@@ -382,3 +382,24 @@ pub fn to_katakana(text : String) -> String {
     }),
   )
 }
+
+///|
+/// 位置 `at` が、かな 1 つの綴りの途中 (`k|a`) か、促音の子音の間 (`k|ka`) か。母音の前の `xn` (`xni`) は、ん でなく、x と、`n` で始まるかなとみなす。
+pub fn splits_kana(symbols : ArrayView[Char], at : Int32) -> Bool {
+  guard symbols.get(at - 1) is Some(before) && symbols.get(at) is Some(after) else {
+    return false
+  }
+  if before == after &&
+    before is ('a'..<='z') &&
+    !(before is ('a' | 'i' | 'u' | 'e' | 'o')) {
+    return true
+  }
+  for start in @cmp.maximum(at - LOOKAHEAD + 1, 0)..<at {
+    let is_x = symbols[start:at + 1] == ['x', 'n'] &&
+      symbols.get(at + 1) is Some('a' | 'i' | 'u' | 'e' | 'o')
+    if !is_x && units(symbols, start).any(unit => start + unit.length > at) {
+      return true
+    }
+  }
+  false
+}

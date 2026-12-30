@@ -57,3 +57,19 @@ thimu/ba-na-zu=ri-	ティム・バーナーズ＝リー
 ire-nu/jorio=kyuri-	イレーヌ・ジョリオ＝キュリー
 i-ronn/masuku	イーロン・マスク
 x=1	x=1
+# パス
+src/app.ts	src/app.ts
+src/app.tswohiraku	src/app.ts を開く
+docs/README.mdwoyomu	docs/README.md を読む
+src/index.js,src/app.tsxwotukau	src/index.js、src/app.tsx を使う
+.github/workflows/ci.yml	.github/workflows/ci.yml
+src/components/	src/components/
+origin/mainwomiru	origin/main を見る
+feat/android-ui	feat/android-ui
+iOS/Android	iOS/Android
+# 日本語の区切り
+kyou/asita	今日・明日
+ra-men/udon	ラーメン・うどん
+otoko/onnna.sore	男・女。それ
+kyou/asitaha,src/app.ts	今日・明日は、src/app.ts
+12/31niiku	12/31 に行く

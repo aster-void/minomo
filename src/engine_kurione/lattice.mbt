@@ -170,12 +170,15 @@ const NAME_KANA : Int32 = 6
 const DIGIT_KANA : Int32 = 4
 
 ///|
-/// `at` から `end` までが、変数名 (`ime_bench`)・パス・URL の一部か。`.` と `/` は、文の区切りならプラグインが `。` と `・` にしている。
+/// `at` から `end` までが、変数名 (`ime_bench`)・パス・URL の一部か。`.` と `/` は、文の区切りなら `。` と `・` になっている。
 fn is_identifier(symbols : ArrayView[Char], at : Int32, end : Int32) -> Bool {
   let is_word = i => {
     symbols.get(i) is Some('a'..<='z' | 'A'..<='Z' | '0'..<='9')
   }
+  // `-` でつないだ綴り (`feat/android-ui`) の全体が、`/` の隣にあるか
+  let part = c => c is ('a'..<='z' | 'A'..<='Z' | '0'..<='9' | '-' | '_')
   let continues = match symbols.get(end) {
+    Some('-') => symbols[end:].iter().drop_while(part).next() is Some('/')
     Some('_') => is_word(end + 1)
     Some(':') => symbols.get(end + 1) is Some('/')
     Some('.' | '/') => true
@@ -183,6 +186,7 @@ fn is_identifier(symbols : ArrayView[Char], at : Int32, end : Int32) -> Bool {
   }
   continues ||
   (match symbols.get(at - 1) {
+    Some('-') => symbols[:at].rev_iter().drop_while(part).next() is Some('/')
     Some('_') => is_word(at - 2)
     Some('.' | '/') => true
     _ => false
@@ -299,7 +303,7 @@ fn spellings(
         may_have_digit &&
         symbols.get(end) is Some('0'..<='9') &&
         !@romaji.is_kana(symbols[at:end]) &&
-        !splits_kana(symbols, at)
+        !@romaji.splits_kana(symbols, at)
       ) ||
       is_identifier(symbols, at, end) ||
       is_camel_case(symbols[at:end]) {
@@ -1034,7 +1038,7 @@ fn literals(
   at : Int32,
   end : Int32,
 ) -> Array[Edge] {
-  guard is_letter(symbols.get(at)) && !splits_kana(symbols, at) else {
+  guard is_letter(symbols.get(at)) && !@romaji.splits_kana(symbols, at) else {
     return []
   }
   let edges = []
@@ -1043,7 +1047,7 @@ fn literals(
     let is_word = c.is_ascii_alphabetic() || c.is_ascii_digit()
     guard is_word || c is '-' else { break }
     if is_word &&
-      !splits_kana(symbols, i + 1) &&
+      !@romaji.splits_kana(symbols, i + 1) &&
       !@romaji.is_kana(symbols[at:i + 1]) {
       edges.push(literal(dictionary, symbols, at, i + 1))
     }
@@ -1066,26 +1070,6 @@ fn literal(
     dictionary.unlisted().noun,
     CAPITALIZED_COST + CAPITALIZED_LETTER_COST * (end - at),
   )
-}
-
-///|
-/// 位置 `at` が、かな 1 つの綴りの途中 (`k|a`) か、促音の子音の間 (`k|ka`) か。母音の前の `xn` (`xni`) は、ん でなく、x と、`n` で始まるかなとみなす。
-fn splits_kana(symbols : ArrayView[Char], at : Int32) -> Bool {
-  guard symbols.get(at - 1) is Some(before) && symbols.get(at) is Some(after) else {
-    return false
-  }
-  if before == after && is_consonant(before) {
-    return true
-  }
-  for start in @cmp.maximum(at - @romaji.LOOKAHEAD + 1, 0)..<at {
-    let is_x = symbols[start:at + 1] == ['x', 'n'] &&
-      symbols.get(at + 1) is Some('a' | 'i' | 'u' | 'e' | 'o')
-    if !is_x &&
-      @romaji.units(symbols, start).any(unit => start + unit.length > at) {
-      return true
-    }
-  }
-  false
 }
 
 ///|

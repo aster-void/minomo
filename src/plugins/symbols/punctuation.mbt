@@ -1,24 +1,24 @@
 ///|
-/// 記号を日本語の約物にする。数字に挟まれた `.` `,` `/` は、小数・桁区切り・日付などなので変えない。負の数の前の `,` (`1,-2`) と、行頭か空白の後の短い拡張子 (`.rs,`) の `.` も変えない。長音はローマ字の解釈に含まれるので、エンジンが扱う。
+/// 記号を日本語の約物にする。数字に挟まれた `.` と `,` は、小数と桁区切りなので変えない。負の数の前の `,` (`1,-2`) と、行頭か空白の後の短い拡張子 (`.rs,`) の `.` も変えない。長音はローマ字の解釈に含まれるので、エンジンが扱う。
 /// 英数字に挟まれた `.` (`foo.sendTo`) も変えないが、打鍵では `desu.korekara` と区別できないので、変換結果で判定する。
+/// `/` は、パスかどうかをエンジンが決める。
 /// `=` は、名前の区切り (`レヴィ＝ストロース`) かどうかを、変換結果で判定する。
 pub(all) struct Punctuation {}
 
 ///|
 pub impl @plugins.Plugin for Punctuation with fn on_convert(_, request, next~) {
   let chars = request.symbols.map(s => s.first_char())
-  let is_path = path_symbols(chars)
+  let is_path = @path.literals(chars)
   let is_digit = i => chars.get(i) is Some('0'..<='9')
   let symbols = request.symbols.mapi((i, symbol) => {
     let text = match chars[i] {
       _ if is_path[i] => return symbol
-      '.' | ',' | '/' if is_digit(i - 1) && is_digit(i + 1) => return symbol
+      '.' | ',' if is_digit(i - 1) && is_digit(i + 1) => return symbol
       ',' if is_digit(i - 1) && chars.get(i + 1) == Some('-') && is_digit(i + 2) =>
         return symbol
       '.' if is_extension(request.left, chars, i) => return symbol
       '.' => "。"
       ',' => "、"
-      '/' => "・"
       '[' => "「"
       ']' => "」"
       '~' => "〜"

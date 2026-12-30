@@ -58,7 +58,7 @@ pub(all) struct Ligature {}
 ///|
 pub impl @plugins.Plugin for Ligature with fn on_convert(_, request, next~) {
   let { symbols, .. } = request
-  let is_path = path_symbols(symbols.map(s => s.first_char()))
+  let is_path = @path.literals(symbols.map(s => s.first_char()))
   let is_z = i => symbols.get(i) is Some({ text: "z", .. }) && !is_path[i]
   // 子音に続く `z` は、英単語の一部 (`Franzl`)。`n` は 1 つなら英単語、2 つなら ん とみなす
   let is_consonant = i => {

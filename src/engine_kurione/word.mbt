@@ -41,7 +41,7 @@ fn prefix_ends(symbols : ArrayView[Char], at : Int32) -> Ends {
 fn plural_end(symbols : ArrayView[Char], end : Int32) -> Int32? {
   if symbols.get(end) is Some('s') &&
     symbols[end - 1] != 's' &&
-    !splits_kana(symbols, end + 1) {
+    !@romaji.splits_kana(symbols, end + 1) {
     Some(end + 1)
   } else {
     None
@@ -110,7 +110,7 @@ fn formed_words(
   japanese : Int32,
 ) -> (Array[Edge], Int32) {
   let mut read = at + @romaji.LOOKAHEAD
-  if !is_letter(symbols.get(at)) || splits_kana(symbols, at) {
+  if !is_letter(symbols.get(at)) || @romaji.splits_kana(symbols, at) {
     return ([], read)
   }
   let found = Set([])
@@ -145,7 +145,7 @@ fn formed_words(
     let edge = literal(dictionary, symbols, at, end)
     // `made-in` の後の `no`
     let is_before_n = symbols[end - 1] == 'n' && symbols.get(end) == Some('n')
-    if (is_before_n || !splits_kana(symbols, end)) &&
+    if (is_before_n || !@romaji.splits_kana(symbols, end)) &&
       !@romaji.is_kana(symbols[at:end]) &&
       // 続きの打鍵で日本語の語になる綴り (`no-top` → ノートパソコン)
       (end < symbols.length() || edge.token.cost < japanese) {

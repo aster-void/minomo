@@ -152,7 +152,7 @@ test "空白で区切った区間に日本語が無ければ、記号を打鍵�
   // 綴りから作った記号は、打鍵のままにしない
   assert_eq(texts("\\alpha a."), ["α a.", "α a.2"])
   // パスは空白で終わる
-  assert_eq(texts("~/pen かな/かな")[0], "~/pen かな・かな")
+  assert_eq(texts("~/pen かな/かな")[0], "~/pen かな/かな")
   let { text, suggestions, .. } = engine.live(input("\\alp \\saxophon"))
   assert_eq(text, "\\alp \\saxophon")
   assert_eq(suggestions.map(c => c.text), ["\\alp 🎷"])

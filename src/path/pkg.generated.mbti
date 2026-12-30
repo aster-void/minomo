@@ -1,0 +1,20 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/minomo/path"
+
+// Values
+pub fn literals(ArrayView[Char]) -> Array[Bool]
+
+pub fn separate(Array[Char], Array[Int32]) -> Array[Char]
+
+// Errors
+
+// Types and methods
+pub(all) struct Slashes {
+  separators : Array[Int32]
+  ambiguous : Array[Array[Int32]]
+}
+pub fn Slashes::new(ArrayView[Char]) -> Self
+
+// Type aliases
+
+// Traits

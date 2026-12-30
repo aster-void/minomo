@@ -505,3 +505,18 @@ test "一覧の語から作った語" {
   assert_eq(text("pre-"), "pre-")
   assert_eq(text("is-rust-openno"), "is-rust-openの")
 }
+
+///|
+test "`/` の解釈を決めるときに除く、打ちかけのローマ字" {
+  let cases = [
+    ("kyou/asit", 1),
+    ("kyou/ash", 2),
+    ("kyou/asita", 0),
+    ("kyou/an", 0),
+    ("src/test", 0),
+    ("kyou/", 0),
+  ]
+  for case in cases {
+    assert_eq((case.0, unsettled(case.0.to_array())), case)
+  }
+}
