@@ -324,3 +324,30 @@ test "ほかの出典に無い名前を区別する" {
   assert_true(dictionary.is_name("mpv"))
   assert_false(dictionary.is_name("citadel"))
 }
+
+///|
+test "綴りの続きを補う" {
+  let dictionary = @dictionary.Dictionary::parse(
+    build({
+      ..sources([]),
+      english: ["production", "Prologue"],
+      common_english: ["prod", "prove", "prover"],
+      phrases: ["Pro Tools"],
+    }),
+  )
+  let completions = (typed : String, max_cost : Int32) => {
+    guard dictionary.english() is Some(root) &&
+      dictionary.advance_all(root, typed.iter()) is Some(prefix) else {
+      return []
+    }
+    dictionary.completions(prefix, 3, max_cost~)
+  }
+  let all = @int.MAX_VALUE
+  // コストが同じなら短い順。空白を省いた見出し (`protools`) の語と重複しない
+  assert_eq(completions("pro", all), ["Prologue", "Pro Tools", "production"])
+  // 打ち終えた語より、コストの低い語だけを補う
+  assert_eq(completions("prod", all), ["production"])
+  assert_eq(completions("production", all), [])
+  assert_eq(completions("prov", all), ["prove", "prover"])
+  assert_eq(completions("prov", @dictionary.ENGLISH_COST), [])
+}

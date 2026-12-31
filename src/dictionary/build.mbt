@@ -48,11 +48,11 @@ pub(all) struct Connections {
 }
 
 ///|
-/// 英単語の生起コスト。Mozc の単位 (-500 log 確率) で、頻度によらず一律。
+/// `Sources` の `english` と `phrases` の語の生起コスト。Mozc の単位 (-500 log 確率) で、頻度によらず一律。
 ///
 /// Stack Overflow の頻度から決めた値より正解が多かった。高くすると英単語がローマ字の読みに負け、
 /// 3000 まで下げると英単語が日本語の文に割り込む。
-const ENGLISH_COST : Int32 = 4000
+pub const ENGLISH_COST : Int32 = 4000
 
 ///|
 /// `common_english` と `names` の語の生起コスト。大文字で始まる綴り (`CAPITALIZED_COST`) と同じく、長さに比例させる。

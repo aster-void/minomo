@@ -333,18 +333,62 @@ pub fn Dictionary::tokens(self : Dictionary, prefix : Prefix) -> Array[Token] {
   let first = u32(self.bytes, self.first_tokens + prefix.start * 4)
   let end = u32(self.bytes, self.first_tokens + prefix.start * 4 + 4)
   Array::makei(end - first, i => {
-    let token = first + i
-    let at = self.tokens + token * 6
-    let from = u32(self.bytes, self.surface_offsets + token * 4)
-    let to = u32(self.bytes, self.surface_offsets + token * 4 + 4)
+    let at = self.tokens + (first + i) * 6
     {
       left: PartOfSpeech(u16(self.bytes, at)),
       right: PartOfSpeech(u16(self.bytes, at + 2)),
       cost: u16(self.bytes, at + 4),
-      surface: self.bytes.to_unchecked_string(
-        offset=self.surface_text + from * 2,
-        len=(to - from) * 2,
-      ),
+      surface: self.surface(first + i),
     }
   })
+}
+
+///|
+/// `token` 番目の語の表記の長さ
+fn Dictionary::surface_length(self : Dictionary, token : Int32) -> Int32 {
+  let at = self.surface_offsets + token * 4
+  u32(self.bytes, at + 4) - u32(self.bytes, at)
+}
+
+///|
+/// `token` 番目の語の表記
+fn Dictionary::surface(self : Dictionary, token : Int32) -> String {
+  let from = u32(self.bytes, self.surface_offsets + token * 4)
+  self.bytes.to_unchecked_string(
+    offset=self.surface_text + from * 2,
+    len=self.surface_length(token) * 2,
+  )
+}
+
+///|
+/// 見出しが `prefix` より長い語の表記を、コストが `max_cost` 以下のものから、コストの低い順に最大 `limit` 個返す。コストが同じなら、短い表記を先にする。
+/// 見出しがちょうど `prefix` の語があれば、それよりコストの低い語だけを返す (`prod` → production、`implement` → 無し)。
+pub fn Dictionary::completions(
+  self : Dictionary,
+  prefix : Prefix,
+  limit : Int32,
+  max_cost~ : Int32 = @int.MAX_VALUE,
+) -> Array[String] {
+  let typed = self.tokens(prefix)
+  let typed_cost = typed.get(0).map_or(@int.MAX_VALUE, token => token.cost)
+  let start = u32(self.bytes, self.first_tokens + prefix.start * 4)
+  let end = u32(self.bytes, self.first_tokens + prefix.end * 4)
+  // 順位と表記。順位は、コストと表記の長さ
+  let found : Array[((Int32, Int32), String)] = []
+  for token in (start + typed.length())..<end {
+    let cost = u16(self.bytes, self.tokens + token * 6 + 4)
+    let rank = (cost, self.surface_length(token))
+    let at = found.search_by(entry => rank < entry.0).unwrap_or(found.length())
+    if cost >= typed_cost || cost > max_cost || at == limit {
+      continue
+    }
+    let surface = self.surface(token)
+    // 品詞だけが違う語と、空白を省いた見出しの語
+    if found.iter().any(entry => entry.1 == surface) {
+      continue
+    }
+    found.insert(at, (rank, surface))
+    found.truncate(limit)
+  }
+  found.map(entry => entry.1)
 }

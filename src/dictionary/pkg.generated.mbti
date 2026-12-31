@@ -2,6 +2,8 @@
 package "aster-void/minomo/dictionary"
 
 // Values
+pub const ENGLISH_COST : Int32 = 4000
+
 pub let boundary : PartOfSpeech
 
 pub fn build(Sources, (String) -> String) -> Bytes raise
@@ -22,6 +24,7 @@ type Dictionary
 pub fn Dictionary::advance(Self, Prefix, Char) -> Prefix?
 pub fn Dictionary::advance_all(Self, Prefix, Iter[Char]) -> Prefix?
 pub fn Dictionary::common_english(Self) -> Prefix?
+pub fn Dictionary::completions(Self, Prefix, Int32, max_cost? : Int32) -> Array[String]
 pub fn Dictionary::connection(Self, PartOfSpeech, PartOfSpeech) -> Int32
 pub fn Dictionary::english(Self) -> Prefix?
 pub fn Dictionary::is_english(Self, String) -> Bool

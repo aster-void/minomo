@@ -405,6 +405,7 @@ pub impl @engine.Engine for Kurione with fn live(self, input) {
   }
   let seen = Set::from_array([best.text])
   let others = [
+      ..search.completions(best),
       ..interpretations,
       ..ranked.scored.map(r => r.1.text),
       ..ranked.rest.map(path => path.text),
@@ -456,6 +457,7 @@ fn Kurione::candidates(
   others.sort_by((a, b) => b.0.compare(a.0))
   [
     best.text,
+    ..search.completions(best),
     ..interpretations,
     ..others.map(r => r.1),
     ..ranked.rest.map(path => path.text),

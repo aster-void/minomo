@@ -542,3 +542,25 @@ test "`/` の解釈を決めるときに除く、打ちかけのローマ字" {
     assert_eq((case.0, unsettled(case.0.to_array())), case)
   }
 }
+
+///|
+test "打ちかけの英単語を補う" {
+  let dictionary = dictionary([
+    word("の", 10, "の"),
+    word("おぺ", 100, "オペ"),
+  ])
+  let texts = (symbols : String) => {
+    let search = Search::new(dictionary)
+    search.completions(search.run(symbols.to_array(), 1)[0])
+  }
+  assert_eq(texts("noZen"), ["のZenn", "のZenn Pro"])
+  assert_eq(texts("qui→"), ["quizlet"])
+  // 日本語・短い綴り・打ち終えた語・パスの一部
+  assert_eq(texts("zen"), [])
+  assert_eq(texts("Op"), [])
+  assert_eq(texts("rust"), [])
+  assert_eq(texts("foo_rus"), [])
+  // 打鍵の大文字
+  assert_eq(texts("Ope"), ["Open"])
+  assert_eq(texts("OPe"), [])
+}

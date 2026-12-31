@@ -90,6 +90,7 @@ cases=(
   'puzzledesu' 'puzzle です'                              # 英単語の中の zl を → にしない
   # 候補の一覧
   $'a\t- <Candidates>' '[*-|‐ (ハイフン)|– (en dash、二分ダッシュ)|— (em dash、全角ダッシュ)|― (horizontal bar、水平線)|− (マイナス記号)|ー (長音記号)|〜 (波ダッシュ)|⁻ (上付きマイナス)]-'
+  'typ  <Candidates>' '[typ|*type|typo]type'              # 打ちかけの英単語の補完
   'a  <Candidates>' '[あ|*亜|ア|在|有|a]亜'
   'a <Down><Candidates>' '[あ|*亜|ア|在|有|a]亜'
   'a <BS><Candidates>' '[]あ'
