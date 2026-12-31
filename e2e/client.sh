@@ -89,16 +89,23 @@ cases=(
   'korehats ' 'これは TS'
   'puzzledesu' 'puzzle です'                              # 英単語の中の zl を → にしない
   # 候補の一覧
-  $'a\t- <Candidates>' '[*-|‐ (ハイフン)|– (en dash、二分ダッシュ)|— (em dash、全角ダッシュ)|― (horizontal bar、水平線)|− (マイナス記号)|ー (長音記号)|〜 (波ダッシュ)|⁻ (上付きマイナス)|₋ (下付き文字 subscript minus)]-'
+  $'a\t- <Candidates>' '[*-|‐ (ハイフン)|– (en dash、二分ダッシュ)|— (em dash、全角ダッシュ)|― (horizontal bar、水平線)|− (マイナス記号)|ー (長音記号)|〜 (波ダッシュ)|⁻ (上付きマイナス)]-'
   'a  <Candidates>' '[あ|*亜|ア|在|有|a]亜'
   'a <Down><Candidates>' '[あ|*亜|ア|在|有|a]亜'
   'a <BS><Candidates>' '[]あ'
   'a <FocusOut><Candidates>' 'あ[]'
+  'a <Click><Candidates>' '[あ|*亜|ア|在|有|a]亜'
+  # 1 ページは 9 個
+  $'a\t- <Up><Candidates>' '[*₋ (下付き文字 subscript minus)]₋'
+  $'a\t- <Up><Up><Candidates>' '[-|‐ (ハイフン)|– (en dash、二分ダッシュ)|— (em dash、全角ダッシュ)|― (horizontal bar、水平線)|− (マイナス記号)|ー (長音記号)|〜 (波ダッシュ)|*⁻ (上付きマイナス)]⁻'
+  $'a\t[ <Up><Click><Candidates>' '[｛ (全角波括弧 (始め))|*〚 (始め二重角括弧)|〘 (始め二重亀甲括弧)|〝 (始めダブルミニュート)|‹ (単一山形引用符 single left-pointing angle quotation mark)|« (左山括弧)]〚'
+  $'a\t- <NextPage><Down>' '‐'                            # ページを送っても、選択中の候補は変わらない
   # 予測
   'tanosii\bigcu<Candidates>' '[楽しい⋃ (\bigcup)|楽しい⨃ (\bigcupdot)]楽しい\bigcu'
   'tanosii\bigcu<Tab><Candidates>' '[*楽しい⋃ (\bigcup)|楽しい⨃ (\bigcupdot)|tanosii\bigcu]楽しい⋃'
   '\bigcu <Down><Candidates>' '[⋃ (\bigcup)|*⨃ (\bigcupdot)|\bigcu]⨃'
   '\bigcu<Up><BS><Candidates>' '[⋃ (\bigcup)|⨃ (\bigcupdot)]\bigcu'
+  '\bigcu<Click><Candidates>' '[⋃ (\bigcup)|*⨃ (\bigcupdot)|\bigcu]⨃'
   'tanosii\sax<Tab><Candidates>' '[*楽しい🎷 (\saxophone)|tanosii\sax]楽しい🎷'
   '\sax' '\sax'                                           # 予測を選ばなければ、表示のまま確定する
   'sakkusu <Up><Up>' '🎷'                                 # 絵文字の読み。打鍵のままの候補の前
@@ -114,12 +121,6 @@ cases=(
   '/comi<BS>mit' '/comi<BS>mit'
   'kyou/commit' '今日・commit'
   '/commit<C-m>/' '/commit<C-m>/'                         # 左文脈を知らせないアプリ
-)
-
-# IBus の候補窓のクリックは、ibus-daemon のパネルからしか送れない
-fcitx5_cases=(
-  'a <Click><Candidates>' '[あ|*亜|ア|在|有|a]亜'
-  '\bigcu<Click><Candidates>' '[⋃ (\bigcup)|*⨃ (\bigcupdot)|\bigcu]⨃'
 )
 
 # check <名前> <ケースの配列の名前> [dev.sh の引数]
@@ -176,11 +177,10 @@ check_names() {
   return "$status"
 }
 
-fcitx5_cases=("${cases[@]}" "${fcitx5_cases[@]}")
 check ibus cases &
 ibus=$!
 status=0
-check fcitx5 fcitx5_cases --fcitx5 || status=1
+check fcitx5 cases --fcitx5 || status=1
 wait "$ibus" || status=1
 check_names || status=1
 exit "$status"

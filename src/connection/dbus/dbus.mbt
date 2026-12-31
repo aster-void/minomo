@@ -39,6 +39,8 @@ struct DBus {
   bus : Bus
   /// 入力欄のパスごとの、CreateEngine の呼び出し元
   clients : Map[String, String]
+  /// 入力欄のパスごとの、表示中のページの先頭の候補の番号。IBus の候補ウィンドウは、クリックした候補の番号を、ページの中で数えて送る
+  page_starts : Map[String, Int32]
   mut created : Int32
   mut serial : Int32
   mut call : Call?
@@ -54,7 +56,15 @@ pub fn DBus::connect(
     "D-Bus に接続できない",
   )
   ignore(check(@moondbus.hello(conn), "Hello に失敗した"))
-  let self = { conn, bus, clients: Map([]), created: 0, serial: 2, call: None, }
+  let self = {
+    conn,
+    bus,
+    clients: Map([]),
+    page_starts: Map([]),
+    created: 0,
+    serial: 2,
+    call: None,
+  }
   // D-Bus が Minomo を起動したときは、応答の前に CreateEngine が届くことがある。応答は receive で確認する
   let e = @moondbus.Encoder::new()
   e.string(bus.name())
@@ -292,10 +302,17 @@ fn DBus::dispatch(
     | (".Engine", "PageDown")
     | (".Engine", "CursorUp")
     | (".Engine", "CursorDown") => Reply(Empty)
-    // 番号は、表示中のページの中で数える。候補は 1 ページにすべて表示している
-    (".Engine", "CandidateClicked") => Event(Command(Select(args.u32())))
+    (".Engine", "CandidateClicked") => {
+      let index = args.u32()
+      let start = match self.bus {
+        Session => 0
+        IBus => self.page_starts.get(path).unwrap_or(0)
+      }
+      Event(Command(Select(start + index)))
+    }
     (".Service", "Destroy") => {
       self.clients.remove(path)
+      self.page_starts.remove(path)
       Notify(Empty, Closed(path))
     }
     ("org.freedesktop.DBus.Properties", "Get") => {
@@ -381,6 +398,7 @@ fn DBus::show_candidates(
     candidates: @engine.Candidates::plain("", []),
     index: None,
   })
+  self.page_starts[path] = index.unwrap_or(0) / PAGE_SIZE * PAGE_SIZE
   self.emit(client, path, "UpdateLookupTable", "vb", e => {
     write_candidates(e, candidates, index)
     e.bool(selected is Some(_))

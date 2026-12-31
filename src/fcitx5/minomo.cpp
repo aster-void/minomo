@@ -61,11 +61,13 @@ void writeText(dbus::Message &message, const std::string &text) {
 
 struct LookupTable {
     std::vector<std::string> candidates;
+    int pageSize;
     // 選択中の候補が無ければ -1
     int cursor;
 };
 
 LookupTable readLookupTable(dbus::Message &message) {
+    uint32_t pageSize = 0;
     uint32_t cursor = 0;
     bool cursorVisible = false;
     std::vector<std::string> candidates;
@@ -75,8 +77,7 @@ LookupTable readLookupTable(dbus::Message &message) {
                   dbus::Signature("sa{sv}uubbiavav"));
     message.skip(); // "IBusLookupTable"
     message.skip(); // a{sv}
-    message.skip(); // ページの大きさ
-    message >> cursor >> cursorVisible;
+    message >> pageSize >> cursor >> cursorVisible;
     message.skip(); // 最後の候補の次は先頭か
     message.skip(); // 向き
     message >> Container(Container::Type::Array, dbus::Signature("v"));
@@ -86,7 +87,7 @@ LookupTable readLookupTable(dbus::Message &message) {
     message >> ContainerEnd();
     message.skip(); // 番号
     message >> ContainerEnd() >> ContainerEnd();
-    return {std::move(candidates),
+    return {std::move(candidates), static_cast<int>(pageSize),
             cursorVisible ? static_cast<int>(cursor) : -1};
 }
 
@@ -294,14 +295,17 @@ private:
         auto list = std::make_unique<CommonCandidateList>();
         const auto size = table.candidates.size();
         // 数字キーでは候補を選べないので、番号を表示しない
-        list->setLabels(std::vector<std::string>(size));
-        list->setPageSize(static_cast<int>(size));
+        list->setLabels(std::vector<std::string>(table.pageSize));
+        list->setPageSize(table.pageSize);
         list->setLayoutHint(CandidateLayoutHint::Vertical);
         for (uint32_t i = 0; i < size; i++) {
             list->append<Candidate>(table.candidates[i],
                                     [this, i] { click(i); });
         }
         list->setGlobalCursorIndex(table.cursor);
+        if (table.cursor >= 0) {
+            list->setPage(table.cursor / table.pageSize);
+        }
         ic_.inputPanel().setCandidateList(std::move(list));
         ic_.updateUserInterface(UserInterfaceComponent::InputPanel);
     }

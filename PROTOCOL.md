@@ -20,7 +20,7 @@ Minomo は、IBus のエンジンのインターフェースと同じ形のメ�
 | `.Engine` | `SetSurroundingText` | `vuu` | 周囲の文字列、カーソル、選択範囲の端 (文字数) |
 | `.Engine` | `SetCapabilities` | `u` | IBusCapabilite。周囲の文字列を送れるか (`1 << 5`) だけを使う。省略できる |
 | `.Engine` | `Reset` | | 入力を破棄する。未確定文字列の確定はクライアントが行う |
-| `.Engine` | `CandidateClicked` | `uuu` | 候補の一覧でクリックした候補の番号 (0 から)、ボタン (無視する)、修飾キー (無視する) |
+| `.Engine` | `CandidateClicked` | `uuu` | 候補の一覧でクリックした候補の番号 (0 から。`minomo` では一覧の全体で、`minomo --ibus` では表示中のページの中で数える)、ボタン (無視する)、修飾キー (無視する) |
 | `.Service` | `Destroy` | | 入力欄を破棄する |
 
 `.Engine` と `.Service` は、`CreateEngine` が返したパスに対して呼び出します。
@@ -32,7 +32,7 @@ Minomo は、IBus のエンジンのインターフェースと同じ形のメ�
 | `CommitText` | `v` | 確定する文字列 |
 | `UpdatePreeditText` | `vubu` | 未確定文字列、カーソル、表示するか、`1` (フォーカスが外れたらクライアントが確定する) |
 | `UpdateAuxiliaryText` | `vb` | エラー、表示するか |
-| `UpdateLookupTable` | `vb` | 候補か予測の一覧 (IBusLookupTable。説明のある候補は `— (em dash)` の形)、表示するか。予測を選んでいない間は `cursor_visible` が `false` |
+| `UpdateLookupTable` | `vb` | 候補か予測の一覧 (IBusLookupTable。説明のある候補は `— (em dash)` の形)、表示するか。`page_size` 個ずつのページに分け、`cursor_pos` の候補のあるページを表示する。予測を選んでいない間は `cursor_visible` が `false` |
 
 文字列の `v` は IBusText (`(sa{sv}sv)` の 3 番目が本文) です。
 

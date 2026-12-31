@@ -85,6 +85,20 @@ fn Client::connect(framework : Framework, address : String) -> Client raise {
         e => e.string("minomo"),
       ),
     )
+    // 候補のクリックとページ送りは、パネルからのシグナルで届く
+    ignore(
+      client.call(
+        "/org/freedesktop/DBus",
+        "org.freedesktop.DBus",
+        "RequestName",
+        "su",
+        e => {
+          e.string("org.freedesktop.IBus.Panel")
+          e.u32(0)
+        },
+        bus="org.freedesktop.DBus",
+      ),
+    )
   }
   client
 }
@@ -192,10 +206,23 @@ fn Client::type_line(
       continue
     }
     if rest.strip_prefix("<Click>") is Some(next) {
-      guard self.framework is Fcitx5 else {
-        fail("<Click> は fcitx5 だけで使える")
+      match self.framework {
+        IBus =>
+          self.emit_from_panel("CandidateClicked", "uuu", e => {
+            e.u32(1)
+            e.u32(1) // ボタン
+            e.u32(0) // 修飾キー
+          })
+        Fcitx5 => self.notify(context, "SelectCandidate", "i", e => e.i32(1))
       }
-      self.notify(context, "SelectCandidate", "i", e => e.i32(1))
+      rest = next
+      continue
+    }
+    if rest.strip_prefix("<NextPage>") is Some(next) {
+      match self.framework {
+        IBus => self.emit_from_panel("PageDown", "", _ => ())
+        Fcitx5 => self.notify(context, "NextPage", "", _ => ())
+      }
       rest = next
       continue
     }
@@ -275,6 +302,29 @@ fn Client::notify(
 }
 
 ///|
+/// ibus-daemon に、候補ウィンドウの操作を知らせる。
+fn Client::emit_from_panel(
+  self : Client,
+  name : String,
+  signature : String,
+  write : (@dbus.Encoder) -> Unit,
+) -> Unit raise {
+  let e = @dbus.Encoder::new()
+  write(e)
+  let signal = @dbus.build_signal(
+    "/org/freedesktop/IBus/Panel",
+    "org.freedesktop.IBus.Panel",
+    name,
+    e.finish(),
+    signature,
+    self.serial,
+  )
+  self.serial += 1
+  ignore(check(@dbus.send_raw(self.conn, signal)))
+  self.settle()
+}
+
+///|
 fn Client::settle(self : Client) -> Unit raise {
   while self.conn.wait_readable(QUIET_MS) {
     ignore(self.receive())
@@ -290,8 +340,9 @@ fn Client::call(
   name : String,
   signature : String,
   write : (@dbus.Encoder) -> Unit,
+  bus? : String,
 ) -> @dbus.Decoder raise {
-  let serial = self.send(path, iface, name, signature, write)
+  let serial = self.send(path, iface, name, signature, write, bus?)
   for ;; {
     let (message, fields) = self.receive()
     if fields.reply_serial == Some(serial) {
@@ -312,6 +363,7 @@ fn Client::send(
   name : String,
   signature : String,
   write : (@dbus.Encoder) -> Unit,
+  bus~ : String = self.framework.bus(),
 ) -> Int32 raise {
   let serial = self.serial
   self.serial += 1
@@ -322,7 +374,7 @@ fn Client::send(
       @dbus.send_raw(
         self.conn,
         @dbus.build_method_call(
-          self.framework.bus(),
+          bus,
           path,
           iface,
           name,
@@ -420,14 +472,15 @@ fn read_client_side_candidates(d : @dbus.Decoder) -> String raise {
 }
 
 ///|
-/// IBusLookupTable の候補
+/// IBusLookupTable の、表示するページの候補
 fn read_candidates(d : @dbus.Decoder) -> String raise {
   let signature = d.signature()
   guard signature == "(sa{sv}uubbiavav)" else {
     fail("IBusLookupTable の署名が違う: \{signature}")
   }
   d.align(8)
-  d.skip("sa{sv}u")
+  d.skip("sa{sv}")
+  let size = d.u32()
   let index = d.u32()
   let is_selected = d.bool()
   d.skip("bi")
@@ -438,7 +491,15 @@ fn read_candidates(d : @dbus.Decoder) -> String raise {
     texts.push(@minomo_dbus.read_text(d))
   }
   d.skip("av") // 番号
-  join_candidates(texts, if is_selected { Some(index) } else { None })
+  let start = index / size * size
+  join_candidates(
+    texts[start:@cmp.minimum(start + size, texts.length())].to_owned(),
+    if is_selected {
+      Some(index - start)
+    } else {
+      None
+    },
+  )
 }
 
 ///|

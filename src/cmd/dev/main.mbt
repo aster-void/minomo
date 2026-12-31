@@ -7,7 +7,7 @@ async fn main {
       flags=[
         FlagArg(
           "type-chars",
-          about="IBus 経由で 1 文字ずつ打鍵し、行末で Enter を押す。左文脈の中の <Cursor> の後ろは、カーソルの右の文章にする。行の中の空白は Space キー (変換)。<BS> <Esc> <Left> <Up> <Down> <Tab> <S-Esc> <S-Space> <Henkan> <Muhenkan> <Zenkaku_Hankaku> <F6>〜<F10> <C-a> <C-h> <C-m> <C-[> <FocusOut> も使える。<Candidates> は、表示中の候補の一覧を `[a|*b]` の形で出力する (`*` は選択中)。<Click> は、2 番目の候補をクリックする (fcitx5 だけ)。<Burst> の後は、行末の Enter まで、応答もライブ変換も待たずに打鍵する (Minomo が処理しないキーは出力に現れない)",
+          about="IBus 経由で 1 文字ずつ打鍵し、行末で Enter を押す。左文脈の中の <Cursor> の後ろは、カーソルの右の文章にする。行の中の空白は Space キー (変換)。<BS> <Esc> <Left> <Up> <Down> <Tab> <S-Esc> <S-Space> <Henkan> <Muhenkan> <Zenkaku_Hankaku> <F6>〜<F10> <C-a> <C-h> <C-m> <C-[> <FocusOut> も使える。<Candidates> は、候補の一覧の表示中のページを `[a|*b]` の形で出力する (`*` は選択中)。<Click> は、表示中のページの 2 番目の候補をクリックする。<NextPage> は、候補ウィンドウの次のページのボタンを押す。<Burst> の後は、行末の Enter まで、応答もライブ変換も待たずに打鍵する (Minomo が処理しないキーは出力に現れない)",
         ),
         FlagArg(
           "fcitx5",

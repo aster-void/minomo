@@ -35,7 +35,11 @@ pub fn write_text(
 }
 
 ///|
-/// IBusLookupTable のシリアライズ形式。全部の候補を 1 ページに、説明を付けて表示する。
+/// 候補の一覧の 1 ページの候補の数。GNOME Shell は、1 ページの 17 個目以降を表示しない
+const PAGE_SIZE : Int32 = 9
+
+///|
+/// IBusLookupTable のシリアライズ形式。候補に説明を付ける。クライアントは、`index` の候補のあるページを表示する。
 fn write_candidates(
   e : @moondbus.Encoder,
   candidates : @engine.Candidates,
@@ -45,7 +49,7 @@ fn write_candidates(
     e.struct_with(e => {
       e.string("IBusLookupTable")
       e.array_with(8, _ => ())
-      e.u32(candidates.length()) // ページの大きさ
+      e.u32(PAGE_SIZE)
       e.u32(index.unwrap_or(0))
       e.bool(index is Some(_)) // 選択中の候補を強調するか
       e.bool(true) // 最後の候補の次は先頭
