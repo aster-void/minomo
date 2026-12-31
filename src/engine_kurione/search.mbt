@@ -20,14 +20,6 @@ const SAME_AS_LEFT_KANA : Int32 = 3
 const PATHS_PER_PART : Int32 = CANDIDATES
 
 ///|
-/// `splits_english` の語のつなぎ方のコスト。ほかの解釈が無いことがあるので、禁止はしない。
-const SPLIT_ENGLISH_COST : Int32 = 20000
-
-///|
-/// `is_unfinished_kana` の略語のコスト。打ちかけのローマ字の解釈と同じ高さになる。
-const UNFINISHED_KANA_COST : Int32 = 16000
-
-///|
 /// コストの低い順に最大 `limit` 個を保つ `kept` に、`path` を加える。同じ文字列は、コストの低い方だけを残す。
 fn insert(kept : Array[Path], path : Path, limit : Int32) -> Unit {
   let mut at = kept.length()
@@ -49,7 +41,7 @@ fn insert(kept : Array[Path], path : Path, limit : Int32) -> Unit {
 /// `paths` の後ろに、左品詞が `left` の語をつなぐ連接コストを足し、低い順に最大 `limit` 個にする。
 fn connect(
   dictionary : @dictionary.Dictionary,
-  paths : Iter[Path],
+  paths : Array[Path],
   left : @dictionary.PartOfSpeech,
   limit : Int32,
 ) -> Array[Path] {
@@ -59,6 +51,23 @@ fn connect(
     insert(kept, { ..path, cost, }, limit)
   }
   kept
+}
+
+///|
+/// `paths` の後ろに、始まりの種類が `left` の語をつなぐ境界のコストを足す。つなげない変換は除く。
+fn cross(
+  paths : Array[Path],
+  left : @lattice.Left,
+  is_modified~ : Bool,
+) -> Array[Path] {
+  let crossed = []
+  for path in paths {
+    if @lattice.border_cost(path.last_right(), left) is Some(cost) {
+      let path = if is_modified { path.before_modified() } else { path }
+      crossed.push({ ..path, cost: path.cost + cost, })
+    }
+  }
+  crossed
 }
 
 ///|
@@ -223,7 +232,7 @@ fn Search::run(
   }
   let paths = reached[symbols.length()].paths().to_array()
   self.columns.push({ paths, edges: [], read: symbols.length() + 1, })
-  connect(self.dictionary, paths.iter(), @dictionary.boundary, limit)
+  connect(self.dictionary, paths, @dictionary.boundary, limit)
 }
 
 ///|
@@ -322,8 +331,6 @@ fn contains_name(text : String, name : String) -> Bool {
 ///|
 /// 位置 `at` までの変換 `paths` に、そこから始まる語 `edges` をつなぎ、届いた位置の `reached` に足す。
 /// 届いた位置の `limits` 以上のコストになる変換は捨てる。
-///
-/// 英字の隣の語の打ち間違いは、日本語の語も英単語も直さない。直すと、一覧に無い英単語の続きが消える (`GitHub の actions` の `s`)。
 fn Search::join(
   self : Search,
   at : Int32,
@@ -333,8 +340,11 @@ fn Search::join(
   reached : Array[Reached],
 ) -> Unit {
   let lowest = lowest_cost(paths)
-  // 左品詞と、`Modified` の語かどうかごとの、連接コストを足した変換
-  let joined : Map[(@dictionary.PartOfSpeech, Bool), Array[Path]] = Map([])
+  // 始まりの種類と `Modified` の語かどうかごとの、境界のコストを足した変換
+  let bordered : Map[(@lattice.Left, Bool), Array[Path]] = Map([])
+  // さらに左品詞ごとの、連接コストを足した変換
+  let joined : Map[(@dictionary.PartOfSpeech, @lattice.Left, Bool), Array[Path]] = Map([],
+  )
   for edge in edges {
     let { left, right, cost, surface, } = edge.token
     let is_modified = edge.kind is Modified
@@ -342,32 +352,13 @@ fn Search::join(
     if paths is [] || lowest + cost >= limit {
       continue
     }
-    let before = if edge.kind is (English | Letter) {
-      let paths = paths
-        .iter()
-        .map(path => {
-          guard path.words is Word(previous, ..) else { path }
-          let cost = if splits_english(self.symbols, at, previous, edge) {
-            SPLIT_ENGLISH_COST
-          } else if self.unfinished &&
-            is_unfinished_kana(self.symbols, at, previous, edge) {
-            UNFINISHED_KANA_COST
-          } else {
-            0
-          }
-          { ..path, cost: path.cost + cost, }
-        })
-      connect(self.dictionary, paths, left, PATHS_PER_PART)
-    } else {
-      joined.get_or_init((left, is_modified), () => {
-        let paths = if is_modified {
-          paths.iter().map(path => path.before_modified())
-        } else {
-          paths.iter()
-        }
-        connect(self.dictionary, paths, left, PATHS_PER_PART)
+    let border = edge.left(self.symbols, at, unfinished=self.unfinished)
+    let before = joined.get_or_init((left, border, is_modified), () => {
+      let paths = bordered.get_or_init((border, is_modified), () => {
+        cross(paths, border, is_modified~)
       })
-    }
+      connect(self.dictionary, paths, left, PATHS_PER_PART)
+    })
     let group = reached[edge.end].0.get_or_init(right, () => [])
     // 変換ごとに語を探すと遅いので、同じ打鍵が前に無い語を先に除く
     let may_repeat = surface.iter().any(@english.is_kanji) &&
@@ -382,15 +373,7 @@ fn Search::join(
         cost >= group[PATHS_PER_PART - 1].cost {
         break
       }
-      let is_beside_english = (
-          edge.kind is (Corrected | CorrectedEnglish) &&
-          is_letter(path.text.get_char(path.text.length() - 1))
-        ) ||
-        (
-          path.words is Word({ kind: Corrected | CorrectedEnglish, .. }, ..) &&
-          is_letter(surface.get_char(0))
-        )
-      if cost >= limit || is_beside_english {
+      if cost >= limit {
         continue
       }
       insert(
@@ -406,42 +389,6 @@ fn Search::join(
       )
     }
   }
-}
-
-///|
-/// `previous` の後ろに、`at` から始まる `edge` をつなぐと、一覧に無い英単語の一部を一覧の英単語とみなすことになる (`dot` → dOT・`camel` → CAMEl) か。
-/// 複数形の `s` (`APIs`) と、大文字で区切った語 (`mRNA`) は除く。
-fn splits_english(
-  symbols : ArrayView[Char],
-  at : Int32,
-  previous : Edge,
-  edge : Edge,
-) -> Bool {
-  match (previous.kind, edge.kind) {
-    (Letter, English) => !symbols[at].is_ascii_uppercase()
-    (English, Letter) => symbols[at] != 's'
-    (English, English) =>
-      (previous.token.surface.length() <= 2 || edge.token.surface.length() <= 2) &&
-      !symbols[at:edge.end].iter().all(c => c.is_ascii_uppercase())
-    (Letter, Letter)
-    | (Japanese | Modified | Corrected | CorrectedEnglish | Pending | Space, _)
-    | (_, Japanese | Modified | Corrected | CorrectedEnglish | Pending | Space) =>
-      false
-  }
-}
-
-///|
-/// 日本語に続く、区間の末尾の略語 `edge` が、打ちかけのローマ字とも読めるか (`友だch`・`これはts`)
-fn is_unfinished_kana(
-  symbols : ArrayView[Char],
-  at : Int32,
-  previous : Edge,
-  edge : Edge,
-) -> Bool {
-  previous.kind is Japanese &&
-  edge.kind is English &&
-  symbols.get(edge.end) is (None | Some(' ')) &&
-  @romaji.is_pending(symbols[:edge.end], at)
 }
 
 ///|

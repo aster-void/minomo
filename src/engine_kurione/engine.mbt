@@ -42,11 +42,6 @@ const CORRECTED_CANDIDATES : Int32 = 4
 const TYPOS : Int32 = 2
 
 ///|
-/// 直した打ち間違い 1 か所の減点。ラティスのコストに含む打ち間違いの確率だけでは、正しい打鍵を直す (「ぐえー」→「グレー」)。
-/// 12 以下では、一覧に無い英単語 (`bcp`) を直すことが増える。上げるほど、直せる打ち間違いが減る。
-const TYPO_PENALTY : Double = 14
-
-///|
 /// 変換キーを押したときに zenz に採点させる、1 位の 1 か所だけを替えた候補の数。
 /// `meltype/benchmark` の 575 問のうち、先頭から 10 個に正解があるのは、0 個で 517 問、12 個で 532 問、57 個で 538 問。1 個につき 6 ms かかる (Ryzen 7 7735HS)。
 const VARIANTS : Int32 = 12
@@ -69,11 +64,6 @@ const BATCH : Int32 = 20
 const COST_WEIGHT : Double = 0.6 / 500
 
 ///|
-/// 英単語 1 語への加点。zenz は、英字で書いた語の確率を低く見積もる。
-/// 2.5〜4 では正解が変わらない。下げると `radio` がラヂオに、上げるとペンが `pen` になる。計算誤差で順位が変わらないように、両端から離す。
-const ENGLISH_BONUS : Double = 3
-
-///|
 /// 1 位と 2 位の点の差がこれ以下なら、違う所の読みを zenz に渡して比べ直す。
 /// 6303 問の正解の増え方の試算は、1 で +44 問、3 で +50 問、8 で +51 問。上げるほど、比べ直す打鍵が増えて遅くなる。
 const READING_GAP : Double = 3
@@ -84,20 +74,7 @@ const READING_GAP : Double = 3
 const READING_WEIGHT : Double = 0.75
 
 ///|
-/// zenz に渡す、語の表記。zenz は、英単語の綴りから意味をほとんど読み取れず、`printer の紙` より `printer の上` の確率を高く見積もるので、
-/// カタカナの語に替える。大文字を含む表記は、日本語の文章でも英字で書く名前なので替えない。
-fn Kurione::spoken(self : Kurione, word : Edge) -> String {
-  let { surface, .. } = word.token
-  if word.kind is (English | CorrectedEnglish) &&
-    self.dictionary.loanword(surface) is Some(katakana) {
-    katakana
-  } else {
-    surface
-  }
-}
-
-///|
-/// zenz に渡す左文脈。英単語を `spoken` と同じように替える。
+/// zenz に渡す左文脈。英単語を `Edge::spoken` と同じように替える。
 fn Kurione::spoken_left(self : Kurione, left : String) -> String {
   let chars = left.to_array()
   let out = StringBuilder()
@@ -127,27 +104,15 @@ fn Kurione::score(
   paths : Array[Path],
 ) -> Array[Double]? raise @engine.EngineError {
   let (left, words) = search.scored_words(paths)
-  // 打ちかけのローマ字は、その前の変換の点を変えるので採点させない
   let texts = words.map(words => {
-    words
-    .iter()
-    .filter(word => !(word.kind is Pending))
-    .map(word => self.spoken(word))
-    .join("")
+    words.iter().map(word => word.spoken(self.dictionary)).join("")
   })
   let scores = self.zenz.score(self.spoken_left(left), texts) catch {
     TooLong => return None
     error => raise EngineError("zenz: \{error}")
   }
   let points = paths.mapi((i, path) => {
-    let bonus = words[i].fold(init=0.0, (bonus, word) => {
-      match word.kind {
-        English => bonus + ENGLISH_BONUS
-        Corrected => bonus - TYPO_PENALTY
-        CorrectedEnglish => bonus + ENGLISH_BONUS - TYPO_PENALTY
-        Japanese | Modified | Pending | Letter | Space => bonus
-      }
-    })
+    let bonus = words[i].fold(init=0.0, (sum, word) => sum + word.bonus())
     scores[i] - path.cost.to_double() * COST_WEIGHT + bonus
   })
   Some(points)
@@ -246,7 +211,9 @@ fn Kurione::compare_readings(
   guard ranked is [(best, first), (next, second), ..] &&
     best - next <= READING_GAP &&
     search.scored_words([first, second]) is (left, [first_words, second_words]) &&
-    Difference::between(first_words, second_words, word => self.spoken(word))
+    Difference::between(first_words, second_words, word => {
+      word.spoken(self.dictionary)
+    })
     is Some({ before, reading, texts, }) &&
     // zenz は、カタカナで渡した読みをそのまま写した表記の確率を高く見積もる (「査収」→「サ終」)
     count_katakana(texts.1) <= count_katakana(texts.0) else {

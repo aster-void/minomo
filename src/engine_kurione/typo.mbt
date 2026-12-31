@@ -312,7 +312,7 @@ fn Search::correct(
     fewer = found
   }
   corrected.retain(path => !typed.iter().any(t => t.text == path.text))
-  connect(dictionary, corrected.iter(), @dictionary.boundary, limit).filter(path => {
+  connect(dictionary, corrected, @dictionary.boundary, limit).filter(path => {
     path.cost < typed[0].cost
   })
 }

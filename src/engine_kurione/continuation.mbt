@@ -84,7 +84,7 @@ fn Search::prefer_continuation(
     return (edges, read)
   }
   let others = edges.map(edge => {
-    let cost = edge.token.cost + SPLIT_ENGLISH_COST
+    let cost = edge.token.cost + @lattice.SPLIT_ENGLISH_COST
     { ..edge, token: { ..edge.token, cost, }, }
   })
   ([..words, ..others], read)

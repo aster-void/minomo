@@ -90,3 +90,12 @@ fn Path::before_modified(self : Path) -> Path {
     { ..self, cost: self.cost + FIRST_MODIFIED_COST, }
   }
 }
+
+///|
+/// 最後の語の終わりの種類
+fn Path::last_right(self : Path) -> @lattice.Right {
+  match self.words {
+    Start => Empty
+    Word(edge, ..) => edge.right()
+  }
+}

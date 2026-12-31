@@ -43,6 +43,7 @@
 - すべてを疎結合でpluggableにする
 - コアは最小、基本的にすべてのFeatureはプラグインで実装する
 - プラグインは、足りる中で最も狭い拡張ポイントで作る: 変換結果の表記だけを直すなら `@plugins.TextRule`、押されたキーの動作だけを置き換えるなら `@plugins.KeyRule`。打鍵や候補の加工・`next` の結果を使う処理は `@plugins.Plugin` を実装する
+- 変換のルールは探索と採点の本体に書かない: 語を出すルールは `src/engine_kurione/sources` の `EdgeSource`、隣り合う語の種類で決まるコストは `src/engine_kurione/lattice/border.mbt` の表、語の種類で決まる加点は `lattice/score.mbt`
 - write good code
 
 ## What we do

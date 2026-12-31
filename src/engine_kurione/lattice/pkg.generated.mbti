@@ -10,6 +10,12 @@ import {
 // Values
 pub const CAPITALIZED_COST : Int32 = 4000
 
+pub const SPLIT_ENGLISH_COST : Int32 = 20000
+
+pub const TYPO_PENALTY : Double = 14
+
+pub fn border_cost(Right, Left) -> Int32?
+
 pub fn english(Int32, Int32, String, @dictionary.PartOfSpeech, Int32) -> Edge
 
 pub fn find_all(ArrayView[EdgeSource], Position, ArrayView[Char]) -> (Array[Edge], Int32)
@@ -32,6 +38,10 @@ pub(all) struct Edge {
   kind : Kind
   ends : Array[Int32]
 }
+pub fn Edge::bonus(Self) -> Double
+pub fn Edge::left(Self, ArrayView[Char], Int32, unfinished~ : Bool) -> Left
+pub fn Edge::right(Self) -> Right
+pub fn Edge::spoken(Self, @dictionary.Dictionary) -> String
 
 pub(all) struct EdgeSource {
   crosses_spaces : Bool
@@ -62,6 +72,22 @@ pub(all) enum Kind {
   Space
 }
 
+#derive(Eq, Hash)
+pub(all) enum Left {
+  Japanese
+  JapaneseLetter
+  Corrected
+  CorrectedLetter
+  Letter
+  PluralLetter
+  ShortEnglish
+  LongEnglish
+  ShortCapitalized
+  LongCapitalized
+  Uppercase
+  Abbreviation
+}
+
 pub struct Position {
   dictionary : @dictionary.Dictionary
   symbols : ArrayView[Char]
@@ -72,6 +98,18 @@ pub struct Position {
 }
 pub fn Position::is_path_part(Self, Int32) -> Bool
 pub fn Position::new(@dictionary.Dictionary, ArrayView[Char], Int32, unfinished~ : Bool, names~ : Bool) -> Self
+
+#derive(Eq)
+pub(all) enum Right {
+  Empty
+  Japanese
+  JapaneseLetter
+  Corrected
+  CorrectedLetter
+  Letter
+  ShortEnglish
+  LongEnglish
+}
 
 // Type aliases
 

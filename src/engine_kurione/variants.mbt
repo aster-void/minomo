@@ -215,7 +215,7 @@ const FOLLOWING : Int32 = 1
 
 ///|
 /// `variants` の順序を決めるときに、打ち間違い 1 か所に足すコスト。採点しない候補でも、打鍵のとおりの変換を先に並べる。
-let corrected_cost : Int32 = (TYPO_PENALTY / COST_WEIGHT).to_int()
+let corrected_cost : Int32 = (@lattice.TYPO_PENALTY / COST_WEIGHT).to_int()
 
 ///|
 /// 語をかなとカタカナにするコスト。語のコストに足す。下げると、かなだけを替えた候補が一覧の前に並ぶ。
