@@ -120,6 +120,17 @@ douyarunogaidiomaticnano?	どうやるのが idiomatic なの？
 automaticna	automatic な
 geneticna	genetic な
 
+# 英単語と空白に挟まれた区切りの記号
+Hi,	Hi、
+Hi, 	Hi, 
+Hi, kyouha	Hi, 今日は
+Thanks! kyouha	Thanks! 今日は
+React, Vuewotukau	React, Vue を使う
+korehaReact, Vuewotukau	これは React, Vue を使う
+React, Vue,Sveltewotukau	React, Vue,Svelte を使う
+Node.js,React	Node.js、React
+kyouha, 	今日は、 
+
 # かなの綴りとしてはほぼ使わない `the`・`tha`・`tho` を含む英単語
 there	there
 these	these

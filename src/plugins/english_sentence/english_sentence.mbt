@@ -1,5 +1,5 @@
 ///|
-/// 左文脈 `left` に続く打鍵 `raw` のライブ変換の結果 `live` が、英単語で終わっているか。
+/// 左文脈 `left` に続く打鍵 `raw` のライブ変換の結果 `live` が、英単語か、英単語と区切りの記号 (`Hi、`) で終わっているか。
 /// 変換結果で判定するので、`make` (負け) や `i` (い) のように日本語と重なる綴りは、日本語として表示している間は英単語とみなさない。
 fn ends_with_english(
   is_english : (String) -> Bool,
@@ -8,26 +8,38 @@ fn ends_with_english(
   live : String,
 ) -> Bool {
   let chunk = raw.split(" ").last().unwrap().to_owned()
-  // ライブ変換は、末尾を打ちかけのローマ字とみなす (`um` → うm) が、Space を押したので打ち終えている
-  if !@romaji.is_kana(chunk.to_array()) &&
+  // 記号だけの打鍵からは、記号を除かない
+  let typed = match chunk.trim_end(chars=",.!?") {
+    "" => chunk
+    typed => typed.to_owned()
+  }
+  let has_mark = typed != chunk
+  // ライブ変換は、末尾を打ちかけのローマ字とみなす (`um` → うm) が、Space を押したので打ち終えている。記号の前は、打ち終えたとみなした変換結果になっている (`um,` → うん、)
+  if !has_mark &&
+    !@romaji.is_kana(chunk.to_array()) &&
     is_english(chunk) &&
     chunk.iter().any(c => c.is_ascii_alphabetic()) {
     return true
   }
-  let shown = live.to_array()
+  let shown = if has_mark {
+    live.trim_end(chars=",.!?、。！？…")
+  } else {
+    live
+  }
+  let shown = shown.to_array()
   let length = shown
     .rev_iter()
     .take_while(c => c.is_ascii() && c != ' ')
     .count()
   let word = String::from_array(shown[shown.length() - length:])
-  let is_whole = word.length() == chunk.length()
+  let is_whole = word.length() == typed.length()
   // 日本語に続く短い綴りは、打ちかけのローマ字かもしれない (`kyouk` → 虚 UK)
   let is_unfinished_kana = !is_whole &&
     word.length() <= 2 &&
     chunk.iter().last() is Some('a'..<='z' as c) &&
     !@romaji.is_vowel(c)
   // 一覧に無くても、大文字で始めた綴りは、日本語の打鍵ではない (`I`・`Fireship`)
-  let is_capitalized = chunk.has_suffix(word) &&
+  let is_capitalized = typed.has_suffix(word) &&
     word.get_char(0) is Some('A'..<='Z')
   // 数字と記号だけの打鍵は、英語の文の中でだけ英語とみなす
   let has_letter = word.iter().any(c => c.is_ascii_alphabetic())
@@ -60,7 +72,7 @@ fn is_list_marker(raw : String) -> Bool {
 }
 
 ///|
-/// Shift+Space と、英単語の後の Space で空白を入れる。空白に続く Space は、`core` がその空白を除いて変換する。
+/// Shift+Space と、英単語 (と区切りの記号) の後の Space で空白を入れる。空白に続く Space は、`core` がその空白を除いて変換する。
 /// Markdown の行頭の記号の後の Space も空白にする (`- あ`)。
 /// 空白を含む打鍵の変換は、エンジンが行う。`is_english` は `@engine.Engine::is_english`
 pub fn insert_space(is_english~ : (String) -> Bool) -> @plugins.KeyRule {

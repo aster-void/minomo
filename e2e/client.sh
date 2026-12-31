@@ -61,6 +61,16 @@ cases=(
   'make it' '負け IT'                                     # 日本語として表示している綴りの後は変換
   'printer  a' 'printer あ'                               # 空白の後の Space は、空白を除いて変換
   'printer  <BS> cable' 'printer cable'
+  'Hi, kyouha' 'Hi, 今日は'                               # 英単語と区切りの記号の後の Space は空白
+  'Hi,  ' 'Hi、'
+  'Thanks! No, kyouha' 'Thanks! No, 今日は'
+  'korehaReact, Vuewotukau' 'これは React, Vue を使う'
+  'Node.js,React' 'Node.js、React'
+  'no, ' 'の、'                                           # 日本語として表示している綴りの後は変換
+  'um, ' 'うん、'
+  'kyouha, ' '今日は、'
+  'korehats, ' 'これは TS, '
+  '<Burst>Hi, kyouha' 'Hi, 今日は'
   # 打鍵が速くてライブ変換が行われなくても、Space の動作は変わらない
   '<Burst>printer cable' 'printer cable'
   '<Burst>korehaprinter wotukau' 'これは printer を使う'

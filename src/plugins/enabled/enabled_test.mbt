@@ -210,6 +210,21 @@ test "英単語の後の Space は空白を入れ、空白の後の Space は空
     ("かな ", "かな", true),
     ("pe ", "pe", true),
     ("12 ", "12", true),
+    // 英単語と区切りの記号
+    ("pen, ", "pen, ", false),
+    ("Neko! ", "Neko! ", false),
+    ("Neko?! ", "Neko?! ", false),
+    ("Neko... ", "Neko... ", false),
+    ("かpen, ", "か pen, ", false),
+    ("pen, か, ", "pen, か、", true),
+    ("pen,  ", "pen、", true),
+    ("かな, ", "かな、", true),
+    ("かam, ", "か am, ", false),
+    ("12, ", "12、", true),
+    ("pen 12, ", "pen 12, ", false),
+    ("かpen, かな", "か pen, かな", false),
+    ("pen,pen", "pen、pen", false),
+    ("pen, pen,penか", "pen, pen,pen か", false),
     // 日本語に続く、打ちかけのローマ字
     ("かam ", "かam", true),
   ]
