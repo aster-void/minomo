@@ -51,6 +51,8 @@ class MinomoService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
+        // 表示の前に届いた insets が古いままにならないようにする
+        keyboard?.requestApplyInsets()
         keyboard?.contentMimeTypes = info.contentMimeTypes.orEmpty().toList()
         // OS は、ロック中の端末ではクリップボードを読ませない
         keyboard?.canOpenHistory =

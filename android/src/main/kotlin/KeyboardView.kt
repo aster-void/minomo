@@ -93,6 +93,9 @@ class KeyboardView(context: Context, private val onPaste: (Clip) -> Unit) : Line
         setOnApplyWindowInsetsListener { _, insets ->
             val bars = insets.getInsets(WindowInsets.Type.systemBars() or WindowInsets.Type.displayCutout())
             setPadding(bars.left, 0, bars.right, bars.bottom)
+            // 実機 (Android 16・3 ボタンナビゲーション) で、4 行目がナビゲーションバーの裏に隠れたままになることがあった。
+            // 原因は未確認で、レイアウト中の requestLayout が失われた場合に備えて、レイアウトの後にもう一度求める
+            post { requestLayout() }
             insets
         }
         showMessage(null)
