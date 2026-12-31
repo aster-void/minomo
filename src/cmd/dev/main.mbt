@@ -102,18 +102,21 @@ fn convert(engine : &@engine.Engine, left : String, raw : String) -> Output {
 
 ///|
 fn scores(ctx : @ctx.Ctx, left : String, raw : String) -> Output {
-  try @engines.debug_scores(ctx, { left, symbols: @romaji.to_hiragana(raw), }) catch {
+  try
+    @engines.debug_scores(ctx, { left, symbols: @romaji.to_hiragana(raw), })
+  catch {
     error => { text: "", errors: ["\{error}"], }
   } noraise {
-    rows => {
-      text: rows
-      .map(row => {
-        let (text, point, cost) = row
-        "\{text}\t\{point.map_or("", p => p.to_string())}\t\{cost}"
-      })
-      .join(" | "),
-      errors: [],
-    }
+    rows =>
+      {
+        text: rows
+        .map(row => {
+          let (text, point, cost) = row
+          "\{text}\t\{point.map_or("", p => p.to_string())}\t\{cost}"
+        })
+        .join(" | "),
+        errors: [],
+      }
   }
 }
 

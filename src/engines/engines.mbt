@@ -38,8 +38,7 @@ pub fn debug_scores(
         dictionary=dictionary(ctx),
         model~,
         names=ctx.config.format.names,
-      )
-      .debug_scores(input)
+      ).debug_scores(input)
     PlainZenz => fail("--scores は kurione エンジンだけ")
   }
 }

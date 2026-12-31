@@ -81,6 +81,15 @@ fn main {
       }
       excluded.push((reading.to_owned(), surface.to_owned()))
     }
+    let dialect_parts = []
+    for line in list(text("\{lists}/dialect-parts.tsv")) {
+      guard line.split_once("\t") is Some((dialect, standard)) &&
+        parts.get(dialect.to_owned()) is Some(dialect) &&
+        parts.get(standard.to_owned()) is Some(standard) else {
+        fail("dialect-parts.tsv: \{line}")
+      }
+      dialect_parts.push((dialect, standard))
+    }
     let plugins = @enabled.plugins(
       {
         platform: @unix.platform(),
@@ -111,6 +120,7 @@ fn main {
           lowercase_english: [..scowl, ..informal],
           loanwords: @e2k.loanwords(text(e2k)),
           excluded,
+          dialect_parts,
         },
         symbols => {
           (try! @plugins.preprocess(plugins, symbols)).unwrap_or(symbols)

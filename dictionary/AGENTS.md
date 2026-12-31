@@ -4,6 +4,7 @@
 |---|---|
 | 日本語の名詞 | [Meltype の `dictionaries/words/`](https://github.com/meltype/Meltype/tree/main/dictionaries/words)。`flake.nix` と `packaging/minomo.spec` の Meltype のコミットを更新する |
 | 方言の語尾や言い回し (`〜ばい`・`でら`)・嘘関西弁 (`もろても`) | `dialect.txt` |
+| Mozc の辞書にある方言の語 (`へん`・`とる`・`とく`) が、標準語の別の区切りに負けるとき | `dialect-parts.tsv` に、品詞の対応を書く。語ごとのコストは変えない |
 | 口語の語と、漢字表現はあるがひらがな・ひらがなまたはカタカナ・カタカナで書くことが多い表記 (`けっこう`・`ウソ`・`おつかれさま`) | `colloquial.txt` |
 | Mozc の辞書に表記か品詞が無い語 (`帰った後で` の `後`)・数詞 | `notation.txt` |
 | 文の中でも使うネットスラング (`特定班`・`エモい`) | `memes.txt` |

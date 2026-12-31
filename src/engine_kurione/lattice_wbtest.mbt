@@ -41,6 +41,7 @@ fn dictionary(words : Array[@dictionary.Word]) -> @dictionary.Dictionary raise {
         lowercase_english: ["it", "is", "no", "op", "rust"],
         loanwords: [],
         excluded: [],
+        dialect_parts: [],
       },
       symbols => symbols.replace(old="zl", new="→"),
     ),

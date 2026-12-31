@@ -48,6 +48,7 @@ fn sources(words : Array[@dictionary.Word]) -> @dictionary.Sources {
       ("page", ["ページ"]),
     ],
     excluded: [("ぜん", "前")],
+    dialect_parts: [],
   }
 }
 
@@ -350,4 +351,28 @@ test "綴りの続きを補う" {
   assert_eq(completions("production", all), [])
   assert_eq(completions("prov", all), ["prove", "prover"])
   assert_eq(completions("prov", @dictionary.ENGLISH_COST), [])
+}
+
+///|
+test "方言の品詞の連接コストは、標準語の品詞を上限にする" {
+  // 左文脈の右品詞 1 から、左品詞 5 (方言) と 6 (標準語) への連接
+  let costs = Array::make(49, 9000)
+  costs[1 * 7 + 6] = 200
+  costs[6 * 7 + 1] = 300
+  let build = dialect_parts => {
+    @dictionary.Dictionary::parse(
+      @dictionary.build(
+        { ..sources([]), connections: { size: 7, costs, }, dialect_parts, },
+        symbols => symbols,
+      ),
+    )
+  }
+  let cost = (dictionary : @dictionary.Dictionary, right, left) => {
+    dictionary.connection(PartOfSpeech(right), PartOfSpeech(left))
+  }
+  let before = build([])
+  let after = build([(PartOfSpeech(5), PartOfSpeech(6))])
+  assert_eq([cost(before, 1, 5), cost(before, 5, 1)], [9000, 9000])
+  assert_eq([cost(after, 1, 5), cost(after, 5, 1)], [1200, 300])
+  assert_eq(cost(after, 1, 6), 200)
 }

@@ -26,6 +26,8 @@ pub(all) struct Sources {
   loanwords : Array[(String, Array[String])]
   /// 除く語 (読み・表記)
   excluded : Array[(String, String)]
+  /// 方言の品詞と、同じ働きの標準語の品詞
+  dialect_parts : Array[(PartOfSpeech, PartOfSpeech)]
 }
 
 ///|
@@ -137,6 +139,36 @@ fn with_number_bonus(sources : Sources) -> Sources {
 }
 
 ///|
+/// 方言の品詞の前の連接コストが、標準語の品詞を上回ってよい量。0 にすると、同じ読みの標準語 (`本屋` と `本や`) に優先する。
+const DIALECT_MARGIN : Int32 = 1000
+
+///|
+/// 方言の品詞の連接コストの上限を、同じ働きの標準語の品詞から決める。
+fn with_dialect_parts(sources : Sources) -> Sources {
+  let { size, costs, } = sources.connections
+  let costs = costs.copy()
+  for pair in sources.dialect_parts {
+    let (dialect, standard) = pair
+    for right in 0..<size {
+      let row = right * size
+      costs[row + dialect.0] = @cmp.minimum(
+        costs[row + dialect.0],
+        costs[row + standard.0] + DIALECT_MARGIN,
+      )
+    }
+  }
+  // 方言の語が続く連接 (`へん`+`や`) も下がるように、前の連接をすべて下げてから行う
+  for pair in sources.dialect_parts {
+    let (dialect, standard) = pair
+    for left in 0..<size {
+      let at = dialect.0 * size + left
+      costs[at] = @cmp.minimum(costs[at], costs[standard.0 * size + left])
+    }
+  }
+  { ..sources, connections: { size, costs, }, }
+}
+
+///|
 /// 表記がカタカナの語の、最小のコスト
 fn katakana_costs(words : Array[Word]) -> Map[String, Int32] {
   let costs : Map[String, Int32] = Map([])
@@ -193,7 +225,9 @@ pub fn build(sources : Sources, preprocess : (String) -> String) -> Bytes raise 
     sources.connections.size * sources.connections.size else {
     fail("連接表の大きさが合わない")
   }
-  let (sources, numerals) = with_counters(with_number_bonus(sources))
+  let (sources, numerals) = with_counters(
+    with_number_bonus(with_dialect_parts(sources)),
+  )
   let sources = with_preferred(sources)
   fn id(name : String) -> Int32 raise {
     match sources.parts.get(name) {

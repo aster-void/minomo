@@ -60,6 +60,7 @@ pub(all) struct Sources {
   phrases : Array[String]
   loanwords : Array[(String, Array[String])]
   excluded : Array[(String, String)]
+  dialect_parts : Array[(PartOfSpeech, PartOfSpeech)]
 }
 
 pub(all) struct Token {
