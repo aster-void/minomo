@@ -1,0 +1,8 @@
+import {
+  "aster-void/minomo/dictionary",
+  "aster-void/minomo/romaji",
+  "moonbitlang/core/cmp",
+  "moonbitlang/core/int",
+}
+
+supported_targets = "+native"

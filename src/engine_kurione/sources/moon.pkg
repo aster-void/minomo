@@ -1,0 +1,9 @@
+import {
+  "aster-void/minomo/dictionary",
+  "aster-void/minomo/engine_kurione/lattice",
+  "aster-void/minomo/path",
+  "aster-void/minomo/romaji",
+  "moonbitlang/core/cmp",
+}
+
+supported_targets = "+native"

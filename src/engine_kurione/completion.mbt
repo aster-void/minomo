@@ -58,7 +58,7 @@ fn Search::completions(self : Search, best : Path) -> Array[String] {
         })
         .map(surface => {
           let rest = surface.to_array().iter().drop(typed.length())
-          "\{left}\{as_typed(surface, [..typed, ..rest])}"
+          "\{left}\{@sources.as_typed(surface, [..typed, ..rest])}"
         })
         .to_array()
     }

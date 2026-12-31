@@ -423,7 +423,10 @@ fn splits_english(
     (English, English) =>
       (previous.token.surface.length() <= 2 || edge.token.surface.length() <= 2) &&
       !symbols[at:edge.end].iter().all(c => c.is_ascii_uppercase())
-    _ => false
+    (Letter, Letter)
+    | (Japanese | Modified | Corrected | CorrectedEnglish | Pending | Space, _)
+    | (_, Japanese | Modified | Corrected | CorrectedEnglish | Pending | Space) =>
+      false
   }
 }
 

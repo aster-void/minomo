@@ -199,10 +199,10 @@ fn spaced_word(
       is_unfinished,
     })
   }
-  let prefixes = prefix_ends(symbols, at)
+  let prefixes = @sources.prefix_ends(symbols, at)
   if symbols[at:end] is ['I' | 'i'] ||
-    stem_ends(dictionary, symbols, at).ends.contains(end) ||
-    prefixed_ends(dictionary, symbols, at, prefixes).ends.contains(end) ||
+    @sources.stem_ends(dictionary, symbols, at).ends.contains(end) ||
+    @sources.prefixed_ends(dictionary, symbols, at, prefixes).ends.contains(end) ||
     (symbols.get(end) == Some('-') && prefixes.ends.contains(end)) {
     return word(false)
   }
@@ -283,7 +283,13 @@ fn Chunk::english_edges(
         parts.symbol
       }
       let surface = symbols[at].to_string()
-      let edge = english(at, at + 1, surface, part, UNLISTED_SYMBOL_COST)
+      let edge = english(
+        at,
+        at + 1,
+        surface,
+        part,
+        @sources.UNLISTED_SYMBOL_COST,
+      )
       return [{ ..edge, kind: Japanese, }]
     }
   }

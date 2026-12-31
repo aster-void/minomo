@@ -173,7 +173,7 @@ fn corrected_edges(
       for token in dictionary.tokens(prefix) {
         let cost = token.cost + typed_cost
         if worth(position, cost) {
-          edges.push({
+          edges.push(Edge::{
             end: position,
             token: { ..token, cost, },
             reading,
@@ -196,7 +196,12 @@ fn corrected_edges(
       }
     }
     for unit in @romaji.units(symbols, position) {
-      advance(unit.length, unit.kana, spelling_cost(unit), is_corrected)
+      advance(
+        unit.length,
+        unit.kana,
+        @lattice.spelling_cost(unit),
+        is_corrected,
+      )
     }
     if !is_corrected {
       for correction in corrections[position] {

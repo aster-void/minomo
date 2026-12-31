@@ -13,14 +13,14 @@ const STEM_LETTERS : Int32 = 4
 
 ///|
 /// 語の終わりの位置と、それを求めるために読んだ範囲の終わり
-priv struct Ends {
+pub(all) struct Ends {
   ends : Array[Int32]
   mut read : Int32
 }
 
 ///|
 /// `at` から始まる `prefixes` の綴りの終わりすべて
-fn prefix_ends(symbols : ArrayView[Char], at : Int32) -> Ends {
+pub fn prefix_ends(symbols : ArrayView[Char], at : Int32) -> Ends {
   let found = { ends: [], read: at + 1, }
   for prefix in prefixes {
     let same = prefix
@@ -50,7 +50,7 @@ fn plural_end(symbols : ArrayView[Char], end : Int32) -> Int32? {
 
 ///|
 /// `at` から始まる一覧の英単語と、その複数形の終わりすべて。日本語の打鍵には混ぜない語 (`made`) も含む。
-fn stem_ends(
+pub fn stem_ends(
   dictionary : @dictionary.Dictionary,
   symbols : ArrayView[Char],
   at : Int32,
@@ -82,7 +82,7 @@ fn stem_ends(
 ///|
 /// `at` から始まる、接頭辞と一覧の語をつないだ語 (`premade`) の終わりすべて。`stems` は、接頭辞の終わり。
 /// かなとしても読める接頭辞 (`re`・`de`) は、前の日本語の一部のことが多いので、`-` を挟むときだけ接頭辞とみなす。
-fn prefixed_ends(
+pub fn prefixed_ends(
   dictionary : @dictionary.Dictionary,
   symbols : ArrayView[Char],
   at : Int32,
@@ -102,13 +102,8 @@ fn prefixed_ends(
 ///|
 /// `at` から始まる、接頭辞の付いた語 (`premade`) と、英単語を `-` でつないだ語 (`made-up`・打ちかけの `pre-`) すべて。
 /// ローマ字として読める綴り (`no-to`) は含まない。
-/// 2 つ目は、そのために読んだ範囲の終わり。`japanese` は、`at` から始まり、記号列の末尾まで続く日本語の語の、最小のコスト。
-fn formed_words(
-  dictionary : @dictionary.Dictionary,
-  symbols : ArrayView[Char],
-  at : Int32,
-  japanese : Int32,
-) -> (Array[Edge], Int32) {
+pub let formed : @lattice.EdgeSource = @lattice.EdgeSource::in_chunk(position => {
+  let { dictionary, symbols, at, .. } = position
   let mut read = at + @romaji.LOOKAHEAD
   if !is_letter(symbols.get(at)) || @romaji.splits_kana(symbols, at) {
     return ([], read)
@@ -148,9 +143,12 @@ fn formed_words(
     if (is_before_n || !@romaji.splits_kana(symbols, end)) &&
       !@romaji.is_kana(symbols[at:end]) &&
       // 続きの打鍵で日本語の語になる綴り (`no-top` → ノートパソコン)
-      (end < symbols.length() || edge.token.cost < japanese) {
+      (
+        end < symbols.length() ||
+        edge.token.cost < position.japanese.force().lowest
+      ) {
       edges.push(edge)
     }
   }
   (edges, read)
-}
+})

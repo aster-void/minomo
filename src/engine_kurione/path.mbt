@@ -1,4 +1,9 @@
 ///|
+/// 濁点・半濁点・小書きの付け忘れを補った変換に、補った数によらず 1 度だけ足すコスト。1 語だけの正しい打鍵を直さないようにする。
+/// 2000・3000・4000 で、辞書の低コストの 3000 語のうち変換が変わる語は 33・12・5 語、濁点を 15% 落とした 159 文の正解は 110・98・81 文。2000 では `きよう` が「今日」になる。
+const FIRST_MODIFIED_COST : Int32 = 3000
+
+///|
 /// 文頭から途中までの変換
 priv struct Path {
   cost : Int32
@@ -84,44 +89,4 @@ fn Path::before_modified(self : Path) -> Path {
   } else {
     { ..self, cost: self.cost + FIRST_MODIFIED_COST, }
   }
-}
-
-///|
-priv enum Kind {
-  Japanese
-  English
-  /// 末尾の、打ちかけのローマ字
-  Pending
-  /// 濁点・半濁点・小書きの付け忘れを補った、日本語の語
-  Modified
-  /// 打ち間違いを 1 か所直した、日本語の語
-  Corrected
-  /// 打ち間違いを 1 か所直した英単語
-  CorrectedEnglish
-  /// ほかに解釈が無い、小文字 1 文字
-  Letter
-  /// 打鍵の空白
-  Space
-}
-
-///|
-/// 記号列の途中から `end` までの語
-priv struct Edge {
-  end : Int32
-  token : @dictionary.Token
-  /// 日本語の語はかな、英単語は `token.surface` と同じ表記
-  reading : String
-  kind : Kind
-  /// 語の中を、かな 1 つか英字 1 文字に区切る位置。最後は `end`
-  ends : Array[Int32]
-}
-
-///|
-fn text(words : ArrayView[Edge]) -> String {
-  words.iter().map(word => word.token.surface).join("")
-}
-
-///|
-fn is_letter(c : Char?) -> Bool {
-  c is Some('a'..<='z' | 'A'..<='Z')
 }

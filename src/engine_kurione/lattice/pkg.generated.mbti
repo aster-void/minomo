@@ -1,0 +1,78 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/minomo/engine_kurione/lattice"
+
+import {
+  "aster-void/minomo/dictionary",
+  "aster-void/minomo/romaji",
+  "moonbitlang/core/lazy",
+}
+
+// Values
+pub const CAPITALIZED_COST : Int32 = 4000
+
+pub fn english(Int32, Int32, String, @dictionary.PartOfSpeech, Int32) -> Edge
+
+pub fn find_all(ArrayView[EdgeSource], Position, ArrayView[Char]) -> (Array[Edge], Int32)
+
+pub fn is_letter(Char?) -> Bool
+
+pub fn literal(@dictionary.Dictionary, ArrayView[Char], Int32, Int32) -> Edge
+
+pub fn spelling_cost(@romaji.Kana) -> Int32
+
+pub fn text(ArrayView[Edge]) -> String
+
+// Errors
+
+// Types and methods
+pub(all) struct Edge {
+  end : Int32
+  token : @dictionary.Token
+  reading : String
+  kind : Kind
+  ends : Array[Int32]
+}
+
+pub(all) struct EdgeSource {
+  crosses_spaces : Bool
+  find : (Position) -> Found
+}
+pub fn EdgeSource::in_chunk((Position) -> (Array[Edge], Int32)) -> Self
+
+pub(all) struct Found {
+  edges : Array[Edge]
+  read : Int32
+  is_only : Bool
+}
+
+pub struct Japanese {
+  edges : Array[Edge]
+  lowest : Int32
+  read : Int32
+}
+
+pub(all) enum Kind {
+  Japanese
+  English
+  Pending
+  Modified
+  Corrected
+  CorrectedEnglish
+  Letter
+  Space
+}
+
+pub struct Position {
+  dictionary : @dictionary.Dictionary
+  symbols : ArrayView[Char]
+  at : Int32
+  unfinished : Bool
+  names : Bool
+  japanese : @lazy.Lazy[Japanese]
+}
+pub fn Position::is_path_part(Self, Int32) -> Bool
+pub fn Position::new(@dictionary.Dictionary, ArrayView[Char], Int32, unfinished~ : Bool, names~ : Bool) -> Self
+
+// Type aliases
+
+// Traits

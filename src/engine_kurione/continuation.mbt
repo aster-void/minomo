@@ -31,8 +31,8 @@ fn continued_ends(
   dictionary : @dictionary.Dictionary,
   head : ArrayView[Char],
   symbols : ArrayView[Char],
-) -> Ends {
-  let found = { ends: [], read: 0, }
+) -> @sources.Ends {
+  let found = @sources.Ends::{ ends: [], read: 0, }
   if head is [] {
     return found
   }
