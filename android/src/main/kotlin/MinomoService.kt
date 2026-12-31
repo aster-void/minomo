@@ -1,5 +1,7 @@
 package io.github.aster_void.minomo
 
+import android.app.KeyguardManager
+import android.content.ClipDescription
 import android.content.ClipboardManager
 import android.inputmethodservice.InputMethodService
 import android.text.SpannableString
@@ -9,29 +11,30 @@ import android.text.style.UnderlineSpan
 import android.view.KeyEvent
 import android.view.View
 import android.view.inputmethod.EditorInfo
+import android.view.inputmethod.InputConnection
+import android.view.inputmethod.InputContentInfo
 
 /** エンジンに渡す左文脈の長さ。src/zenz の `LEFT_LENGTH` は、記号を除いた 40 文字 */
 private const val LEFT_LENGTH = 64
-
-/** 貼り付けのボタンに表示する長さ */
-private const val CLIP_LENGTH = 40
 
 class MinomoService : InputMethodService() {
     /** 入力欄に表示している未確定文字列 */
     private var preedit: String? = null
     private var keyboard: KeyboardView? = null
     private val clipboard by lazy { getSystemService(ClipboardManager::class.java) }
-    private val showClip = ClipboardManager.OnPrimaryClipChangedListener { keyboard?.clip = clipLabel() }
+    private val showClip = ClipboardManager.OnPrimaryClipChangedListener(::showClips)
 
     override fun onCreate() {
         setTheme(R.style.Keyboard)
         super.onCreate()
         Engine.listener = ::apply
+        Clips.listener = ::showClips
         clipboard.addPrimaryClipChangedListener(showClip)
     }
 
     override fun onDestroy() {
         Engine.listener = null
+        Clips.listener = null
         clipboard.removePrimaryClipChangedListener(showClip)
         super.onDestroy()
     }
@@ -48,7 +51,12 @@ class MinomoService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        keyboard?.clip = clipLabel()
+        Clips.expire()
+        keyboard?.contentMimeTypes = info.contentMimeTypes.orEmpty().toList()
+        // OS は、ロック中の端末ではクリップボードを読ませない
+        keyboard?.canOpenHistory =
+            !info.isPassword() && !getSystemService(KeyguardManager::class.java).isDeviceLocked
+        showClips()
         if (restarting) return
         when {
             info.isNumeric() -> keyboard?.show(Panel.NUMBERS)
@@ -146,17 +154,21 @@ class MinomoService : InputMethodService() {
         if (converted) setSpan(BackgroundColorSpan(getColor(R.color.converted)), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
 
-    private fun clipText() = clipboard.primaryClip?.getItemAt(0)?.text?.takeIf { it.isNotEmpty() }
-
-    private fun clipLabel(): String? {
-        val text = clipText() ?: return null
-        // パスワードマネージャーなどが付ける印。キーは API 33 の ClipDescription.EXTRA_IS_SENSITIVE で、それより前の端末でも使われる
-        val isSensitive = clipboard.primaryClipDescription?.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true
-        return if (isSensitive) "••••••" else text.take(CLIP_LENGTH).replace(Regex("\\s+"), " ")
+    private fun showClips() {
+        val latest = Clips.receive(this, clipboard.primaryClip)
+        keyboard?.showClips(latest, Clips.history)
     }
 
-    private fun paste() {
-        currentInputConnection?.commitText(clipText() ?: return, 1)
+    private fun paste(clip: Clip) {
+        val connection = currentInputConnection ?: return
+        when (clip) {
+            is Clip.Text -> connection.commitText(clip.text, 1)
+            is Clip.Image -> connection.commitContent(
+                InputContentInfo(clip.uri(this), ClipDescription("画像", arrayOf(clip.type))),
+                InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION,
+                null,
+            )
+        }
     }
 }
 
@@ -165,14 +177,18 @@ private fun EditorInfo.isNumeric() = when (inputType and EditorInfo.TYPE_MASK_CL
     else -> false
 }
 
-/** 未確定文字列を表示できない欄 (端末エミュレーターなどの `TYPE_NULL`)・数値の欄・パスワード欄では変換しない */
-private fun EditorInfo.acceptsJapanese(): Boolean {
-    if (inputType and EditorInfo.TYPE_MASK_CLASS != EditorInfo.TYPE_CLASS_TEXT) return false
-    return when (inputType and EditorInfo.TYPE_MASK_VARIATION) {
-        EditorInfo.TYPE_TEXT_VARIATION_PASSWORD,
-        EditorInfo.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD,
-        EditorInfo.TYPE_TEXT_VARIATION_WEB_PASSWORD,
-        -> false
-        else -> true
+private fun EditorInfo.isPassword(): Boolean {
+    val variation = inputType and EditorInfo.TYPE_MASK_VARIATION
+    return when (inputType and EditorInfo.TYPE_MASK_CLASS) {
+        EditorInfo.TYPE_CLASS_TEXT ->
+            variation == EditorInfo.TYPE_TEXT_VARIATION_PASSWORD ||
+                variation == EditorInfo.TYPE_TEXT_VARIATION_VISIBLE_PASSWORD ||
+                variation == EditorInfo.TYPE_TEXT_VARIATION_WEB_PASSWORD
+        EditorInfo.TYPE_CLASS_NUMBER -> variation == EditorInfo.TYPE_NUMBER_VARIATION_PASSWORD
+        else -> false
     }
 }
+
+/** 未確定文字列を表示できない欄 (端末エミュレーターなどの `TYPE_NULL`)・数値の欄・パスワード欄では変換しない */
+private fun EditorInfo.acceptsJapanese() =
+    inputType and EditorInfo.TYPE_MASK_CLASS == EditorInfo.TYPE_CLASS_TEXT && !isPassword()

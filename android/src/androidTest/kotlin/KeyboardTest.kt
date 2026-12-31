@@ -2,9 +2,17 @@ package io.github.aster_void.minomo
 
 import android.app.Activity
 import android.content.ClipData
+import android.content.ClipDescription
 import android.content.ClipboardManager
+import android.content.ContentValues
 import android.content.Intent
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.graphics.Color
+import android.net.Uri
+import android.os.PersistableBundle
 import android.os.SystemClock
+import android.provider.MediaStore
 import android.text.Editable
 import android.text.InputType
 import android.text.TextWatcher
@@ -21,6 +29,7 @@ import androidx.test.uiautomator.Until
 import java.util.concurrent.CopyOnWriteArrayList
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -247,6 +256,111 @@ class KeyboardTest {
     }
 
     @Test
+    fun pastesFromHistory() {
+        clearHistory()
+        for (text in listOf("一つ目", "二つ目", "一つ目", "三つ目")) copy(ClipData.newPlainText("", text))
+        press("かな")
+        // 閉じるボタンは、開くボタンと同じ位置にある
+        val button = key("クリップボードの履歴")
+        tap(button)
+        assertEquals(button, key("クリップボードの履歴を閉じる"))
+        assertEquals(listOf("三つ目", "一つ目", "二つ目"), texts("一つ目", "二つ目", "三つ目"))
+        press("二つ目")
+        expect("text", "二つ目")
+        waitUntil { has("゛゜小") }
+        tap(button)
+        waitUntil { has("すべて消す") }
+        tap(button)
+        waitUntil { has("゛゜小") }
+        tap(button)
+        waitUntil { has("すべて消す") }
+        device.findObjects(By.desc("履歴から消す"))[1].click()
+        waitUntil { !has("一つ目") }
+        assertEquals(listOf("三つ目", "二つ目"), texts("一つ目", "二つ目", "三つ目"))
+        press("すべて消す")
+        waitUntil { has("゛゜小") && !has("クリップボードの履歴") }
+    }
+
+    @Test
+    fun hidesHistoryInPassword() {
+        clearHistory()
+        copy(ClipData.newPlainText("", "秘密でない"))
+        waitUntil { has("クリップボードの履歴") }
+        focus("password")
+        assertFalse(has("クリップボードの履歴"))
+        focus("text")
+        press("クリップボードの履歴")
+        focus("password")
+        assertFalse(has("すべて消す"))
+        type("a")
+        expect("password", "a")
+    }
+
+    @Test
+    fun keepsSensitiveClipOutOfHistory() {
+        clearHistory()
+        copy(ClipData.newPlainText("", "合言葉").apply {
+            description.extras = PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, true) }
+        })
+        assertTrue(device.wait(Until.hasObject(By.text("••••••")), TIMEOUT))
+        assertFalse(has("クリップボードの履歴"))
+        press("貼り付け")
+        expect("text", "合言葉")
+    }
+
+    @Test
+    fun pastesImage() {
+        clearHistory()
+        val received = CopyOnWriteArrayList<Uri>()
+        instrumentation.runOnMainSync {
+            fields.getValue("text").setOnReceiveContentListener(arrayOf("image/png")) { _, payload ->
+                received.add(payload.clip.getItemAt(0).uri)
+                null
+            }
+        }
+        focus("lines")
+        focus("text")
+        val source = insertImage()
+        val resolver = activity.contentResolver
+        copy(ClipData.newUri(resolver, "", source))
+        waitUntil { has("画像を貼り付け") }
+        // 元の画像が読めなくなっても貼り付ける
+        resolver.delete(source, null, null)
+        press("画像を貼り付け")
+        waitUntil { received.size == 1 }
+        copy(ClipData.newPlainText("", "後の内容"))
+        press("クリップボードの履歴")
+        press("画像")
+        waitUntil { received.size == 2 }
+        assertEquals("image/png", resolver.getType(received[1]))
+        val image = resolver.openInputStream(received[1]).use(BitmapFactory::decodeStream)
+        assertEquals(listOf(1200, 800, Color.RED), listOf(image.width, image.height, image.getPixel(0, 0)))
+
+        val copies = activity.cacheDir.resolve("clips")
+        assertEquals(1, copies.list()!!.size)
+        press("クリップボードの履歴")
+        press("すべて消す")
+        waitUntil { copies.list()!!.isEmpty() }
+    }
+
+    @Test
+    fun disablesImageInTextOnlyField() {
+        clearHistory()
+        val source = insertImage()
+        copy(ClipData.newUri(activity.contentResolver, "", source))
+        val label = By.text("この欄には貼り付けできません").enabled(false)
+        assertTrue(device.wait(Until.hasObject(label), TIMEOUT))
+        press("クリップボードの履歴")
+        assertTrue(device.wait(Until.hasObject(label), TIMEOUT))
+        press("この欄には貼り付けできません")
+        // 押しても一覧を閉じない
+        SystemClock.sleep(500)
+        assertTrue(has("すべて消す"))
+        expect("text", "")
+        activity.contentResolver.delete(source, null, null)
+    }
+
+    @Test
     fun movesCursor() {
         type("kyou")
         expect("text", "今日")
@@ -442,6 +556,35 @@ class KeyboardTest {
             val p95 = sorted[(sorted.size * 95 / 100).coerceAtMost(sorted.lastIndex)]
             android.util.Log.i("KeyboardTest", "$name: n=${times.size} mean=${times.average()} p95=$p95 max=${sorted.last()}")
         }
+    }
+
+    /** 前のテストの履歴と、クリップボードを消す */
+    private fun clearHistory() {
+        instrumentation.runOnMainSync {
+            activity.getSystemService(ClipboardManager::class.java).clearPrimaryClip()
+            Clips.clear()
+        }
+        waitUntil { !has("貼り付け") && !has("クリップボードの履歴") }
+    }
+
+    private fun copy(clip: ClipData) {
+        instrumentation.runOnMainSync { activity.getSystemService(ClipboardManager::class.java).setPrimaryClip(clip) }
+        SystemClock.sleep(300)
+    }
+
+    /** [names] のうち、クリップボードの履歴に表示しているものを、上から順に返す */
+    private fun texts(vararg names: String): List<String> {
+        val views = names.flatMap { device.findObjects(By.pkg(activity.packageName).clazz("android.widget.TextView").text(it)) }
+        return views.sortedBy { it.visibleBounds.top }.map { it.text }
+    }
+
+    private fun insertImage(): Uri {
+        val resolver = activity.contentResolver
+        val values = ContentValues().apply { put(MediaStore.MediaColumns.MIME_TYPE, "image/png") }
+        val uri = resolver.insert(MediaStore.Images.Media.EXTERNAL_CONTENT_URI, values)!!
+        val bitmap = Bitmap.createBitmap(1200, 800, Bitmap.Config.ARGB_8888).apply { eraseColor(Color.RED) }
+        resolver.openOutputStream(uri)!!.use { bitmap.compress(Bitmap.CompressFormat.PNG, 100, it) }
+        return uri
     }
 
     private fun focus(name: String) {
