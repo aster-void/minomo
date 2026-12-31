@@ -1,9 +1,11 @@
 ///|
 /// 有効にするプラグイン。使わないプラグインは、この配列から外してビルドする。
-/// `is_english` は `@engine.Engine::is_english`
+/// `is_english` は `@engine.Engine::is_english`。
+/// `before_ligatures` は、記法 (`\alpha`) を記号にした後の打鍵を受け取る位置に加えるプラグイン
 pub fn plugins(
   ctx : @ctx.Ctx,
   is_english~ : (String) -> Bool,
+  before_ligatures~ : Array[&@plugins.Plugin] = [],
 ) -> Array[&@plugins.Plugin] {
   let { format, record, .. } = ctx.config
   let ime_switch = @ime_switch.ImeSwitch::new()
@@ -62,6 +64,9 @@ pub fn plugins(
       })
     }),
     @notation.Html::new(),
+  ])
+  plugins.append(before_ligatures)
+  plugins.append([
     // Punctuation は `/=` の `/` なども置き換えるので、Ligature を先に適用する
     @symbols.Ligature::{ },
     @symbols.Punctuation::{ },

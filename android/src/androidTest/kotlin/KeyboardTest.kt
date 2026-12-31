@@ -36,6 +36,16 @@ import org.junit.Test
 
 private const val TIMEOUT = 10_000L
 
+/** かなの画面のキーの文字。中央・左・上・右・下の順 */
+private val kanaKeys = listOf(
+    "あいうえお", "かきくけこ", "さしすせそ", "たちつてと", "なにぬねの", "はひふへほ", "まみむめも", "や「ゆ」よ", "らりるれろ", "わをんー〜",
+    "、。？！…",
+)
+private val directions = listOf(0 to 0, -1 to 0, 0 to -1, 1 to 0, 0 to 1)
+
+/** 「゛゜小」を押すたびに替わる順 */
+private val modified = listOf("かが", "てで", "はばぱ", "へべぺ", "よょ")
+
 /** 表示しているキーボードをタッチして、入力欄の文字列を確かめる。 */
 class KeyboardTest {
     private val instrumentation = InstrumentationRegistry.getInstrumentation()
@@ -91,23 +101,45 @@ class KeyboardTest {
 
     @Test
     fun convertsWhileTyping() {
-        type("korehapendesu")
+        kana("これはぺんです")
         expect("text", "これはペンです")
         press("確定")
-        type(".")
+        kana("。")
         expect("text", "これはペンです。")
     }
 
     @Test
+    fun keepsLettersAsTyped() {
+        type("kyouha")
+        expect("text", "kyouha")
+        device.wait(Until.findObject(By.text("今日は")), TIMEOUT).click()
+        expect("text", "今日は")
+        focusedText("")
+        kana("これは")
+        press("ABC")
+        type("github")
+        expect("text", "これは github")
+        kana("、")
+        kana("ぺん")
+        expect("text", "これは github、ペン")
+        press("ABC")
+        type("a,")
+        expect("text", "これは github、ペン a,")
+        press("削除")
+        press("削除")
+        expect("text", "これは github、ペン")
+    }
+
+    @Test
     fun selectsCandidate() {
-        type("kikai")
+        kana("きかい")
         expect("text", "機械")
         device.wait(Until.findObject(By.text("機会")), TIMEOUT).click()
         expect("text", "機会")
         // 候補が消えていれば、確定している
         assertTrue(device.wait(Until.gone(By.desc("候補の一覧")), TIMEOUT))
         focusedText("")
-        type("kikai")
+        kana("きかい")
         press("スペース")
         assertTrue(device.wait(Until.hasObject(By.text("機械").selected(true)), TIMEOUT))
         press("確定")
@@ -116,12 +148,12 @@ class KeyboardTest {
 
     @Test
     fun opensCandidateList() {
-        type("kikai")
+        kana("きかい")
         expect("text", "機械")
         press("候補の一覧")
         device.wait(Until.findObject(By.desc("候補の一覧を閉じる")), TIMEOUT).click()
         // 変換をやめているので、続けて打っても確定しない
-        type("ga")
+        kana("が")
         expect("text", "機会が")
         press("候補の一覧")
         // すべての候補に置き換わるのを待つ
@@ -129,7 +161,7 @@ class KeyboardTest {
         device.wait(Until.findObject(By.text("機械が")), TIMEOUT).click()
         expect("text", "機械が")
         assertTrue(device.wait(Until.gone(By.desc("候補の一覧を閉じる")), TIMEOUT))
-        press("q")
+        press("か")
     }
 
     @Test
@@ -137,7 +169,7 @@ class KeyboardTest {
         type("kyou")
         flick("w", 0, -1)
         flick("m", 0, -1)
-        expect("text", "今日 2？")
+        expect("text", "kyou2?")
         press("確定")
         focusedText("")
         press("かな")
@@ -190,7 +222,7 @@ class KeyboardTest {
         press("ABC")
         type("a")
         press("確定")
-        expect("text", "(3 あ")
+        expect("text", "(3a")
         // 最後に選んだ画面を、次の入力欄でも表示する
         press("かな")
         focus("password")
@@ -248,7 +280,7 @@ class KeyboardTest {
         assertTrue(device.wait(Until.hasObject(By.text("貼り 付け")), TIMEOUT))
         press("貼り付け")
         expect("text", "貼り 付け")
-        type("kyou")
+        kana("きょう")
         assertTrue(device.wait(Until.gone(By.desc("貼り付け")), TIMEOUT))
         press("確定")
         press("貼り付け")
@@ -362,16 +394,16 @@ class KeyboardTest {
 
     @Test
     fun movesCursor() {
-        type("kyou")
+        kana("きょう")
         expect("text", "今日")
         press("左")
-        type("no")
+        kana("の")
         expect("text", "今の日")
         press("右")
         press("右")
         // 端では、隣の入力欄に移らない
         press("右")
-        type("ha")
+        kana("は")
         expect("text", "今の日は")
     }
 
@@ -382,25 +414,25 @@ class KeyboardTest {
         type("e")
         expect("text", "fixes")
         press("右")
-        type("wo")
+        kana("を")
         expect("text", "fixes を")
     }
 
     @Test
-    fun insertsSpaceAfterEnglishWord() {
-        type("printer")
-        expect("text", "printer")
+    fun insertsSpaceAfterLetters() {
+        type("kyou")
+        expect("text", "kyou")
         press("スペース")
-        type("cable")
-        expect("text", "printer cable")
+        type("Andr")
+        expect("text", "kyou Andr")
     }
 
     @Test
     fun deletes() {
-        type("kyou")
+        kana("きょう")
         expect("text", "今日")
         press("確定")
-        type("kyo")
+        kana("か")
         press("削除")
         expect("text", "今日")
         press("削除")
@@ -427,16 +459,16 @@ class KeyboardTest {
 
     @Test
     fun keepsTextWhenFieldOrCursorChanges() {
-        type("kyou")
+        kana("きょう")
         expect("text", "今日")
         focus("lines")
-        type("asita")
+        kana("あした")
         expect("text", "今日")
         expect("lines", "明日")
         instrumentation.runOnMainSync { fields.getValue("lines").setSelection(0) }
         instrumentation.waitForIdleSync()
         SystemClock.sleep(500)
-        type("neko")
+        kana("ねこ")
         expect("lines", "猫明日")
     }
 
@@ -456,27 +488,29 @@ class KeyboardTest {
 
     @Test
     fun survivesRotation() {
-        type("kyou")
+        kana("きょう")
         expect("text", "今日")
         // MainActivity は回転で作り直されるので、元の画面を表示する
         device.setOrientationLeft()
         assertTrue(device.wait(Until.hasObject(By.res(activity.packageName, "trial")), TIMEOUT))
         device.findObject(By.res(activity.packageName, "trial")).click()
         SystemClock.sleep(1500)
-        type("korehapendesu")
+        kana("これはぺんです")
         assertTrue(device.wait(Until.hasObject(By.text("これはペンです")), TIMEOUT))
     }
 
     /** 2 本の指が重なる、推論より速い打鍵 */
     @Test
     fun keepsFastKeys() {
-        val text = "watasihakyouhaasagohanwotabemasita"
-        val keys = text.map { key(it.toString()) }
-        repeat(3) {
-            for (pair in keys.chunked(2)) overlap(pair)
-            expect("text", "私は今日は朝ごはんを食べました")
-            press("確定")
-            focusedText("")
+        for ((text, expected) in listOf("watasihakyouhaasagohan" to "watasihakyouhaasagohan", "かたなやかさ" to "刀や傘")) {
+            val keys = text.map { key(it.toString()) }
+            repeat(3) {
+                for (pair in keys.chunked(2)) overlap(pair)
+                expect("text", expected)
+                press("確定")
+                focusedText("")
+            }
+            if (has("かな")) press("かな")
         }
     }
 
@@ -505,7 +539,7 @@ class KeyboardTest {
             assertEquals("\"$expected\"", actual)
         }
         val value = "document.querySelector('input').value"
-        type("korehapendesu")
+        kana("これはぺんです")
         waitScript(value, "これはペンです")
         press("削除")
         waitScript(value, "これはペンで")
@@ -513,13 +547,13 @@ class KeyboardTest {
         press("確定")
         waitScript("document.title", "/これはペンで/")
         waitScript(value, "")
-        type("kikai")
+        kana("きかい")
         waitScript(value, "機械")
         press("スペース")
         device.wait(Until.findObject(By.text("機会")), TIMEOUT).click()
         waitScript(value, "機会")
         press("左")
-        type("no")
+        kana("の")
         waitScript(value, "機の会")
     }
 
@@ -538,8 +572,8 @@ class KeyboardTest {
         })
         val shown = mutableListOf<Long>()
         val converted = mutableListOf<Long>()
-        val lines = listOf("korehapendesu", "watasihakyouhaasagohanwotabemasita", "githubdepushsuru")
-        for (line in lines) {
+        for ((panel, line) in listOf("ABC" to "githubactions", "かな" to "かたなやかさ", "かな" to "あなたはまた")) {
+            if (has(panel)) press(panel)
             for (key in line.map { key(it.toString()) }) {
                 changes.clear()
                 val start = SystemClock.uptimeMillis()
@@ -609,6 +643,20 @@ class KeyboardTest {
         for (c in text) {
             if (c.isUpperCase()) press("Shift")
             tap(key(c.toString()))
+        }
+    }
+
+    /** かなの画面を表示して、フリックで打つ */
+    private fun kana(text: String) {
+        if (has("かな")) press("かな")
+        for (c in text) {
+            // 濁音・半濁音・小書きのかなは、清音の後の「゛゜小」で打つ
+            val presses = modified.firstNotNullOfOrNull { cycle -> cycle.indexOf(c).takeIf { it > 0 }?.let { cycle[0] to it } }
+            val (base, count) = presses ?: (c to 0)
+            val key = kanaKeys.first { base in it }
+            val (x, y) = directions[key.indexOf(base)]
+            flick(if (key[0] == '、') "、。？！" else key[0].toString(), x, y)
+            repeat(count) { press("゛゜小") }
         }
     }
 

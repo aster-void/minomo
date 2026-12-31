@@ -5,9 +5,16 @@ import {
   "aster-void/minomo/engines",
   "aster-void/minomo/plugins",
   "aster-void/minomo/plugins/enabled",
+  "aster-void/minomo/plugins/literal_letters",
   "aster-void/minomo/session",
   "moonbitlang/core/env",
 }
+
+import {
+  "aster-void/minomo/config",
+  "aster-void/minomo/engine",
+  "aster-void/minomo/key",
+} for "wbtest"
 
 supported_targets = "+native"
 

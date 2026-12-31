@@ -1,0 +1,25 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/minomo/plugins/literal_letters"
+
+import {
+  "aster-void/minomo/engine",
+  "aster-void/minomo/plugins",
+}
+
+// Values
+pub let insert_space : @plugins.KeyRule
+
+// Errors
+
+// Types and methods
+type LiteralLetters
+pub fn LiteralLetters::new() -> Self
+pub impl @plugins.Plugin for LiteralLetters
+
+pub(all) struct TypedFirst {
+}
+pub impl @plugins.Plugin for TypedFirst
+
+// Type aliases
+
+// Traits

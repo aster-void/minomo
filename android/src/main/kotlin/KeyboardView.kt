@@ -430,17 +430,7 @@ class KeyboardView(context: Context, private val onPaste: (Clip) -> Unit) : Line
         keys.map { character(it).apply { showsHint = true } to 1.2f }.toTypedArray()
 
     private fun character(characters: String) = CharacterKey(context) {
-        // 句読点と記号は、書式の設定に従って変換されるように、QWERTY と同じ文字で渡す
-        Engine.key(
-            when (it) {
-                '、' -> ','
-                '。' -> '.'
-                '？' -> '?'
-                '！' -> '!'
-                '〜' -> '~'
-                else -> it
-            },
-        )
+        Engine.key(it)
         if (panel == Panel.SHIFTED) show(Panel.LETTERS)
     }.apply {
         this.characters = characters

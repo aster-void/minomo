@@ -7,7 +7,7 @@ import {
 }
 
 // Values
-pub fn plugins(@ctx.Ctx, is_english~ : (String) -> Bool) -> Array[&@plugins.Plugin]
+pub fn plugins(@ctx.Ctx, is_english~ : (String) -> Bool, before_ligatures? : Array[&@plugins.Plugin]) -> Array[&@plugins.Plugin]
 
 // Errors
 

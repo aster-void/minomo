@@ -52,7 +52,8 @@ Vulkan に対応した GPU があれば GPU で、無ければ CPU で推論し�
 
 ### Android (開発中)
 
-フリック入力と、ローマ字入力の QWERTY のキーボードです。Android 11 以降の、i8mm 命令に対応した arm64 の端末で動きます。
+フリック入力と QWERTY のキーボードです。Android 11 以降の、i8mm 命令に対応した arm64 の端末で動きます。
+QWERTY で打った英字と、それに続く数字・空白・記号は、打鍵のまま表示します (`kyouha` → kyouha)。ローマ字とみなした変換 (今日は) や辞書の表記 (GitHub) は、候補を押して選びます。
 下の開発環境に加えて、[mise](https://mise.jdx.dev/) と Android SDK が必要です。
 
 ```bash
