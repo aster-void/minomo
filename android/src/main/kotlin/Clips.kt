@@ -25,7 +25,7 @@ import kotlin.math.max
 private const val MAX_COUNT = 20
 private const val LIFETIME = 60 * 60 * 1000L
 
-/** 貼り付けたか消した内容の [Clip.copiedAt] */
+/** 貼り付けたか、文字を入力したか、消した内容の [Clip.copiedAt] */
 private const val DISMISSED_AT = "dismissed_at"
 
 /** 画像の写し 1 件の上限 */
@@ -65,7 +65,7 @@ object Clips {
     var history: List<Clip> = emptyList()
         private set
 
-    /** 今のクリップボードの内容。貼り付けるか消すと null になる。画像と、[Clip.Text.isSensitive] でない文字列は、[history] にもある */
+    /** 今のクリップボードの内容。貼り付けるか、文字を入力するか、消すと null になる。画像と、[Clip.Text.isSensitive] でない文字列は、[history] にもある */
     var latest: Clip? = null
         private set
 
@@ -82,7 +82,7 @@ object Clips {
         get() = preferences.getLong(DISMISSED_AT, 0)
         set(value) = preferences.edit().putLong(DISMISSED_AT, value).apply()
 
-    /** 最後に受け取った [Clip.copiedAt]。貼り付けたか消した内容を、同じクリップボードから受け取り直さない */
+    /** 最後に受け取った [Clip.copiedAt]。表から消した内容を、同じクリップボードから受け取り直さない */
     private var received = 0L
 
     /** プロセスの起動時に、ほかの関数より前に呼ぶ */
@@ -124,8 +124,13 @@ object Clips {
 
     /** [clip] を貼り付けた。履歴には残す */
     fun dismiss(clip: Clip) {
-        if (clip.key != latest?.key) return
-        dismissLatest()
+        if (clip.key == latest?.key) dismissLatest()
+    }
+
+    /** [latest] は、コピーした直後だけ表示する。文字を入力したら、履歴だけに残す */
+    fun dismissLatest() {
+        val latest = latest ?: return
+        dismissedAt = latest.copiedAt
         update(history, null)
     }
 
@@ -135,12 +140,8 @@ object Clips {
     }
 
     fun clear() {
-        dismissLatest()
-        update(emptyList(), null)
-    }
-
-    private fun dismissLatest() {
         latest?.let { dismissedAt = it.copiedAt }
+        update(emptyList(), null)
     }
 
     /** 端末のスリープ中は [expirer] が進まないので、履歴を表示する前にも呼ぶ */

@@ -151,6 +151,7 @@ class Keys(context: Context) : FrameLayout(context) {
 
     private fun character(characters: String) = CharacterKey(context) {
         Engine.key(it)
+        Clips.dismissLatest()
         if (panel == Panel.SHIFTED) show(Panel.LETTERS)
     }.apply {
         this.characters = characters

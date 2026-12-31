@@ -342,6 +342,24 @@ class KeyboardTest {
         assertTrue(device.wait(Until.gone(By.desc("貼り付け")), TIMEOUT))
     }
 
+    /** 最新のコピーは、文字を入力するまで表示する。入力した後は、履歴にだけ残す */
+    @Test
+    fun hidesLatestAfterTyping() {
+        clearHistory()
+        copy(ClipData.newPlainText("", "コピーした内容"))
+        waitUntil { has("貼り付け") }
+        type("a")
+        waitUntil { !has("貼り付け") }
+        press("確定")
+        waitUntil { has("クリップボードの履歴") }
+        assertFalse(has("貼り付け"))
+        focus("lines")
+        focus("text")
+        assertFalse(has("貼り付け"))
+        press("クリップボードの履歴")
+        waitUntil { has("コピーした内容") }
+    }
+
     @Test
     fun removesLatestFromHistory() {
         clearHistory()
