@@ -383,6 +383,8 @@ class KeyboardTest {
         val label = By.text("この欄には貼り付けできません").enabled(false)
         assertTrue(device.wait(Until.hasObject(label), TIMEOUT))
         press("クリップボードの履歴")
+        // 開くと、最新の貼り付けにある同じ文字列が消える
+        waitUntil { has("すべて消す") }
         assertTrue(device.wait(Until.hasObject(label), TIMEOUT))
         press("この欄には貼り付けできません")
         // 押しても一覧を閉じない
