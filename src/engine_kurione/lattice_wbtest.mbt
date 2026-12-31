@@ -38,7 +38,7 @@ fn dictionary(words : Array[@dictionary.Word]) -> @dictionary.Dictionary raise {
         common_english: [],
         names: [],
         phrases: [],
-        lowercase_english: ["it", "is", "no", "rust"],
+        lowercase_english: ["it", "is", "no", "op", "rust"],
         loanwords: [],
         excluded: [],
       },
@@ -589,6 +589,9 @@ test "左文脈の英単語の続き" {
   // 続きを補う
   assert_eq(run("Ze", "n").1, ["nn", "nn Pro"])
   assert_eq(run("ZE", "n").1, ["nn", "nn Pro"])
+  // 打ち終えた語に続くかなは補わない
+  assert_eq(run("o", "pe").1, ["pen"])
+  assert_eq(run("op", "e").1, [])
   // 空白と日本語の後は、続きではない
   assert_eq(run("op ", "en").1, [])
   assert_eq(run("opの", "en").1, [])

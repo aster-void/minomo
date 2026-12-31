@@ -11,6 +11,16 @@ fn trailing_letters(left : String) -> Array[Char] {
 }
 
 ///|
+/// 左文脈の末尾の綴り `head` が、打ち終えた英単語か。製品名・パッケージ名だけの綴り (`impl`) は、打ちかけの英単語のことが多いので含まない。
+fn is_finished(
+  dictionary : @dictionary.Dictionary,
+  head : ArrayView[Char],
+) -> Bool {
+  let word = String::from_array(head)
+  dictionary.is_english(word) && !dictionary.is_name(word)
+}
+
+///|
 /// 後ろの打鍵とつなげるとかなの綴りになる位置を、英単語の続きの終わりとみなす最小の長さ (`impl` の後の `ement|suru`・`Andr` の後の `oid|de`)
 const SPLITTING_LETTERS : Int32 = 3
 
@@ -26,9 +36,7 @@ fn continued_ends(
   if head is [] {
     return found
   }
-  // 製品名・パッケージ名だけの綴り (`impl`) は、打ちかけの英単語のことが多い
-  let word = String::from_array(head)
-  let is_word = dictionary.is_english(word) && !dictionary.is_name(word)
+  let is_word = is_finished(dictionary, head)
   for root in [dictionary.english(), dictionary.common_english()] {
     let mut prefix = root.bind(root => dictionary.advance_all(root, head.iter()))
     for end = 0; prefix is Some(p); end = end + 1 {
@@ -84,6 +92,7 @@ fn Search::prefer_continuation(
 
 ///|
 /// 記号列の全体が、左文脈の英単語の続きなら、打鍵のままの綴り (`pia` の後の `no`) と、続きを補った綴り (`Andr` の後の `oi` → oid)。続きでなければ None
+/// 打ち終えた英単語に続くかなは、助詞のことが多いので補わない (`key` の後の `wo` を word にしない)。
 fn Search::continuations(self : Search) -> Array[String]? {
   let { dictionary, symbols, .. } = self
   let head = trailing_letters(self.left)
@@ -92,7 +101,9 @@ fn Search::continuations(self : Search) -> Array[String]? {
     symbols.length(),
   )
   let word = [..head, ..symbols.map(c => c.to_ascii_lowercase())]
-  let completed = if head is [] || word.length() < COMPLETED_LETTERS {
+  let completed = if head is [] ||
+    word.length() < COMPLETED_LETTERS ||
+    (is_finished(dictionary, head) && @romaji.is_kana(symbols)) {
     None
   } else {
     dictionary
