@@ -38,3 +38,40 @@ pub fn words(
   }
   words
 }
+
+///|
+/// かなの表記のコストを、漢字の表記より下げる量。zenz は漢字の表記を好む。
+const KANA_BONUS : Int32 = 3500
+
+///|
+/// kana.txt に書いた語の、かなの表記。書式は kana.txt の先頭にある。
+pub fn in_kana(
+  text : String,
+  words : Array[@dictionary.Word],
+) -> Array[@dictionary.Word] raise {
+  let kana = []
+  for line in text.split("\n") {
+    if line == "" || line.has_prefix("#") {
+      continue
+    }
+    for pair in line.split(" ") {
+      guard pair.split_once("/") is Some((reading, kanji)) else {
+        fail("kana.txt: \{pair}")
+      }
+      let before = kana.length()
+      for word in words {
+        if word.reading.has_prefix(reading) &&
+          word.token.surface.strip_prefix(kanji) is Some(rest) {
+          let token = {
+            ..word.token,
+            surface: "\{reading}\{rest}",
+            cost: word.token.cost - KANA_BONUS,
+          }
+          kana.push({ ..word, token, })
+        }
+      }
+      guard kana.length() > before else { fail("辞書に無い語: \{pair}") }
+    }
+  }
+  kana
+}

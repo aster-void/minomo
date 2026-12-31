@@ -34,6 +34,7 @@ fn main {
     for name in ["dialect", "notation", "memes", "colloquial"] {
       words.append(@dialect.words(text("\{lists}/\{name}.txt"), parts))
     }
+    words.append(@dialect.in_kana(text("\{lists}/kana.txt"), words))
     let english = []
     for name in ["words", "names", "acronyms"] {
       english.append(list(text("\{lists}/english/\{name}.txt")))

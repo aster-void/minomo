@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub fn in_kana(String, Array[@dictionary.Word]) -> Array[@dictionary.Word] raise
+
 pub fn words(String, Map[String, @dictionary.PartOfSpeech]) -> Array[@dictionary.Word] raise
 
 // Errors
