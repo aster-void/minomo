@@ -188,8 +188,8 @@ class KeyboardView(context: Context, private val onPaste: (Clip) -> Unit) : Line
         this.selected = selected
         showBar()
         barScroll.post {
-            val view = bar.getChildAt(selected ?: 0) ?: return@post
-            barScroll.scrollTo(view.left - (barScroll.width - view.width) / 2, 0)
+            val view = selected?.let(bar::getChildAt)
+            barScroll.scrollTo(if (view == null) 0 else view.left - (barScroll.width - view.width) / 2, 0)
         }
         if (candidates.isNotEmpty() && overlay == Overlay.CANDIDATES) fillList() else show(null)
     }
