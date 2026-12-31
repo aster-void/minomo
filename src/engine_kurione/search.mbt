@@ -242,7 +242,15 @@ fn Search::run(
           unfinished~,
           names=self.names,
         )
-        (edges.map(edge => self.prefer_left(edge)), read)
+        let edges = edges.map(edge => self.prefer_left(edge))
+        if at == 0 {
+          let (edges, continuation_read) = self.prefer_continuation(
+            symbols, edges,
+          )
+          (edges, @cmp.maximum(read, continuation_read))
+        } else {
+          (edges, read)
+        }
       }
       self.columns.push({ paths, edges, read, })
     }

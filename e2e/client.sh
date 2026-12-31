@@ -13,6 +13,9 @@ cases=(
   $'fix<Cursor>s\te' 'e'                                  # 英単語の途中に打った文字は変換しない
   $'fix<Cursor>\te' ' え'
   $'GitHub<Cursor>を使う\tno' ' の'
+  $'Andr\toid' 'oid'                                      # 左文脈の英単語の続き
+  $'Git\thubwotukau' 'hub を使う'
+  $'Git\twotukau' ' を使う'
   $'I told \tme , ' 'me , '                               # 英語の文の続き
   $'He told \tme  <Down>' '目'                            # 英語の文の後でも、日本語を候補にする
   $'printer \tno ' 'の'

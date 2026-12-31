@@ -564,3 +564,46 @@ test "打ちかけの英単語を補う" {
   assert_eq(texts("Ope"), ["Open"])
   assert_eq(texts("OPe"), [])
 }
+
+///|
+test "左文脈の英単語の続き" {
+  let dictionary = dictionary([
+    word("の", 10, "の"),
+    word("で", 10, "で"),
+    word("えん", 10, "円"),
+    word("ぺん", 10, "ペン"),
+  ])
+  let run = (left : String, symbols : String) => {
+    let search = Search::new(dictionary)
+    let best = search.run(symbols.to_array(), 1, left~)[0]
+    (best.text, search.completions(best))
+  }
+  // 続きを打ち終えた綴りは、打鍵のままを 1 位にする
+  assert_eq(run("これはRu", "st"), ("st", ["st"]))
+  assert_eq(run("Ru", "stno").0, "stの")
+  // 打ち終えた語に続くかな
+  assert_eq(run("Rust", "no"), ("の", []))
+  // かなとして読める綴りは、1 位を変えない
+  assert_eq(run("o", "pen"), ("ペン", ["pen"]))
+  assert_eq(run("op", "en"), ("円", ["en"]))
+  // 続きを補う
+  assert_eq(run("Ze", "n").1, ["nn", "nn Pro"])
+  assert_eq(run("ZE", "n").1, ["nn", "nn Pro"])
+  // 空白と日本語の後は、続きではない
+  assert_eq(run("op ", "en").1, [])
+  assert_eq(run("opの", "en").1, [])
+}
+
+///|
+test "左文脈の英単語の続きの終わり" {
+  let dictionary = dictionary([])
+  let ends = (head : String, symbols : String) => {
+    continued_ends(dictionary, head.to_array(), symbols.to_array()).ends
+  }
+  assert_eq(ends("ru", "stno"), [2])
+  assert_eq(ends("", "rust"), [])
+  // かなの綴りの途中
+  assert_eq(ends("ru", "sta"), [])
+  assert_eq(ends("r", "ustta"), [3])
+  assert_eq(ends("ope", "no"), [])
+}
