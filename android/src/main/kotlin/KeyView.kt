@@ -67,7 +67,16 @@ open class KeyView(context: Context, private val repeat: Boolean, private val on
         }
         contentDescription = description
     }
+
+    fun style(background: Int, size: Float) {
+        textSize = size
+        setBackgroundResource(background)
+    }
 }
+
+/** 文字以外のキー */
+fun functionKey(context: Context, repeat: Boolean = false, onPress: () -> Unit) =
+    KeyView(context, repeat, onPress).apply { style(R.drawable.function_key, 15f) }
 
 /** 文字を入力するキー。どの方向へのフリックかが決まるように、指を離すか、ほかのキーに触れたときに入力する */
 @SuppressLint("ViewConstructor")
