@@ -1,5 +1,6 @@
 ///|
-/// 入力全体が絵文字の読みの一部なら、その絵文字を候補の後ろに加える (`nekodesu` には加えない)。
+/// 入力全体が絵文字の読みの一部なら、その絵文字を候補に加える (`nekodesu` には加えない)。
+/// 読みと完全に一致した絵文字は `EXACT_POSITION` から `MAX_EXACT` 個、ほかは候補の後ろに加える。
 struct Emoji {
   /// 初めて変換するときに作る
   readings : Lazy[Array[Reading]]
@@ -50,6 +51,13 @@ fn readings() -> Array[Reading] {
 const MAX_CANDIDATES : Int32 = 8
 
 ///|
+/// 完全に一致した絵文字を挿入する、`rest` の中の位置。スマートフォンの幅で、スクロールせずに見える位置
+const EXACT_POSITION : Int32 = 1
+
+///|
+const MAX_EXACT : Int32 = 3
+
+///|
 pub impl @plugins.Plugin for Emoji with fn on_convert(self, request, next~) {
   let response = next(request)
   guard request.purpose is Candidates else { return response }
@@ -57,7 +65,24 @@ pub impl @plugins.Plugin for Emoji with fn on_convert(self, request, next~) {
   // 絵文字の読みは、すべて 2 文字以上
   guard typed.char_length() >= 2 else { return response }
   let { first, rest, } = response.candidates
-  let known = Set::from_iter([first, ..rest].iter().map(c => c.text))
+  let front = rest[:@cmp.minimum(EXACT_POSITION, rest.length())]
+  let known = Set::from_iter([first, ..front].iter().map(c => c.text))
+  let exact = []
+  for reading in self.readings.force() {
+    if exact.length() == MAX_EXACT {
+      break
+    }
+    if reading.kana == typed && known.insert_and_check(reading.candidate.text) {
+      exact.push(reading.candidate)
+    }
+  }
+  let others = rest[front.length():]
+    .iter()
+    .filter(c => exact.iter().all(e => e.text != c.text))
+    .to_array()
+  for candidate in others {
+    known.insert(candidate.text)
+  }
   let added = []
   for
     matches in [
@@ -67,7 +92,7 @@ pub impl @plugins.Plugin for Emoji with fn on_convert(self, request, next~) {
       kana => typed.char_length() >= 3 && kana.contains(typed),
     ] {
     for reading in self.readings.force() {
-      if added.length() == MAX_CANDIDATES {
+      if exact.length() + added.length() == MAX_CANDIDATES {
         break
       }
       if matches(reading.kana) && known.insert_and_check(reading.candidate.text) {
@@ -75,5 +100,8 @@ pub impl @plugins.Plugin for Emoji with fn on_convert(self, request, next~) {
       }
     }
   }
-  { ..response, candidates: { first, rest: [..rest, ..added], }, }
+  {
+    ..response,
+    candidates: { first, rest: [..front, ..exact, ..others, ..added], },
+  }
 }

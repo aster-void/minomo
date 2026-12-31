@@ -84,6 +84,7 @@ test "位置を指定した記号は、第 1 候補の次あたりに出す" {
   assert_true(ranked("migiyajirushi").contains("→"))
   assert_eq(ranked("kagikakko")[1], "「」")
   assert_eq(ranked("kagi")[2], "「」")
+  assert_eq(ranked("kakko")[:3].to_owned(), ["甲", "()", "（）"])
   assert_eq(ranked("yajirushi")[:5].to_owned(), [
     "甲", "←", "→", "↑", "↓",
   ])

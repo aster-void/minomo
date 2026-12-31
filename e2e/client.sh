@@ -112,7 +112,7 @@ cases=(
   '\bigcu<Click><Candidates>' '[⋃ (\bigcup)|*⨃ (\bigcupdot)|\bigcu]⨃'
   'tanosii\sax<Tab><Candidates>' '[*楽しい🎷 (\saxophone)|tanosii\sax]楽しい🎷'
   '\sax' '\sax'                                           # 予測を選ばなければ、表示のまま確定する
-  'sakkusu <Up><Up>' '🎷'                                 # 絵文字の読み。打鍵のままの候補の前
+  'sakkusu <Down><Down>' '🎷'                             # 絵文字の読み
   'a<Tab>' 'あ<Tab>'
   # 行頭の記号の後の Space は空白
   '- nihongo' '- 日本語'

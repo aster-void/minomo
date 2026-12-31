@@ -402,6 +402,8 @@ _	半角アンダースコア	あんだーばー あんだーすこあ あんだ
 ›	単一山形引用符 single right-pointing angle quotation mark	たんいつやまがたいんようふ > ) ] singlerightpointinganglequotationmark singlerightpointinganglequotation
 «	左山括弧	ぎゅめ ひだりやまかっこ はじめぎゅめ かっこ にじゅうぎゅめ やまぱーれん ひだりぎゅめ いんようふ << ( [ leftpointingdoubleanglequotationmark leftpointingdoubleanglequotation
 »	右山括弧	ぎゅめ みぎやまかっこ おわりぎゅめ かっこ にじゅうぎゅめ みぎぎゅめ やまぱーれん いんようふ >> ) ] rightpointingdoubleanglequotationmark rightpointingdoubleanglequotation
+()	半角丸括弧	かっこ@1 まるかっこ@1 しょうかっこ@1
+（）	全角丸括弧	かっこ@2 まるかっこ@2 しょうかっこ@2 ()
 〔〕	甲括弧	かっこ こうかっこ ()
 ［］	角括弧	かっこ かくかっこ ()
 〘〙	二重甲括弧	かっこ こうかっこ ()

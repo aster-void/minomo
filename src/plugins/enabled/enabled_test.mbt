@@ -64,7 +64,7 @@ test "エンジンの入力と変換結果を、有効なプラグインで加�
 }
 
 ///|
-test "プラグインの候補は、エンジンの候補の後ろに加える" {
+test "記号と絵文字の候補を、エンジンの候補に加える" {
   let engine = @plugins.plug(Echo::{ }, plugins())
   let texts = symbols => {
     let { first, rest, } = engine.convert({ left: "", symbols, })
@@ -73,10 +73,10 @@ test "プラグインの候補は、エンジンの候補の後ろに加える" 
   assert_eq(texts("mugendai"), [
     ("mugendai", None),
     ("mugendai2", None),
-    ("∞", Some("無限大記号")),
-    ("♾", Some("無限大")),
     // U+FE0F の有無で見た目が違う
     ("♾️", Some("無限大")),
+    ("∞", Some("無限大記号")),
+    ("♾", Some("無限大")),
   ])
 }
 

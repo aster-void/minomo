@@ -67,3 +67,24 @@ test "人を指差している手" {
     assert_true(candidates(typed).any(c => c.has_prefix("🫵")))
   }
 }
+
+///|
+test "読みと完全に一致した絵文字は、ほかの候補より前に出す" {
+  let { candidates, .. } = @plugins.Plugin::on_convert(
+    @emoji.Emoji::new(),
+    {
+      left: "",
+      symbols: @plugins.typed_symbols("kirakira"),
+      purpose: Candidates,
+    },
+    next=request => {
+      symbols: request.symbols,
+      candidates: @engine.Candidates::plain("甲", ["乙", "丙", "丁", "✨"]),
+      suggestions: [],
+      ends: [],
+    },
+  )
+  assert_eq(candidates.rest[:6].to_owned().map(c => c.text), [
+    "乙", "✨", "🌟", "💖", "丙", "丁",
+  ])
+}
