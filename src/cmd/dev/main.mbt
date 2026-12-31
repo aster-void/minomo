@@ -23,6 +23,10 @@ async fn main {
           about="IBus を使わず、行ごとに、ライブ変換の結果・変換キーで選べる候補・F6〜F10 の結果をタブ区切りで出力する",
         ),
         FlagArg(
+          "scores",
+          about="IBus を使わず、行ごとに、zenz が採点した変換候補と点を点の高い順に出力する",
+        ),
+        FlagArg(
           "regression",
           about="stdin から「打鍵<TAB>期待値」か「打鍵<TAB>期待値<TAB>左文脈」の行 (regression/*.tsv) を読み、--convert の結果が違う行だけを、行の後ろに結果を付けて出力する。空行と # で始まる行は読まない",
         ),
@@ -35,7 +39,7 @@ async fn main {
       ],
       groups=[
         ArgGroup("mode", required=true, multiple=false, args=[
-          "type-chars", "convert", "candidates", "regression",
+          "type-chars", "convert", "candidates", "scores", "regression",
         ]),
       ],
     ),
@@ -57,6 +61,9 @@ async fn main {
     let ctx = configure(ctx, config)
     let (engine, plugins) = engine(ctx)
     (left, raw) => choices(engine, plugins, left, raw)
+  } else if matches.flags.get_or_default("scores", false) {
+    let ctx = configure(ctx, config)
+    (left, raw) => scores(ctx, left, raw)
   } else {
     let (engine, _) = engine(configure(ctx, config))
     (left, raw) => convert(engine, left, raw)
@@ -86,10 +93,27 @@ priv struct Output {
 
 ///|
 fn convert(engine : &@engine.Engine, left : String, raw : String) -> Output {
-  try engine.live({ left, symbols: raw, }) catch {
+  try engine.live({ left, symbols: @romaji.to_hiragana(raw), }) catch {
     EngineError(reason) => { text: "", errors: [reason], }
   } noraise {
     { text, .. } => { text, errors: [], }
+  }
+}
+
+///|
+fn scores(ctx : @ctx.Ctx, left : String, raw : String) -> Output {
+  try @engines.debug_scores(ctx, { left, symbols: @romaji.to_hiragana(raw), }) catch {
+    error => { text: "", errors: ["\{error}"], }
+  } noraise {
+    rows => {
+      text: rows
+      .map(row => {
+        let (text, point, cost) = row
+        "\{text}\t\{point.map_or("", p => p.to_string())}\t\{cost}"
+      })
+      .join(" | "),
+      errors: [],
+    }
   }
 }
 

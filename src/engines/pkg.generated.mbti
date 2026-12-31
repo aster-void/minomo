@@ -7,6 +7,8 @@ import {
 }
 
 // Values
+pub fn debug_scores(@ctx.Ctx, @engine.Input) -> Array[(String, Double?, Int32)] raise
+
 pub fn load(@ctx.Ctx) -> &@engine.Engine raise
 
 // Errors

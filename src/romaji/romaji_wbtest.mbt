@@ -53,3 +53,8 @@ test "is_readable" {
 test "to_katakana" {
   assert_eq(to_katakana("らーめんabc、ゔ"), "ラーメンabc、ヴ")
 }
+
+///|
+test "to_hiragana" {
+  assert_eq(to_hiragana("ラーメンabc、ヴ"), "らーめんabc、ゔ")
+}

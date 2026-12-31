@@ -24,3 +24,22 @@ fn dictionary(ctx : @ctx.Ctx) -> @dictionary.Dictionary raise {
     _ => fail("辞書のファイルが壊れている: \{path}")
   }
 }
+
+///|
+/// 開発用。`--scores` が使う、`Kurione` の採点済み候補と点。
+pub fn debug_scores(
+  ctx : @ctx.Ctx,
+  input : @engine.Input,
+) -> Array[(String, Double?, Int32)] raise {
+  let model = ctx.required_env("MINOMO_MODEL")
+  match ctx.config.engine {
+    Kurione =>
+      @engine_kurione.Kurione::load(
+        dictionary=dictionary(ctx),
+        model~,
+        names=ctx.config.format.names,
+      )
+      .debug_scores(input)
+    PlainZenz => fail("--scores は kurione エンジンだけ")
+  }
+}

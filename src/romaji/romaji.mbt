@@ -384,6 +384,22 @@ pub fn to_katakana(text : String) -> String {
 }
 
 ///|
+/// カタカナをひらがなにする。ほかの文字は変えない。
+pub fn to_hiragana(text : String) -> String {
+  String::from_array(
+    text
+    .to_array()
+    .map(c => {
+      if c is ('ァ'..<='ヶ') {
+        (c.to_int() - 0x60).unsafe_to_char()
+      } else {
+        c
+      }
+    }),
+  )
+}
+
+///|
 /// 位置 `at` が、かな 1 つの綴りの途中 (`k|a`) か、促音の子音の間 (`k|ka`) か。母音の前の `xn` (`xni`) は、ん でなく、x と、`n` で始まるかなとみなす。
 pub fn splits_kana(symbols : ArrayView[Char], at : Int32) -> Bool {
   guard symbols.get(at - 1) is Some(before) && symbols.get(at) is Some(after) else {

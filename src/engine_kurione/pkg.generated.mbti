@@ -12,6 +12,7 @@ import {
 
 // Types and methods
 type Kurione
+pub fn Kurione::debug_scores(Self, @engine.Input) -> Array[(String, Double?, Int32)] raise @engine.EngineError
 pub fn Kurione::load(dictionary~ : @dictionary.Dictionary, model~ : String, names~ : Bool) -> Self raise
 pub impl @engine.Engine for Kurione
 
