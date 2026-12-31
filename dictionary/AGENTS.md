@@ -3,7 +3,8 @@
 | 語 | 場所 |
 |---|---|
 | 日本語の名詞 | [Meltype の `dictionaries/words/`](https://github.com/meltype/Meltype/tree/main/dictionaries/words)。`flake.nix` と `packaging/minomo.spec` の Meltype のコミットを更新する |
-| 方言の語尾や言い回し (`〜ばい`・`でら`) | `dialect.txt` |
+| 方言の語尾や言い回し (`〜ばい`・`でら`)・嘘関西弁 (`もろても`) | `dialect.txt` |
+| 口語の語と、漢字表現はあるがひらがな・ひらがなまたはカタカナ・カタカナで書くことが多い表記 (`けっこう`・`ウソ`・`おつかれさま`) | `colloquial.txt` |
 | Mozc の辞書に表記か品詞が無い語 (`帰った後で` の `後`)・数詞 | `notation.txt` |
 | 文の中でも使うネットスラング (`特定班`・`エモい`) | `memes.txt` |
 | 入力全体が一致したときだけ使うネットミーム (`おっ、そうだな`) | `src/plugins/memes/memes.tsv` |
@@ -12,6 +13,8 @@
 
 - Meltype から取り込まないもの: 動詞・形容詞、略称の読み (`SHORTENED`)・誤読 (`MISSPELLED`)・`VARIANT`、Mozc の辞書にある読みと表記の組
 - 同じ読みの普通の語があるネットスラング (`エンカ`) は、`memes.txt` と `memes.tsv` の両方に書く。単独で打ったときに優先される
+
+調査で分かった未対応の制限（活用展開・方言の音変化・Zenz の同音異義語など）は [docs/known-limitations.md](../docs/known-limitations.md) にある。
 
 ## `english/`
 
