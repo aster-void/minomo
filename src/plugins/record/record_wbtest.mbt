@@ -24,11 +24,6 @@ impl @engine.Engine for Fake with fn convert(_, input) {
 }
 
 ///|
-impl @engine.Engine for Fake with fn accepted(_, _, _) {
-  ()
-}
-
-///|
 /// 10 ms おきに `commands` を打ったときに記録する行。`Commit` で確定する。
 fn record(
   commands : Array[@core.Command],

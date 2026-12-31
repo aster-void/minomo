@@ -18,10 +18,8 @@ fn plugins(
 }
 
 ///|
-/// 入力をそのまま変換結果にし、確定した文字列を記録するエンジン
-priv struct Echo {
-  accepted : Array[(String, String)]
-}
+/// 入力をそのまま変換結果にするエンジン
+priv struct Echo {}
 
 ///|
 impl @engine.Engine for Echo with fn reading(_, input) {
@@ -45,13 +43,8 @@ impl @engine.Engine for Echo with fn convert(_, input) {
 }
 
 ///|
-impl @engine.Engine for Echo with fn accepted(self, input, output) {
-  self.accepted.push((input.symbols, output))
-}
-
-///|
 test "エンジンの入力と変換結果を、有効なプラグインで加工する" {
-  let echo = Echo::{ accepted: [], }
+  let echo = Echo::{ }
   let engine = @plugins.plug(echo, plugins())
   let input : @engine.Input = { left: "API", symbols: "重さ/=10kg,", }
   assert_eq(engine.reading(input), " 重さ≠10 kg、")
@@ -68,13 +61,11 @@ test "エンジンの入力と変換結果を、有効なプラグインで加�
       " 重さ/=10 kg、", " 重さ≠10 kg、2",
     ]),
   )
-  engine.accepted(input, "確定")
-  assert_eq(echo.accepted, [("重さ≠10kg、", "確定")])
 }
 
 ///|
 test "プラグインの候補は、エンジンの候補の後ろに加える" {
-  let engine = @plugins.plug(Echo::{ accepted: [], }, plugins())
+  let engine = @plugins.plug(Echo::{ }, plugins())
   let texts = symbols => {
     let { first, rest, } = engine.convert({ left: "", symbols, })
     [first, ..rest].map(c => (c.text, c.description))
@@ -91,7 +82,7 @@ test "プラグインの候補は、エンジンの候補の後ろに加える" 
 
 ///|
 test "エンジンの候補と同じ文字列には、説明だけを加える" {
-  let engine = @plugins.plug(Echo::{ accepted: [], }, plugins())
+  let engine = @plugins.plug(Echo::{ }, plugins())
   let { first, .. } = engine.convert({ left: "", symbols: "->", })
   assert_eq(first.text, "→")
   assert_true(first.description is Some(_))
@@ -99,7 +90,7 @@ test "エンジンの候補と同じ文字列には、説明だけを加える" 
 
 ///|
 test "Backspace の区切りは、1 つの記号にした打鍵をまとめる" {
-  let engine = @plugins.plug(Echo::{ accepted: [], }, plugins())
+  let engine = @plugins.plug(Echo::{ }, plugins())
   let ends = symbols => engine.live({ left: "", symbols, }).ends
   assert_eq(ends("a......b"), [1, 4, 7, 8])
   assert_eq(ends("a\\neqb"), [1, 5, 6])
@@ -117,10 +108,7 @@ test "設定で書式を選ぶ" {
     names: true,
     ellipsis: "…",
   }
-  let engine = @plugins.plug(
-    Echo::{ accepted: [], },
-    plugins(config={ ..config, format, }),
-  )
+  let engine = @plugins.plug(Echo::{ }, plugins(config={ ..config, format, }))
   assert_eq(
     engine.live({ left: "", symbols: "重さ10kg(約)...", }).text,
     "重さ10kg(約)…",
@@ -129,7 +117,7 @@ test "設定で書式を選ぶ" {
 
 ///|
 test "空白で区切った区間に日本語が無ければ、記号を打鍵のままにする" {
-  let echo = Echo::{ accepted: [], }
+  let echo = Echo::{ }
   let engine = @plugins.plug(echo, plugins())
   let input = (symbols : String) => @engine.Input::{ left: "", symbols, }
   assert_eq(engine.live(input("pen a->b, a")), {
@@ -156,13 +144,11 @@ test "空白で区切った区間に日本語が無ければ、記号を打鍵�
   let { text, suggestions, .. } = engine.live(input("\\alp \\saxophon"))
   assert_eq(text, "\\alp \\saxophon")
   assert_eq(suggestions.map(c => c.text), ["\\alp 🎷"])
-  engine.accepted(input("a->b pen"), "確定")
-  assert_eq(echo.accepted, [("a→b pen", "確定")])
 }
 
 ///|
 test "書式のプラグインは、打鍵の空白の隣に空白を重ねない" {
-  let engine = @plugins.plug(Echo::{ accepted: [], }, plugins())
+  let engine = @plugins.plug(Echo::{ }, plugins())
   let text = symbols => engine.live({ left: "", symbols, }).text
   assert_eq(text("かな pen かな"), "かな pen かな")
   assert_eq(text("重さ 10 kg"), "重さ 10 kg")
@@ -171,7 +157,7 @@ test "書式のプラグインは、打鍵の空白の隣に空白を重ねな�
 
 ///|
 test "英単語の後の Space は空白を入れ、空白の後の Space は空白を除いて変換する" {
-  let echo = Echo::{ accepted: [], }
+  let echo = Echo::{ }
   // 打鍵した後の、未確定文字列と、変換中かどうか
   let press = (keys : Array[@key.Key], idle : Bool) => {
     let plugins = plugins()
@@ -243,7 +229,7 @@ test "英単語の後の Space は空白を入れ、空白の後の Space は空
 ///|
 test "英単語の途中に打った文字は、アプリに渡す" {
   let plugins = plugins()
-  let engine = @plugins.plug(Echo::{ accepted: [], }, plugins)
+  let engine = @plugins.plug(Echo::{ }, plugins)
   let is_passed = (left : String, right : String, c : Char) => {
     let session = @session.Session::new(engine, plugins)
     ignore(session.handle(Surrounding(left~, right~)))
@@ -267,7 +253,7 @@ test "英単語の途中に打った文字は、アプリに渡す" {
 
 ///|
 test "英語の文に続く記号は、打鍵のままにする" {
-  let engine = @plugins.plug(Echo::{ accepted: [], }, plugins())
+  let engine = @plugins.plug(Echo::{ }, plugins())
   let text = (left, symbols) => engine.live({ left, symbols, }).text
   assert_eq(text("I told you", ","), ",")
   assert_eq(text("I told you", ",それ"), "、それ")

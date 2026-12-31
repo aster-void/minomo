@@ -37,11 +37,6 @@ impl @engine.Engine for Fake with fn convert(_, input) {
 }
 
 ///|
-impl @engine.Engine for Fake with fn accepted(_, _, _) {
-  ()
-}
-
-///|
 fn session(notice? : String, always_lists~ : Bool = false) -> @session.Session {
   @session.Session::new(Fake::{ }, [], notice?, always_lists~)
 }

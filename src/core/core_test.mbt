@@ -40,11 +40,6 @@ impl @engine.Engine for Fake with fn convert(self, input) {
 }
 
 ///|
-impl @engine.Engine for Fake with fn accepted(self, input, output) {
-  self.call("accepted \{input.left}|\{input.symbols}|\{output}")
-}
-
-///|
 priv struct Session {
   engine : Fake
   mut state : @core.State
@@ -118,9 +113,7 @@ test "Commit は、変換が古いときだけ変換し直して確定する" {
   ignore(s.press(Commit))
   assert_eq(s.committed.to_string(), "<ka><ki>")
   assert_eq(s.state, Empty)
-  assert_eq(s.engine.calls, [
-    "live L|ka", "accepted L|ka|<ka>", "live L|ki", "accepted L|ki|<ki>",
-  ])
+  assert_eq(s.engine.calls, ["live L|ka", "live L|ki"])
 }
 
 ///|
@@ -255,7 +248,7 @@ test "予測は、選ぶまで確定に影響しない。選ぶと変換中に�
     Converted(@engine.Candidates::plain("s1", ["s2", "\\ab"]), index=1),
   )
   ignore(s.press(Commit))
-  assert_eq(s.engine.calls, ["live L|\\a", "live L|\\ab", "accepted L|\\ab|s2"])
+  assert_eq(s.engine.calls, ["live L|\\a", "live L|\\ab"])
   s.type_("\\a")
   s.idle()
   ignore(s.press(Commit))
@@ -275,7 +268,7 @@ test "Replace は表示を置き換え、確定・変換・取り消しができ
   ignore(s.press(Replace("ｶ")))
   s.type_("k")
   assert_eq(s.committed.to_string(), "ｶ")
-  assert_eq(s.engine.calls, ["accepted L|ka|ｶ"])
+  assert_eq(s.engine.calls, [])
   ignore(s.press(Replace("ｋ")))
   ignore(s.press(DeleteBack))
   assert_eq(s.state, Composing(raw="k", live=None))
@@ -306,13 +299,6 @@ test "エンジンが失敗しても打鍵を失わない" {
     assert_true(step.error is Some(_))
     assert_eq(s.state, composing)
   }
-  s.engine.broken = false
-  ignore(s.press(Convert))
-  s.engine.broken = true
-  // accepted の失敗は、確定を取り消さない
-  let step = s.press(Commit)
-  assert_eq(step.commit, Some("1ka"))
-  assert_true(step.error is Some(_))
 }
 
 ///|
@@ -353,9 +339,6 @@ test "Accept は、表示している候補か予測を確定する" {
   assert_true(s.state is Converted(_))
   ignore(s.press(Accept("2ka")))
   assert_eq(s.committed.to_string(), "他kaks22ka")
-  assert_eq(s.engine.calls.filter(c => c.has_prefix("accepted")), [
-    "accepted L|kak|他kak", "accepted L|\\a|s2", "accepted L|ka|2ka",
-  ])
 }
 
 ///|

@@ -164,8 +164,3 @@ pub impl @engine.Engine for PlainZenz with fn convert(self, input) {
   let kana = to_kana(input.symbols)
   @engine.Candidates::plain(first, if kana == first { [] } else { [kana] })
 }
-
-///|
-pub impl @engine.Engine for PlainZenz with fn accepted(_, _, _) {
-  ()
-}

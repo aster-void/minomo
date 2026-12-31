@@ -126,13 +126,6 @@ impl @engine.Engine for Plugged with fn convert(self, input) {
 }
 
 ///|
-impl @engine.Engine for Plugged with fn accepted(self, input, output) {
-  if preprocess(self.plugins, input.symbols) is Some(symbols) {
-    self.engine.accepted({ ..input, symbols, }, output)
-  }
-}
-
-///|
 impl @engine.Engine for Plugged with fn is_english(self, text) {
   self.engine.is_english(text)
 }

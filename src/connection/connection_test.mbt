@@ -24,11 +24,6 @@ impl @engine.Engine for Fake with fn convert(_, input) {
 }
 
 ///|
-impl @engine.Engine for Fake with fn accepted(_, _, _) {
-  ()
-}
-
-///|
 /// OS を使わない接続。渡した通知を順に送り、指示を `sent` に記録する。
 priv struct Headless {
   incoming : Array[@connection.Incoming]

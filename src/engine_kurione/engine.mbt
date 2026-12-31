@@ -484,11 +484,6 @@ fn Kurione::candidates(
 }
 
 ///|
-pub impl @engine.Engine for Kurione with fn accepted(_, _, _) {
-  ()
-}
-
-///|
 pub impl @engine.Engine for Kurione with fn is_english(self, text) {
   english_words(self.dictionary, text.to_array(), 0, unfinished=false)
   is Some(_)

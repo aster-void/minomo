@@ -65,7 +65,7 @@ pub(all) enum Command {
 
 ///|
 /// `handled` が false なら、押されたキーは、`commit` を確定した後にアプリへ渡す。
-/// `error` があっても `commit` は有効 (確定後の `accepted` だけが失敗した場合)。
+/// `error` があれば、`state` は変わらず、`commit` は None。
 #derive(Eq, Debug)
 pub(all) struct Step {
   state : State
@@ -91,6 +91,11 @@ pub(all) enum View {
 ///|
 fn Step::keep(state : State, handled~ : Bool) -> Step {
   { state, handled, commit: None, error: None, }
+}
+
+///|
+fn Step::committed(text : String, next : State, handled~ : Bool) -> Step {
+  { state: next, handled, commit: Some(text), error: None, }
 }
 
 ///|
@@ -151,23 +156,18 @@ fn commit(
   next~ : State,
   handled~ : Bool,
 ) -> Step {
-  let (source, output) = match state {
+  let text = match state {
     Empty => return Step::keep(next, handled~)
     Composing(raw~, live~) =>
       try fresh_live(engine, { left, raw, }, live) catch {
         error => return Step::failed(state, error)
       } noraise {
-        live => (live.source, live.result.text)
+        live => live.result.text
       }
-    Converted(source, candidates, index~) => (source, candidates.at(index).text)
-    Replaced(source, text) => (source, text)
+    Converted(_, candidates, index~) => candidates.at(index).text
+    Replaced(_, text) => text
   }
-  let error = try engine.accepted(source.input(), output) catch {
-    error => Some(error)
-  } noraise {
-    _ => None
-  }
-  { state: next, handled, commit: Some(output), error, }
+  Step::committed(text, next, handled~)
 }
 
 ///|
@@ -253,23 +253,14 @@ pub fn handle(
       let candidates = with_raw({ first, rest: rest.to_owned(), }, raw)
       Step::keep(Converted(source, candidates, index~), handled=true)
     }
-    (Converted(source, candidates, ..), Accept(text)) if candidates.contains(
-        text,
-      ) =>
-      commit(Replaced(source, text), engine, left, next=Empty, handled=true)
+    (Converted(_, candidates, ..), Accept(text)) if candidates.contains(text) =>
+      Step::committed(text, Empty, handled=true)
     (Composing(raw~, live~), Accept(text)) if up_to_date(live, raw)
       is Some(live) &&
       (
         live.candidates().contains(text) ||
         live.result.suggestions.any(c => c.text == text)
-      ) =>
-      commit(
-        Replaced(live.source, text),
-        engine,
-        left,
-        next=Empty,
-        handled=true,
-      )
+      ) => Step::committed(text, Empty, handled=true)
     (Composing(..) | Converted(_) | Replaced(_), Select(_) | Accept(_)) =>
       Step::keep(state, handled=true)
     (Composing(raw~, ..), Convert) => {

@@ -23,11 +23,6 @@ impl @engine.Engine for Echo with fn convert(_, input) {
 }
 
 ///|
-impl @engine.Engine for Echo with fn accepted(_, _, _) {
-  ()
-}
-
-///|
 fn open_session() -> @session.Session {
   let ctx : @ctx.Ctx = {
     platform: {

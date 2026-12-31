@@ -85,8 +85,6 @@ pub(open) trait Engine {
   fn convert(Self, Input) -> Candidates raise EngineError
   /// 空白を含まない ASCII の文字列が、英単語・数字・記号だけか。既定の実装は、すべて英単語とみなす。
   fn is_english(Self, String) -> Bool = _
-  /// `output` が確定された後に呼ばれる。`output` は、変換結果をプラグインで加工した文字列、打鍵のまま、`Replace` の文字列のどれか。
-  fn accepted(Self, Input, output : String) -> Unit raise EngineError
 }
 
 ///|
