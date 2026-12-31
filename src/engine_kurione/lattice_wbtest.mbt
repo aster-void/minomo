@@ -134,6 +134,7 @@ test "途中結果を引き継いでも、最初から探索した結果と一�
       "nooepnnozemnkitte", "nov3noxutf8kittexnono", "zenn prono zenn kitte", "rust kitteno rust is no",
       "kitte zennpro openn kitteww", "foo_bar zenn/kitte rustno", "nozenn pronokitemkitte",
       "nopreopennno", "opensunoopensno", "nois-rust-openkittepre-", "pre-open zenn is",
+      "きつてのkitteきつてきつて", "せんのきつて せん",
     ] {
     let symbols = line.to_array()
     for end in 1..<=symbols.length() {
@@ -198,6 +199,32 @@ test "打ち間違いを直す" {
   assert_eq(corrected("konnnirihakpnnnitiha", 2), [
     "こんにちはこんにちは",
   ])
+}
+
+///|
+test "濁点・半濁点・小書きの付け忘れを補う" {
+  let dictionary = dictionary([
+    word("がっこう", 100, "学校"),
+    word("かつ", 4000, "勝つ"),
+    word("がっ", 100, "ガッ"),
+    word("ぱん", 100, "パン"),
+  ])
+  let search = Search::new(dictionary)
+  let convert = (symbols : String) => {
+    let path = search.run(symbols.to_array(), 1)[0]
+    (path.text, path.cost, path.ends())
+  }
+  assert_eq(convert("がつこう"), ("学校", 4100, [1, 2, 3, 4]))
+  assert_eq(convert("はん"), ("パン", 4100, [1, 2]))
+  assert_eq(convert("ばん"), ("パン", 4100, [1, 2]))
+  // 押し忘れが何か所あっても、`FIRST_MODIFIED_COST` は 1 度だけ足す
+  assert_eq(
+    convert("かつこうはん"),
+    ("学校パン", 6200, [1, 2, 3, 4, 5, 6]),
+  )
+  // 打鍵のとおりの語が低コストなら、補わない
+  assert_eq(convert("かつ"), ("勝つ", 4000, [1, 2]))
+  assert_eq(convert("ぱん"), ("パン", 100, [1, 2]))
 }
 
 ///|

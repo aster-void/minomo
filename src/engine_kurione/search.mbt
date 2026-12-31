@@ -321,10 +321,11 @@ fn Search::join(
   reached : Array[Reached],
 ) -> Unit {
   let lowest = lowest_cost(paths)
-  // 左品詞ごとの、連接コストを足した変換
-  let joined : Map[@dictionary.PartOfSpeech, Array[Path]] = Map([])
+  // 左品詞と、`Modified` の語かどうかごとの、連接コストを足した変換
+  let joined : Map[(@dictionary.PartOfSpeech, Bool), Array[Path]] = Map([])
   for edge in edges {
     let { left, right, cost, surface, } = edge.token
+    let is_modified = edge.kind is Modified
     let limit = limits[edge.end]
     if paths is [] || lowest + cost >= limit {
       continue
@@ -346,8 +347,13 @@ fn Search::join(
         })
       connect(self.dictionary, paths, left, PATHS_PER_PART)
     } else {
-      joined.get_or_init(left, () => {
-        connect(self.dictionary, paths.iter(), left, PATHS_PER_PART)
+      joined.get_or_init((left, is_modified), () => {
+        let paths = if is_modified {
+          paths.iter().map(path => path.before_modified())
+        } else {
+          paths.iter()
+        }
+        connect(self.dictionary, paths, left, PATHS_PER_PART)
       })
     }
     let group = reached[edge.end].0.get_or_init(right, () => [])
@@ -382,6 +388,7 @@ fn Search::join(
           right,
           text: path.text + surface,
           words: Word(edge, previous=path.words),
+          is_modified: path.is_modified || is_modified,
         },
         PATHS_PER_PART,
       )

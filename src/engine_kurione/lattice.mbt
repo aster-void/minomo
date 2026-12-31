@@ -6,6 +6,8 @@ priv struct Path {
   right : @dictionary.PartOfSpeech
   text : String
   words : Words
+  /// `Modified` の語があるか
+  is_modified : Bool
 }
 
 ///|
@@ -15,6 +17,7 @@ let empty : Path = {
   right: @dictionary.boundary,
   text: "",
   words: Start,
+  is_modified: false,
 }
 
 ///|
@@ -62,11 +65,24 @@ fn Path::append_word(
   word : Edge,
 ) -> Path {
   let { left, right, cost, surface, } = word.token
+  let is_modified = word.kind is Modified
+  let before = if is_modified { self.before_modified() } else { self }
   {
-    cost: self.cost + dictionary.connection(self.right, left) + cost,
+    cost: before.cost + dictionary.connection(self.right, left) + cost,
     right,
     text: self.text + surface,
     words: Word(word, previous=self.words),
+    is_modified: self.is_modified || is_modified,
+  }
+}
+
+///|
+/// 後ろに `Modified` の語をつなぐ変換。最初の 1 語なら `FIRST_MODIFIED_COST` を足す。
+fn Path::before_modified(self : Path) -> Path {
+  if self.is_modified {
+    self
+  } else {
+    { ..self, cost: self.cost + FIRST_MODIFIED_COST, }
   }
 }
 
@@ -76,6 +92,8 @@ priv enum Kind {
   English
   /// 末尾の、打ちかけのローマ字
   Pending
+  /// 濁点・半濁点・小書きの付け忘れを補った、日本語の語
+  Modified
   /// 打ち間違いを 1 か所直した、日本語の語
   Corrected
   /// 打ち間違いを 1 か所直した英単語

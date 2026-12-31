@@ -1,5 +1,6 @@
 import {
   "aster-void/minomo/plugins",
+  "aster-void/minomo/romaji",
 }
 
 import {

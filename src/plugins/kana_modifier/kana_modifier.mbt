@@ -1,13 +1,4 @@
 ///|
-/// 押すたびに、次の文字に替える。最後の文字の次は、最初の文字に戻る。
-let cycles : ReadOnlyArray[String] = [
-  "かが", "きぎ", "くぐ", "けげ", "こご", "さざ", "しじ", "すず",
-  "せぜ", "そぞ", "ただ", "ちぢ", "つっづ", "てで", "とど", "はばぱ",
-  "ひびぴ", "ふぶぷ", "へべぺ", "ほぼぽ", "あぁ", "いぃ", "うぅゔ",
-  "えぇ", "おぉ", "やゃ", "ゆゅ", "よょ", "わゎ",
-]
-
-///|
 /// フリック入力の「゛゜小」。直前に打ったかなを、濁音・半濁音・小書きのかなに替える (は → ば → ぱ → は)。
 pub let modify : @plugins.KeyRule = KeyRule(event => {
   let last = event.raw.bind(raw => raw.iter().last()).unwrap_or('゛')
@@ -23,7 +14,7 @@ pub let semivoice : @plugins.KeyRule = KeyRule(event => {
 
 ///|
 fn semivoiced(c : Char) -> Char {
-  for cycle in cycles {
+  for cycle in @romaji.modifier_cycles {
     let chars = cycle.to_array()
     if chars.contains(c) &&
       chars is [_, _, 'ぱ' | 'ぴ' | 'ぷ' | 'ぺ' | 'ぽ' as last] {
@@ -36,7 +27,7 @@ fn semivoiced(c : Char) -> Char {
 ///|
 /// 替えるものが無ければ `c`
 fn next(c : Char) -> Char {
-  for cycle in cycles {
+  for cycle in @romaji.modifier_cycles {
     let chars = cycle.to_array()
     if chars.search(c) is Some(i) {
       return chars[(i + 1) % chars.length()]

@@ -153,7 +153,7 @@ fn respelled(
 ) -> Array[Edge] {
   let edges = []
   let last = words[words.length() - 1]
-  if words.iter().all(word => word.kind is (Japanese | Corrected)) {
+  if words.iter().all(word => word.kind is (Japanese | Modified | Corrected)) {
     let typed = symbols[at:last.end]
     // 打ち間違いを直した語は、打鍵のとおりのかな (`すっごい`) にする
     let kana = if words.iter().any(word => word.kind is Corrected) &&

@@ -145,7 +145,7 @@ fn Kurione::score(
         English => bonus + ENGLISH_BONUS
         Corrected => bonus - TYPO_PENALTY
         CorrectedEnglish => bonus + ENGLISH_BONUS - TYPO_PENALTY
-        Japanese | Pending | Letter | Space => bonus
+        Japanese | Modified | Pending | Letter | Space => bonus
       }
     })
     scores[i] - path.cost.to_double() * COST_WEIGHT + bonus
@@ -167,6 +167,22 @@ fn Ranked::best(self : Ranked) -> Path? {
     { scored: [(_, path), ..], .. } | { rest: [path, ..], .. } => Some(path)
     _ => None
   }
+}
+
+///|
+/// 1 位から並べた候補 `texts` の、重複を除く。1 位が打鍵のとおりなら、濁点・半濁点・小書きの付け忘れを補った変換のうち最も良いものを、3 番目までに移す。
+/// 2 番目に移すと、1 位がかなのままの語 (`やつ`) で、変換キーを押すと補った変換 (`やっ`) になる。
+fn Ranked::arrange(self : Ranked, texts : Array[String]) -> Array[String] {
+  let seen = Set([])
+  let unique = texts.filter(text => seen.insert_and_check(text))
+  let paths = [..self.scored.map(r => r.1), ..self.rest]
+  if self.best() is Some({ is_modified: false, .. }) &&
+    paths.iter().find_first(path => path.is_modified) is Some({ text, .. }) &&
+    unique.search(text) is Some(at) &&
+    at > 2 {
+    unique.insert(2, unique.remove(at))
+  }
+  unique
 }
 
 ///|
@@ -403,18 +419,17 @@ pub impl @engine.Engine for Kurione with fn live(self, input) {
   guard ranked.best() is Some(best) else {
     return { text: "", ends: [], others: [], suggestions: [], }
   }
-  let seen = Set::from_array([best.text])
-  let others = [
+  let texts = ranked.arrange(
+    [
+      best.text,
       ..search.completions(best),
       ..interpretations,
       ..ranked.scored.map(r => r.1.text),
       ..ranked.rest.map(path => path.text),
       search.kana(),
-    ]
-    .iter()
-    .filter(text => seen.insert_and_check(text))
-    .map(@engine.Candidate::plain)
-    .to_array()
+    ],
+  )
+  let others = texts[1:].iter().map(@engine.Candidate::plain).to_array()
   { text: best.text, ends: best.ends(), others, suggestions: [], }
 }
 
@@ -455,15 +470,17 @@ fn Kurione::candidates(
   ]
   others.append(pairs(best.text, others))
   others.sort_by((a, b) => b.0.compare(a.0))
-  [
-    best.text,
-    ..search.completions(best),
-    ..interpretations,
-    ..others.map(r => r.1),
-    ..ranked.rest.map(path => path.text),
-    ..variants.rest.map(path => path.text),
-    kana,
-  ]
+  ranked.arrange(
+    [
+      best.text,
+      ..search.completions(best),
+      ..interpretations,
+      ..others.map(r => r.1),
+      ..ranked.rest.map(path => path.text),
+      ..variants.rest.map(path => path.text),
+      kana,
+    ],
+  )
 }
 
 ///|

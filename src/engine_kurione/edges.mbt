@@ -48,6 +48,16 @@ const NAME_KANA : Int32 = 6
 const DIGIT_KANA : Int32 = 4
 
 ///|
+/// 濁点・半濁点・小書きの付け忘れを補った、かな 1 つのコスト。
+/// `FIRST_MODIFIED_COST` を使わず、小書きを 1 つ 4000・濁音を 3500 にすると、小書きをすべて落とした 332 文の正解が 280 → 269 文、濁点も 15% 落とした 377 文の正解が 298 → 263 文に減る。
+const MODIFIED_COST : Int32 = 1000
+
+///|
+/// 濁点・半濁点・小書きの付け忘れを補った変換に、補った数によらず 1 度だけ足すコスト。1 語だけの正しい打鍵を直さないようにする。
+/// 2000・3000・4000 で、辞書の低コストの 3000 語のうち変換が変わる語は 33・12・5 語、濁点を 15% 落とした 159 文の正解は 110・98・81 文。2000 では `きよう` が「今日」になる。
+const FIRST_MODIFIED_COST : Int32 = 3000
+
+///|
 fn spelling_cost(unit : @romaji.Kana) -> Int32 {
   if unit.is_rare {
     RARE_SPELLING_COST
@@ -207,13 +217,15 @@ fn edges(
   let mut read = spellings_read
   // 末尾まで打った打鍵で始まる日本語の語の、最小のコスト
   let mut japanese = @int.MAX_VALUE
-  // 最後は、綴りのコスト
-  let stack = [(at, dictionary.japanese(), "", [], 0)]
-  while stack.pop() is Some((position, prefix, reading, ends, spelling)) {
+  // 最後の 2 つは、綴りと補った濁点・半濁点・小書きのコスト・それを補ったかどうか
+  let stack = [(at, dictionary.japanese(), "", [], 0, false)]
+  while stack.pop()
+        is Some((position, prefix, reading, ends, spelling, is_modified)) {
     read = @cmp.maximum(read, position + @romaji.LOOKAHEAD)
     for token in dictionary.tokens(prefix) {
       let token = { ..token, cost: token.cost + spelling, }
-      edges.push({ end: position, token, reading, kind: Japanese, ends, })
+      let kind = if is_modified { Modified } else { Japanese }
+      edges.push({ end: position, token, reading, kind, ends, })
     }
     if position > at &&
       (position == symbols.length() || @romaji.is_pending(symbols, position)) &&
@@ -221,18 +233,23 @@ fn edges(
       japanese = @cmp.minimum(japanese, cost + spelling)
     }
     if position < symbols.length() {
-      for unit in @romaji.units(symbols, position) {
-        if dictionary.advance_all(prefix, unit.kana.iter()) is Some(next) {
-          let end = position + unit.length
-          let spelling = spelling + spelling_cost(unit)
-          stack.push((end, next, reading + unit.kana, [..ends, end], spelling))
+      let push = (length, kana : String, cost, is_modified) => {
+        if dictionary.advance_all(prefix, kana.iter()) is Some(next) {
+          let end = position + length
+          let spelling = spelling + cost
+          let ends = [..ends, end]
+          stack.push((end, next, reading + kana, ends, spelling, is_modified))
         }
       }
+      for unit in @romaji.units(symbols, position) {
+        push(unit.length, unit.kana, spelling_cost(unit), is_modified)
+      }
+      for kana in @romaji.modified(symbols[position]) {
+        push(1, kana.to_string(), MODIFIED_COST, true)
+      }
       // 名前の中の区切り (`ミ＝ゴ`)。`a=b` を日本語として読めるとみなさないように、`units` には含めない
-      if symbols[position] == '=' &&
-        dictionary.advance(prefix, '=') is Some(next) {
-        let end = position + 1
-        stack.push((end, next, reading + "=", [..ends, end], spelling))
+      if symbols[position] == '=' {
+        push(1, "=", 0, is_modified)
       }
     }
   }

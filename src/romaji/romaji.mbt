@@ -401,3 +401,31 @@ pub fn splits_kana(symbols : ArrayView[Char], at : Int32) -> Bool {
   }
   false
 }
+
+///|
+/// 清音・濁音・半濁音・小書きのかなの組。1 つのキーで順に替えるときの順に並べる。
+pub let modifier_cycles : ReadOnlyArray[String] = [
+  "かが", "きぎ", "くぐ", "けげ", "こご", "さざ", "しじ", "すず",
+  "せぜ", "そぞ", "ただ", "ちぢ", "つっづ", "てで", "とど", "はばぱ",
+  "ひびぴ", "ふぶぷ", "へべぺ", "ほぼぽ", "あぁ", "いぃ", "うぅゔ",
+  "えぇ", "おぉ", "やゃ", "ゆゅ", "よょ", "わゎ",
+]
+
+///|
+/// かなごとの、`modifier_cycles` で後ろにあるかな
+let modified_table : Map[Char, ArrayView[Char]] = {
+  let table = Map([])
+  for cycle in modifier_cycles {
+    let cycle = cycle.to_array()
+    for i, c in cycle {
+      table[c] = cycle[i + 1:]
+    }
+  }
+  table
+}
+
+///|
+/// 濁点・半濁点・小書きを付け忘れると、`c` になるかなすべて (`は` → ば・ぱ、`ば` → ぱ)
+pub fn modified(c : Char) -> ArrayView[Char] {
+  modified_table.get(c).unwrap_or([][:])
+}

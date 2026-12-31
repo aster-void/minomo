@@ -12,6 +12,10 @@ pub fn is_readable(ArrayView[Char], Int32) -> Bool
 
 pub fn is_vowel(Char) -> Bool
 
+pub fn modified(Char) -> ArrayView[Char]
+
+pub let modifier_cycles : ReadOnlyArray[String]
+
 pub fn read(ArrayView[Char]) -> Array[Kana]
 
 pub fn splits_kana(ArrayView[Char], Int32) -> Bool
