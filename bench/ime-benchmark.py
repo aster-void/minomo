@@ -28,12 +28,19 @@ SETS = {
     "c3_postsmixrun": "英混 投稿",
 }
 ROOT = Path(__file__).resolve().parent.parent
+CONFIG = ROOT / "bench/config.toml"
 
 
 def convert(rows):
     # 左文脈は 1 行で渡す
     lines = "".join(f"{row.get('context', '')}\t{row['keys']}\n" for row in rows)
-    run = subprocess.run([ROOT / "dev.sh", "--convert"], input=lines, stdout=subprocess.PIPE, text=True, check=True)
+    run = subprocess.run(
+        [ROOT / "dev.sh", "--convert", "--config", CONFIG],
+        input=lines,
+        stdout=subprocess.PIPE,
+        text=True,
+        check=True,
+    )
     texts = run.stdout.split("\n")[:-1]
     if len(texts) != len(rows):
         sys.exit(f"{len(rows)} 行を変換した結果が {len(texts)} 行ある")
