@@ -168,43 +168,7 @@ fn Search::run(
     unfinished~,
     in_english~,
   )
-  let mut start = unchanged(self.columns, same)
-  if chunks
-    .iter()
-    .zip(self.chunks.iter())
-    .find_first(pair => !pair.0.is_same(pair.1))
-    is Some((chunk, _)) {
-    start = @cmp.minimum(start, chunk.start)
-  }
-  // `is_identifier` は前後の記号を、`is_camel_case` は後ろの大文字を見るので、記号が変わった区間では、`read` では引き継げる位置が決まらない
-  let mut changed = same
-  while changed > 0 && symbols[changed - 1] != ' ' {
-    changed -= 1
-  }
-  let depends_on_context = (symbols : Array[Char]) => {
-    let symbols = symbols[changed:chunk_end(symbols, changed)]
-    symbols.any(c => c is ('_' | ':' | '.' | '/')) ||
-    @path.is_camel_case(symbols)
-  }
-  if depends_on_context(symbols) || depends_on_context(self.symbols) {
-    start = @cmp.minimum(start, changed)
-  }
-  self.columns.truncate(start)
-  let mut same_typos = same
-  for pair in chunks.iter().zip(self.chunks.iter()) {
-    let ((typos, english), (last_typos, last_english)) = (
-      pair.0.typos_ends,
-      pair.1.typos_ends,
-    )
-    for ends in [(typos, last_typos), (english, last_english)] {
-      if ends.0 != ends.1 {
-        same_typos = @cmp.minimum(same_typos, @cmp.minimum(ends.0, ends.1))
-      }
-    }
-  }
-  for columns in self.corrected {
-    columns.truncate(@cmp.minimum(start, unchanged(columns, same_typos)))
-  }
+  let start = self.keep_unchanged(symbols, chunks, same)
   self.left = left
   self.in_english = in_english
   self.unfinished = unfinished
@@ -260,6 +224,54 @@ fn Search::run(
   let paths = reached[symbols.length()].paths().to_array()
   self.columns.push({ paths, edges: [], read: symbols.length() + 1, })
   connect(self.dictionary, paths.iter(), @dictionary.boundary, limit)
+}
+
+///|
+/// 前回の途中結果のうち、記号列 `symbols` と、その区間 `chunks` で変わらない位置だけを残し、残した位置の数を返す。先頭の `same` 文字は前回と同じ。
+fn Search::keep_unchanged(
+  self : Search,
+  symbols : Array[Char],
+  chunks : Array[Chunk],
+  same : Int32,
+) -> Int32 {
+  let mut start = unchanged(self.columns, same)
+  if chunks
+    .iter()
+    .zip(self.chunks.iter())
+    .find_first(pair => !pair.0.is_same(pair.1))
+    is Some((chunk, _)) {
+    start = @cmp.minimum(start, chunk.start)
+  }
+  // `is_identifier` は前後の記号を、`is_camel_case` は後ろの大文字を見るので、記号が変わった区間では、`read` では引き継げる位置が決まらない
+  let mut changed = same
+  while changed > 0 && symbols[changed - 1] != ' ' {
+    changed -= 1
+  }
+  let depends_on_context = (symbols : Array[Char]) => {
+    let symbols = symbols[changed:chunk_end(symbols, changed)]
+    symbols.any(c => c is ('_' | ':' | '.' | '/')) ||
+    @path.is_camel_case(symbols)
+  }
+  if depends_on_context(symbols) || depends_on_context(self.symbols) {
+    start = @cmp.minimum(start, changed)
+  }
+  self.columns.truncate(start)
+  let mut same_typos = same
+  for pair in chunks.iter().zip(self.chunks.iter()) {
+    let ((typos, english), (last_typos, last_english)) = (
+      pair.0.typos_ends,
+      pair.1.typos_ends,
+    )
+    for ends in [(typos, last_typos), (english, last_english)] {
+      if ends.0 != ends.1 {
+        same_typos = @cmp.minimum(same_typos, @cmp.minimum(ends.0, ends.1))
+      }
+    }
+  }
+  for columns in self.corrected {
+    columns.truncate(@cmp.minimum(start, unchanged(columns, same_typos)))
+  }
+  start
 }
 
 ///|

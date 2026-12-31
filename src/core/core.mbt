@@ -16,12 +16,7 @@ fn Source::input(self : Source) -> @engine.Input {
 #derive(Eq, Debug)
 pub(all) struct Live {
   source : Source
-  text : String
-  /// Backspace で戻る位置。`@engine.Live` の `ends`
-  ends : Array[Int32]
-  /// `@engine.Live` の `others`
-  others : Array[@engine.Candidate]
-  suggestions : Array[@engine.Candidate]
+  result : @engine.Live
 }
 
 ///|
@@ -121,10 +116,7 @@ fn fresh_live(
 ) -> Live raise @engine.EngineError {
   match live {
     Some(l) if l.source == source => l
-    _ => {
-      let { text, ends, others, suggestions, } = engine.live(source.input())
-      { source, text, ends, others, suggestions, }
-    }
+    _ => { source, result: engine.live(source.input()), }
   }
 }
 
@@ -145,7 +137,7 @@ fn delete_last(
   let chars = raw.to_array()
   let mut end = chars.length() - 1
   if live is Some(l) && l.source.raw.has_prefix(raw) {
-    end = l.ends.iter().filter(e => e <= end).last().unwrap_or(0)
+    end = l.result.ends.iter().filter(e => e <= end).last().unwrap_or(0)
   }
   compose(String::from_array(chars[:end]), live)
 }
@@ -165,7 +157,7 @@ fn commit(
       try fresh_live(engine, { left, raw, }, live) catch {
         error => return Step::failed(state, error)
       } noraise {
-        live => (live.source, live.text)
+        live => (live.source, live.result.text)
       }
     Converted(source, candidates, index~) => (source, candidates.at(index).text)
     Replaced(source, text) => (source, text)
@@ -195,18 +187,14 @@ fn with_raw(
 ///|
 /// 打鍵の全体に対する候補
 fn Live::candidates(self : Live) -> @engine.Candidates {
-  let first = @engine.Candidate::plain(self.text)
-  with_raw({ first, rest: self.others, }, self.source.raw)
+  let first = @engine.Candidate::plain(self.result.text)
+  with_raw({ first, rest: self.result.others, }, self.source.raw)
 }
 
 ///|
-/// `raw` に対する予測。ライブ変換が追いついていなければ空
-fn Live::suggestions_for(self : Live, raw : String) -> Array[@engine.Candidate] {
-  if self.source.raw == raw {
-    self.suggestions
-  } else {
-    []
-  }
+/// `raw` に追いついているライブ変換
+fn up_to_date(live : Live?, raw : String) -> Live? {
+  live.filter(live => live.source.raw == raw)
 }
 
 ///|
@@ -258,23 +246,22 @@ pub fn handle(
     (Converted(source, candidates, ..), Select(index)) if index >= 0 &&
       index < candidates.length() =>
       Step::keep(Converted(source, candidates, index~), handled=true)
-    (Composing(raw~, live=Some(live)), Select(index)) if live.suggestions_for(
-        raw,
-      )
-      is [first, .. rest] &&
+    (Composing(raw~, live~), Select(index)) if up_to_date(live, raw)
+      is Some({ source, result: { suggestions: [first, .. rest], .. }, }) &&
       index >= 0 &&
       index <= rest.length() => {
       let candidates = with_raw({ first, rest: rest.to_owned(), }, raw)
-      Step::keep(Converted(live.source, candidates, index~), handled=true)
+      Step::keep(Converted(source, candidates, index~), handled=true)
     }
     (Converted(source, candidates, ..), Accept(text)) if candidates.contains(
         text,
       ) =>
       commit(Replaced(source, text), engine, left, next=Empty, handled=true)
-    (Composing(raw~, live=Some(live)), Accept(text)) if live.source.raw == raw &&
+    (Composing(raw~, live~), Accept(text)) if up_to_date(live, raw)
+      is Some(live) &&
       (
         live.candidates().contains(text) ||
-        live.suggestions.any(c => c.text == text)
+        live.result.suggestions.any(c => c.text == text)
       ) =>
       commit(
         Replaced(live.source, text),
@@ -326,7 +313,7 @@ pub fn live(
   left : String,
 ) -> (() -> String raise @engine.EngineError)? {
   guard state is Composing(raw~, live~) else { return None }
-  Some(() => fresh_live(engine, { left, raw, }, live).text)
+  Some(() => fresh_live(engine, { left, raw, }, live).result.text)
 }
 
 ///|
@@ -353,17 +340,16 @@ pub fn view(state : State) -> View {
         None => raw
         Some(live) =>
           match raw.strip_prefix(live.source.raw) {
-            Some(pending) => "\{live.text}\{pending}"
+            Some(pending) => "\{live.result.text}\{pending}"
             // Backspace の直後
-            None => live.text
+            None => live.result.text
           }
       }
+      let live = up_to_date(live, raw)
       Composing(
         text,
-        candidates=live
-          .filter(live => live.source.raw == raw)
-          .map(live => live.candidates()),
-        suggestions=live.map_or([], live => live.suggestions_for(raw)),
+        candidates=live.map(live => live.candidates()),
+        suggestions=live.map_or([], live => live.result.suggestions),
       )
     }
     Converted(_, candidates, index~) => Converted(candidates, index~)

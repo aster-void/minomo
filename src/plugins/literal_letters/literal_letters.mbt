@@ -126,8 +126,6 @@ pub impl @plugins.Plugin for LiteralLetters with fn on_convert(
     }
   }
   rest.append(whole.candidates.rest)
-  let seen = Set::from_array([text])
-  let rest = rest.filter(c => seen.insert_and_check(c.text))
   {
     ..whole,
     candidates: { first, rest, },
@@ -172,7 +170,7 @@ pub let insert_space : @plugins.KeyRule = KeyRule(event => {
 
 ///|
 /// 打鍵の全体が英字の区間なら、打鍵のままの候補を先頭に戻す。打鍵の全体をローマ字の読みとみなして候補の先頭に加えるプラグイン (`enka` → エンカ) より外側に置く。
-/// 内側のプラグインが記号と空白を直した後に同じ文字列になった候補も、1 つにまとめる。
+/// 同じ文字列の候補も、1 つにまとめる。内側のプラグインが記号と空白を直した後に、同じ文字列になることがある。
 pub(all) struct TypedFirst {}
 
 ///|

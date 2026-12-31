@@ -184,7 +184,7 @@ fn Session::press(self : Session, press : @key.Press) -> Array[Effect] {
     right: self.surrounding_texts().1,
     raw: self.state.raw(),
     live: @core.live(self.state, self.engine, self.left),
-    selection: selected(self.state).map(s => {
+    selection: selected(@core.view(self.state)).map(s => {
       index: s.index,
       count: s.candidates.length(),
     }),
@@ -235,13 +235,14 @@ fn Session::update(
   error : @engine.EngineError?,
 ) -> Array[Effect] {
   self.state = state
-  let preedit : Preedit? = match @core.view(state) {
+  let view = @core.view(state)
+  let preedit : Preedit? = match view {
     Hidden => None
     Composing(text, ..) => Some({ text, converted: false, })
     Converted(candidates, index~) =>
       Some({ text: candidates.at(index).text, converted: true, })
   }
-  let selected = match @core.view(state) {
+  let selected = match view {
     Composing(_, candidates~, suggestions=[]) if self.always_lists =>
       match candidates {
         Some(candidates) => Some({ candidates, index: None, })
@@ -251,7 +252,7 @@ fn Session::update(
       }
     Converted(candidates, index~) if self.always_lists =>
       Some({ candidates, index: Some(index), })
-    _ => selected(state)
+    _ => selected(view)
   }
   let message = match error {
     Some(EngineError(reason)) => Some(reason)
@@ -275,8 +276,8 @@ fn Session::update(
 }
 
 ///|
-fn selected(state : @core.State) -> Selected? {
-  match @core.view(state) {
+fn selected(view : @core.View) -> Selected? {
+  match view {
     Converted(candidates, index~) if candidates.length() > 1 =>
       Some({ candidates, index: Some(index), })
     Composing(_, suggestions=[first, .. rest], ..) =>

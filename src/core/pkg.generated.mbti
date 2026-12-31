@@ -35,10 +35,7 @@ pub(all) enum Command {
 #derive(Eq, @debug.Debug)
 pub(all) struct Live {
   source : Source
-  text : String
-  ends : Array[Int32]
-  others : Array[@engine.Candidate]
-  suggestions : Array[@engine.Candidate]
+  result : @engine.Live
 }
 
 #derive(Eq, @debug.Debug)
