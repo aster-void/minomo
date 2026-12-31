@@ -7,18 +7,25 @@ import android.view.ViewConfiguration
 import android.widget.FrameLayout
 import android.widget.LinearLayout
 
-enum class Panel { KANA, LETTERS, SHIFTED, CAPS_LOCK, SYMBOLS, MORE_SYMBOLS, NUMBERS }
+enum class Panel { KANA, LETTERS, SHIFTED, CAPS_LOCK, SYMBOLS, NUMBERS }
+
+private const val DIGITS = "1234567890"
+
+/**
+ * QWERTY の 2・3 行目の記号。英字の画面では上フリック、記号の画面ではキーの文字にする。
+ * 右手の親指で押しやすい中央 → 左 → 右の順に、使用頻度の高いものを置き、対になる括弧は隣に並べる
+ */
+private const val SYMBOLS_2_3 = "@#_()/\\~&$*;:\"'=+"
+
+/** 英字のキーを上にフリックすると入力する文字 */
+private const val LETTER_FLICKS = DIGITS + SYMBOLS_2_3
 
 /** QWERTY のキーの文字。上から 10・10・7 個ずつ並ぶ */
 private fun Panel.characters() = when (this) {
     Panel.SHIFTED, Panel.CAPS_LOCK -> "QWERTYUIOPASDFGHJKL-ZXCVBNM"
-    Panel.SYMBOLS -> "1234567890-/:;()@\"'&!?#%\\=*"
-    Panel.MORE_SYMBOLS -> "1234567890[]{}<>_*|~$^`!?+="
+    Panel.SYMBOLS -> "%`[]{}<>|^$SYMBOLS_2_3"
     else -> "qwertyuiopasdfghjkl-zxcvbnm"
 }
-
-/** 英字のキーを上にフリックすると入力する文字 */
-private const val LETTER_FLICKS = "1234567890@#$&_~\\()/*\"':;!?"
 
 private const val PREFERS_KANA = "prefers_kana"
 
@@ -38,8 +45,7 @@ class Keys(context: Context) : FrameLayout(context) {
             when (panel) {
                 Panel.LETTERS -> Panel.SHIFTED
                 Panel.SHIFTED -> if (isDouble) Panel.CAPS_LOCK else Panel.LETTERS
-                Panel.SYMBOLS -> Panel.MORE_SYMBOLS
-                Panel.MORE_SYMBOLS -> Panel.SYMBOLS
+                Panel.SYMBOLS -> Panel.NUMBERS
                 else -> Panel.LETTERS
             },
         )
@@ -51,15 +57,15 @@ class Keys(context: Context) : FrameLayout(context) {
         row(*characters.subList(10, 20).map { it to 1f }.toTypedArray()),
         row(shift to 1.5f, *characters.subList(20, 27).map { it to 1f }.toTypedArray(), backspace() to 1.5f),
         row(
-            kanaKey() to 1.3f,
-            qwertySymbols to 1.3f,
-            qwertyLetters to 1.3f,
-            character(",") to 0.9f,
-            space() to 3.4f,
-            character(".") to 0.9f,
+            kanaKey() to 1.2f,
+            qwertySymbols to 1.2f,
+            qwertyLetters to 1.2f,
+            punctuation(",", "!") to 0.9f,
+            space() to 2.8f,
+            punctuation(".", "?") to 0.9f,
             left() to 1f,
             right() to 1f,
-            enter() to 1.3f,
+            enter() to 2.1f,
         ),
     )
 
@@ -98,16 +104,17 @@ class Keys(context: Context) : FrameLayout(context) {
         val isLetters = panel == Panel.LETTERS || panel == Panel.SHIFTED || panel == Panel.CAPS_LOCK
         characters.forEachIndexed { index, key ->
             val character = panel.characters()[index]
-            key.showsHint = isLetters
-            key.characters = if (isLetters) "$character ${LETTER_FLICKS[index]}" else character.toString()
+            // 記号の画面の 1 行目は、上フリックで数字を入力する
+            val hasFlick = isLetters || index < DIGITS.length
+            key.showsHint = hasFlick
+            key.characters = if (hasFlick) "$character ${LETTER_FLICKS[index]}" else character.toString()
         }
         qwertySymbols.visibility = if (isLetters) VISIBLE else GONE
         qwertyLetters.visibility = if (isLetters) GONE else VISIBLE
         when (panel) {
             Panel.SHIFTED -> shift.icon(R.drawable.shift_on, "Shift")
             Panel.CAPS_LOCK -> shift.icon(R.drawable.caps_lock, "Shift")
-            Panel.SYMBOLS -> shift.label("[{<")
-            Panel.MORE_SYMBOLS -> shift.label("-/:")
+            Panel.SYMBOLS -> shift.label("123")
             else -> shift.icon(R.drawable.shift, "Shift")
         }
     }
@@ -149,6 +156,10 @@ class Keys(context: Context) : FrameLayout(context) {
         this.characters = characters
         style(R.drawable.key, 22f)
     }
+
+    /** 句読点のキー。上フリックで [flick] を入力する */
+    private fun punctuation(character: String, flick: String) =
+        character("$character $flick").apply { showsHint = true }
 
     private fun kanaModifier() = CharacterKey(context, Engine::key).apply {
         characters = "${Engine.KANA_MODIFIER}  ${Engine.KANA_SEMIVOICED}"

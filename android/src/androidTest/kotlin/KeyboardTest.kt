@@ -168,7 +168,7 @@ class KeyboardTest {
     fun flicks() {
         type("kyou")
         flick("w", 0, -1)
-        flick("m", 0, -1)
+        flick(".", 0, -1)
         expect("text", "kyou2?")
         press("確定")
         focusedText("")
@@ -245,6 +245,52 @@ class KeyboardTest {
             waitUntil { has(from) }
             if (from == "123") press("ABC")
         }
+    }
+
+    @Test
+    fun flicksPunctuation() {
+        focus("password")
+        flick(",", 0, -1)
+        flick(".", 0, -1)
+        press("?#")
+        flick(",", 0, -1)
+        flick(".", 0, -1)
+        expect("password", "!?!?")
+    }
+
+    /** 記号の画面の 2・3 行目は、英字の画面の上フリックと同じ記号を同じ位置に置く */
+    @Test
+    fun placesSymbolsAtFlickPositions() {
+        focus("password")
+        val letters = "qwertyuiopasdfghjkl-zxcvbnm"
+        val symbols = "%`[]{}<>|^@#_()/\\~&$*;:\"'=+"
+        val points = letters.map { key(it.toString()) }
+        for (letter in letters) flick(letter.toString(), 0, -1)
+        expect("password", "1234567890" + symbols.drop(10))
+        focusedText("")
+        press("?#")
+        assertEquals(points, symbols.map { key(it.toString()) })
+        for (symbol in symbols) press(symbol.toString())
+        expect("password", symbols)
+        for (symbol in symbols.take(10)) flick(symbol.toString(), 0, -1)
+        expect("password", symbols + "1234567890")
+    }
+
+    @Test
+    fun opensNumbersFromSymbols() {
+        focus("password")
+        press("?#")
+        press("123")
+        type("3")
+        press("?#")
+        press("%")
+        expect("password", "3%")
+    }
+
+    @Test
+    fun enterKeyIsWide() {
+        val width = device.findObject(By.pkg(activity.packageName).desc("確定")).visibleBounds.width()
+        assertTrue(width in (device.displayWidth * 0.17).toInt()..(device.displayWidth * 0.19).toInt())
     }
 
     @Test
@@ -505,7 +551,7 @@ class KeyboardTest {
         focus("password")
         type("kA")
         press("?#")
-        type("1")
+        flick("%", 0, -1)
         press("スペース")
         press("削除")
         expect("password", "kA1")
