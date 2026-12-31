@@ -22,20 +22,20 @@ class MinomoService : InputMethodService() {
     private var preedit: String? = null
     private var keyboard: KeyboardView? = null
     private val clipboard by lazy { getSystemService(ClipboardManager::class.java) }
-    private val showClip = ClipboardManager.OnPrimaryClipChangedListener(::showClips)
+    private val clipListener = ClipboardManager.OnPrimaryClipChangedListener(::receiveClip)
 
     override fun onCreate() {
         setTheme(R.style.Keyboard)
         super.onCreate()
         Engine.listener = ::apply
         Clips.listener = ::showClips
-        clipboard.addPrimaryClipChangedListener(showClip)
+        clipboard.addPrimaryClipChangedListener(clipListener)
     }
 
     override fun onDestroy() {
         Engine.listener = null
         Clips.listener = null
-        clipboard.removePrimaryClipChangedListener(showClip)
+        clipboard.removePrimaryClipChangedListener(clipListener)
         super.onDestroy()
     }
 
@@ -51,11 +51,12 @@ class MinomoService : InputMethodService() {
 
     override fun onStartInputView(info: EditorInfo, restarting: Boolean) {
         super.onStartInputView(info, restarting)
-        Clips.expire()
         keyboard?.contentMimeTypes = info.contentMimeTypes.orEmpty().toList()
         // OS は、ロック中の端末ではクリップボードを読ませない
         keyboard?.canOpenHistory =
             !info.isPassword() && !getSystemService(KeyguardManager::class.java).isDeviceLocked
+        receiveClip()
+        Clips.expire()
         showClips()
         if (restarting) return
         when {
@@ -154,9 +155,10 @@ class MinomoService : InputMethodService() {
         if (converted) setSpan(BackgroundColorSpan(getColor(R.color.converted)), 0, length, Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
     }
 
+    private fun receiveClip() = Clips.receive(this, clipboard.primaryClip)
+
     private fun showClips() {
-        val latest = Clips.receive(this, clipboard.primaryClip)
-        keyboard?.showClips(latest, Clips.history)
+        keyboard?.showClips(Clips.latest, Clips.history)
     }
 
     private fun paste(clip: Clip) {
@@ -169,6 +171,7 @@ class MinomoService : InputMethodService() {
                 null,
             )
         }
+        Clips.dismiss(clip)
     }
 }
 

@@ -5,6 +5,7 @@ import android.content.ContentProvider
 import android.content.ContentResolver
 import android.content.ContentValues
 import android.content.Context
+import android.content.SharedPreferences
 import android.database.MatrixCursor
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
@@ -23,6 +24,9 @@ import kotlin.math.max
 
 private const val MAX_COUNT = 20
 private const val LIFETIME = 60 * 60 * 1000L
+
+/** 貼り付けたか消した内容の [Clip.copiedAt] */
+private const val DISMISSED_AT = "dismissed_at"
 
 /** 画像の写し 1 件の上限 */
 private const val MAX_IMAGE_BYTES = 16 shl 20
@@ -54,11 +58,15 @@ sealed interface Clip {
     }
 }
 
-/** クリップボードの履歴。メインスレッドから呼ぶ。[history] だけは、[ClipProvider] が binder のスレッドからも読む。 */
+/** クリップボードから受け取った内容。メインスレッドから呼ぶ。[history] だけは、[ClipProvider] が binder のスレッドからも読む。 */
 object Clips {
     /** 新しい順 */
     @Volatile
     var history: List<Clip> = emptyList()
+        private set
+
+    /** 今のクリップボードの内容。貼り付けるか消すと null になる。画像と、[Clip.Text.isSensitive] でない文字列は、[history] にもある */
+    var latest: Clip? = null
         private set
 
     var listener: (() -> Unit)? = null
@@ -68,49 +76,81 @@ object Clips {
     private val loader = Executors.newSingleThreadExecutor()
     private val expirer = Runnable(::expire)
 
-    /** 履歴に入れたことのある、最新の [Clip.copiedAt]。履歴から消した内容を、同じクリップボードから入れ直さない */
+    private lateinit var preferences: SharedPreferences
+
+    private var dismissedAt
+        get() = preferences.getLong(DISMISSED_AT, 0)
+        set(value) = preferences.edit().putLong(DISMISSED_AT, value).apply()
+
+    /** 最後に受け取った [Clip.copiedAt]。貼り付けたか消した内容を、同じクリップボードから受け取り直さない */
     private var received = 0L
 
-    /** 履歴はメモリにしか無いので、前のプロセスの写しはすべて不要になる */
-    fun deleteOldFiles(context: Context) = loader.execute { directory(context).deleteRecursively() }
-
-    /**
-     * まだ受け取っていない [data] を履歴に入れ、最新の内容として表示するものを返す。
-     *
-     * 画像は写し終わってから履歴に入るので、それまでは null を返す。
-     */
-    fun receive(context: Context, data: ClipData?): Clip? {
-        val item = data?.getItemAt(0) ?: return null
-        val copiedAt = data.description.timestamp
-        // パスワードマネージャーなどが付ける印。キーは API 33 の ClipDescription.EXTRA_IS_SENSITIVE で、それより前の端末でも使われる
-        val isSensitive = data.description.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true
-        val isNew = copiedAt != received && !isSensitive
-        received = copiedAt
-        val text = item.text
-        if (!text.isNullOrEmpty()) {
-            return Clip.Text(text, isSensitive, copiedAt).also { if (isNew) update(history + it) }
-        }
-        val uri = item.uri
-        // file: の URI は、このアプリの権限で読むことになるので受け付けない
-        if (isNew && uri?.scheme == ContentResolver.SCHEME_CONTENT) {
-            loader.execute {
-                val image = copy(context.applicationContext, uri, copiedAt) ?: return@execute
-                main.post { update(history + image) }
-            }
-        }
-        return history.find { it is Clip.Image && it.copiedAt == copiedAt }
+    /** プロセスの起動時に、ほかの関数より前に呼ぶ */
+    fun initialize(context: Context) {
+        preferences = context.getSharedPreferences("clips", Context.MODE_PRIVATE)
+        received = dismissedAt
+        // 履歴はメモリにしか無いので、前のプロセスの写しはすべて不要になる
+        loader.execute { directory(context).deleteRecursively() }
     }
 
-    fun remove(clip: Clip) = update(history - clip)
+    /** クリップボードの内容 [data] を、まだ受け取っていなければ [latest] と [history] に入れる。画像は、写し終わってから入れる。 */
+    fun receive(context: Context, data: ClipData?) {
+        if (data == null) {
+            // OS は、ロック中の端末でも null を返す。ロックを解除した後に、同じ内容を受け取り直す
+            received = dismissedAt
+            return update(history, null)
+        }
+        val item = data.getItemAt(0)
+        val copiedAt = data.description.timestamp
+        if (copiedAt == received) return
+        received = copiedAt
+        // パスワードマネージャーなどが付ける印。キーは API 33 の ClipDescription.EXTRA_IS_SENSITIVE で、それより前の端末でも使われる
+        val isSensitive = data.description.extras?.getBoolean("android.content.extra.IS_SENSITIVE") == true
+        val text = item.text
+        if (!text.isNullOrEmpty()) {
+            val clip = Clip.Text(text, isSensitive, copiedAt)
+            return update(if (isSensitive) history else history + clip, clip)
+        }
+        update(history, null)
+        val uri = item.uri
+        // file: の URI は、このアプリの権限で読むことになるので受け付けない
+        if (!isSensitive && uri?.scheme == ContentResolver.SCHEME_CONTENT) {
+            loader.execute {
+                val image = copy(context.applicationContext, uri, copiedAt) ?: return@execute
+                main.post { update(history + image, if (copiedAt == received) image else latest) }
+            }
+        }
+    }
 
-    fun clear() = update(emptyList())
+    /** [clip] を貼り付けた。履歴には残す */
+    fun dismiss(clip: Clip) {
+        if (clip.key != latest?.key) return
+        dismissLatest()
+        update(history, null)
+    }
+
+    fun remove(clip: Clip) {
+        dismiss(clip)
+        update(history - clip, latest)
+    }
+
+    fun clear() {
+        dismissLatest()
+        update(emptyList(), null)
+    }
+
+    private fun dismissLatest() {
+        latest?.let { dismissedAt = it.copiedAt }
+    }
 
     /** 端末のスリープ中は [expirer] が進まないので、履歴を表示する前にも呼ぶ */
-    fun expire() = update(history)
+    fun expire() = update(history, latest)
 
-    private fun update(clips: List<Clip>) {
+    private fun update(clips: List<Clip>, newLatest: Clip?) {
         val now = System.currentTimeMillis()
         val old = history
+        val oldLatest = latest
+        latest = newLatest?.takeIf { now - it.copiedAt < LIFETIME }
         val next = clips.sortedByDescending { it.copiedAt }.distinctBy { it.key }
             .filter { now - it.copiedAt < LIFETIME }.take(MAX_COUNT)
         history = next
@@ -118,8 +158,8 @@ object Clips {
             if (clip is Clip.Image) loader.execute { clip.file.delete() }
         }
         main.removeCallbacks(expirer)
-        next.lastOrNull()?.let { main.postDelayed(expirer, it.copiedAt + LIFETIME - now) }
-        if (next != old) listener?.invoke()
+        (next + listOfNotNull(latest)).minOfOrNull { it.copiedAt }?.let { main.postDelayed(expirer, it + LIFETIME - now) }
+        if (next != old || latest != oldLatest) listener?.invoke()
     }
 
     /** クリップボードの URI の読み取り権限は、クリップボードの内容が変わると失効する。画像でないか、読めなければ null */
@@ -160,7 +200,7 @@ object Clips {
 /** 履歴にある画像を、貼り付け先のアプリに渡す */
 class ClipProvider : ContentProvider() {
     override fun onCreate(): Boolean {
-        Clips.deleteOldFiles(context!!)
+        Clips.initialize(context!!)
         return true
     }
 

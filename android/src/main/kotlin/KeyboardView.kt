@@ -53,7 +53,7 @@ class KeyboardView(context: Context, private val onPaste: (Clip) -> Unit) : Line
 
     private var overlay: Overlay? = null
 
-    /** 今のクリップボードの内容 */
+    /** [Clips.latest] */
     private var latest: Clip? = null
     private var history: List<Clip> = emptyList()
 

@@ -280,11 +280,36 @@ class KeyboardTest {
         assertTrue(device.wait(Until.hasObject(By.text("貼り 付け")), TIMEOUT))
         press("貼り付け")
         expect("text", "貼り 付け")
+        // 貼り付けた内容は、履歴にだけ残す
+        waitUntil { !has("貼り付け") && has("クリップボードの履歴") }
+        focus("lines")
+        focus("text")
+        assertFalse(has("貼り付け"))
+        press("クリップボードの履歴")
+        waitUntil { has("すべて消す") }
+        press("貼り 付け")
+        expect("text", "貼り 付け貼り 付け")
+        // 同じ内容でも、コピーし直せば表示する
+        copy(ClipData.newPlainText("", "貼り 付け"))
+        waitUntil { has("貼り付け") }
         kana("きょう")
         assertTrue(device.wait(Until.gone(By.desc("貼り付け")), TIMEOUT))
-        press("確定")
-        press("貼り付け")
-        expect("text", "貼り 付け今日貼り 付け")
+    }
+
+    @Test
+    fun removesLatestFromHistory() {
+        clearHistory()
+        for (text in listOf("前の内容", "最新の内容")) copy(ClipData.newPlainText("", text))
+        waitUntil { has("貼り付け") }
+        press("クリップボードの履歴")
+        waitUntil { has("すべて消す") }
+        device.findObjects(By.desc("履歴から消す"))[0].click()
+        waitUntil { !has("最新の内容") }
+        press("クリップボードの履歴を閉じる")
+        waitUntil { has("クリップボードの履歴") }
+        assertFalse(has("貼り付け"))
+        focus("lines")
+        assertFalse(has("貼り付け"))
     }
 
     @Test
@@ -338,6 +363,7 @@ class KeyboardTest {
         assertFalse(has("クリップボードの履歴"))
         press("貼り付け")
         expect("text", "合言葉")
+        waitUntil { !has("貼り付け") }
     }
 
     @Test
