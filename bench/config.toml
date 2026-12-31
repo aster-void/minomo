@@ -1,2 +1,6 @@
 [format]
 space_japanese_english = false
+space_units = false
+space_parentheses = false
+names = true
+ellipsis = "…"

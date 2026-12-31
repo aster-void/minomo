@@ -1,7 +1,7 @@
 ## エージェントメモ欄
 
 - `moon` は `nix develop -c moon ...` で実行する (libllama のヘッダーとモデルのパスは devShell が提供する)。未コミットの変更があると、`nix develop` の起動だけで毎回 4 秒かかるので、続けて実行するコマンドは 1 つの `nix develop -c bash -c '...'` にまとめる
-- ベンチで変換するときは `--config bench/config.toml` を付ける (日英間と日数間のスペースを入れない)
+- ベンチで変換するときは `--config bench/config.toml` を付ける (スペース3種と省略記号の置換を切る。名前の大文字化は残す)
 - 変換や打鍵の挙動は `./dev.sh` で確認する (stdin を 1 行ずつ処理。例: `echo korehapendesu | ./dev.sh --type-chars`。`--fcitx5` を続けると fcitx5 の上で実行する)。用途が増えたら、使い捨てのスクリプトを書かずに `src/cmd/dev` にフラグを足す
 - エンジン・辞書・プラグインの `on_convert` の変更は `cat regression/*.tsv | ./dev.sh --regression` で確認し、直した変換をここに足す。zenz の採点に左右される変換 (同音異義語の選択) は、モデルの変更で変わるので足さない
 - 推論とキー処理は同じスレッドで動く。未処理のキーがある間は `core.idle` を呼ばないことで、推論の滞留を防いでいる
