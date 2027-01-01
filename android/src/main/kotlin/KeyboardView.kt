@@ -1,12 +1,9 @@
 package io.github.aster_void.minomo
 
 import android.annotation.SuppressLint
-import android.content.ClipDescription
 import android.content.Context
-import android.graphics.drawable.BitmapDrawable
 import android.text.SpannableStringBuilder
 import android.text.Spanned
-import android.text.TextUtils
 import android.text.style.ForegroundColorSpan
 import android.text.style.RelativeSizeSpan
 import android.view.Gravity
@@ -14,62 +11,71 @@ import android.view.View
 import android.view.WindowInsets
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
-import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 
-/** クリップボードの文字列のうち、表示する長さ */
-private const val LATEST_LENGTH = 40
-private const val HISTORY_LENGTH = 200
+/** [KeyboardView] が、キーの上と、キーに重ねる一覧に表示する内容 */
+data class KeyboardContent(
+    /** 候補の代わりに表示するエラー */
+    val message: String? = null,
+    val candidates: List<Candidate> = emptyList(),
+    /** 選択中の候補。変換キーを押す前は null */
+    val selected: Int? = null,
+    /** 未確定文字列があるか */
+    val isComposing: Boolean = false,
+    /** 入力していないときに、貼り付けのボタンにする内容 */
+    val latestClip: Clip? = null,
+    /** 開ける履歴。履歴を表示しない欄では空 */
+    val clipHistory: List<Clip> = emptyList(),
+    /** 入力欄が受け付ける、文字列以外の形式 */
+    val contentMimeTypes: List<String> = emptyList(),
+) {
+    val isIdle get() = candidates.isEmpty() && !isComposing
+}
+
+/** [KeyboardView] の操作 */
+interface KeyboardActions {
+    fun press(key: Char)
+
+    /** 押し続けているキーを、もう一度 [press] に渡してよいか */
+    fun canRepeat(): Boolean
+
+    fun accept(candidate: Candidate)
+
+    fun convert()
+
+    /** 変換をやめて、入力中に戻る */
+    fun cancel()
+
+    fun paste(clip: Clip)
+
+    fun remove(clip: Clip)
+
+    fun clearClips()
+}
 
 /** キーに重ねて表示する一覧 */
-private enum class Overlay { CANDIDATES, HISTORY }
+private enum class Overlay {
+    CANDIDATES, HISTORY;
+
+    fun isAvailable(content: KeyboardContent) = content.message == null && when (this) {
+        CANDIDATES -> content.candidates.isNotEmpty()
+        HISTORY -> content.isIdle && content.clipHistory.isNotEmpty()
+    }
+}
 
 /** 候補の一覧とキー。候補の一覧は、キーを押すまで 1 行だけ表示する */
 @SuppressLint("ViewConstructor")
-class KeyboardView(
-    context: Context,
-    onKey: (Char) -> Unit,
-    canRepeat: () -> Boolean,
-    private val onPaste: (Clip) -> Unit,
-) : LinearLayout(context) {
+class KeyboardView(context: Context, private val actions: KeyboardActions) : LinearLayout(context) {
+    private var content = KeyboardContent()
     private var overlay: Overlay? = null
-
-    /** [Clips.latest] */
-    private var latest: Clip? = null
-    private var history: List<Clip> = emptyList()
-
-    /** 入力欄が受け付ける、文字列以外の形式。[showClips] より前に設定する */
-    var contentMimeTypes: List<String> = emptyList()
-
-    /** [showClips] より前に設定する */
-    var canOpenHistory = false
-
-    /** 未確定文字列があるか */
-    var isComposing = false
-        set(value) {
-            if (field == value) return
-            field = value
-            // 履歴を開く前の打鍵の結果が、遅れて届いた
-            if (overlay == Overlay.HISTORY) show(null)
-            showBar()
-        }
-    private var candidates: List<Candidate> = emptyList()
-    private var selected: Int? = null
     private val bar = LinearLayout(context)
     private val barScroll = HorizontalScrollView(context).apply {
         isHorizontalScrollBarEnabled = false
         addView(bar, LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT)
     }
-    private val expand = functionKey(context) {
-        when {
-            overlay == Overlay.CANDIDATES -> closeList()
-            overlay == Overlay.HISTORY -> show(null)
-            candidates.isNotEmpty() -> openList()
-            else -> openHistory()
-        }
-    }
+    private val toggle = functionKey(context) { toggleOverlay() }
     private val barRow = LinearLayout(context).apply { addView(barScroll, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)) }
     private val message = TextView(context).apply {
         gravity = Gravity.CENTER_VERTICAL
@@ -78,18 +84,17 @@ class KeyboardView(
     }
     private val list = LinearLayout(context).apply { orientation = VERTICAL }
     private val listScroll = ScrollView(context).apply {
-        visibility = GONE
         setBackgroundColor(context.getColor(R.color.keyboard))
         addView(list)
     }
 
-    private val keys = Keys(context, onKey, canRepeat)
+    private val keys = Keys(context, actions::press, actions::canRepeat)
 
     init {
         orientation = VERTICAL
         setBackgroundColor(context.getColor(R.color.keyboard))
         val barHeight = resources.getDimensionPixelSize(R.dimen.candidates_height)
-        barRow.addView(expand, LayoutParams(dp(48), LayoutParams.MATCH_PARENT))
+        barRow.addView(toggle, LayoutParams(dp(48), LayoutParams.MATCH_PARENT))
         addView(barRow, LayoutParams.MATCH_PARENT, barHeight)
         addView(message, LayoutParams.MATCH_PARENT, barHeight)
         val area = FrameLayout(context)
@@ -103,206 +108,129 @@ class KeyboardView(
             post { requestLayout() }
             insets
         }
-        showMessage(null)
-        showCandidates(emptyList(), null)
+        draw()
     }
 
     fun show(panel: Panel) {
-        show(null)
+        open(null)
         keys.show(panel)
     }
 
     /** [Keys.showPreferred] */
     fun showPreferred() {
-        show(null)
+        open(null)
         keys.showPreferred()
     }
 
-    fun showMessage(text: String?) {
-        message.text = text
-        message.visibility = if (text != null) VISIBLE else GONE
-        barRow.visibility = if (text == null) VISIBLE else GONE
-        if (text != null) show(null)
-    }
-
-    fun showCandidates(candidates: List<Candidate>, selected: Int?) {
-        this.candidates = candidates
-        this.selected = selected
-        showBar()
-        barScroll.post {
-            val view = selected?.let(bar::getChildAt)
-            barScroll.scrollTo(if (view == null) 0 else view.left - (barScroll.width - view.width) / 2, 0)
+    /** [next] を表示する。[next] に無い一覧を開いていれば、閉じる */
+    fun render(next: KeyboardContent) {
+        val previous = content
+        if (next == previous) return
+        content = next
+        overlay = overlay?.takeIf { it.isAvailable(next) }
+        draw()
+        if (next.candidates != previous.candidates || next.selected != previous.selected) {
+            barScroll.post {
+                val view = content.selected?.let(bar::getChildAt)
+                barScroll.scrollTo(if (view == null) 0 else view.left - (barScroll.width - view.width) / 2, 0)
+            }
         }
-        if (candidates.isNotEmpty() && overlay == Overlay.CANDIDATES) fillList() else show(null)
     }
 
-    fun showClips(latest: Clip?, history: List<Clip>) {
-        this.latest = latest
-        this.history = if (canOpenHistory) history else emptyList()
-        if (overlay == Overlay.HISTORY) {
-            if (this.history.isEmpty()) show(null) else fillHistory()
-        }
-        showBar()
-    }
-
-    /** 候補を表示する。入力していなければ、貼り付けのボタンを表示する */
-    private fun showBar() {
-        val isIdle = candidates.isEmpty() && !isComposing
-        expand.visibility = if (candidates.isNotEmpty() || isIdle && history.isNotEmpty()) VISIBLE else INVISIBLE
+    private fun toggleOverlay() {
         when {
-            overlay == Overlay.CANDIDATES -> expand.icon(R.drawable.collapse, "候補の一覧を閉じる")
-            overlay == Overlay.HISTORY -> expand.icon(R.drawable.collapse, "クリップボードの履歴を閉じる")
-            isIdle -> expand.icon(R.drawable.history, "クリップボードの履歴")
-            else -> expand.icon(R.drawable.expand, "候補の一覧")
+            overlay == Overlay.CANDIDATES -> {
+                open(null)
+                // 続けて打鍵しても確定しないように、入力中に戻す
+                actions.cancel()
+            }
+            overlay == Overlay.HISTORY -> open(null)
+            content.candidates.isNotEmpty() -> {
+                // 入力中の一覧は、ライブ変換で求めた候補だけなので、変換してすべての候補を出す
+                if (content.selected == null) actions.convert()
+                open(Overlay.CANDIDATES)
+            }
+            else -> open(Overlay.HISTORY)
         }
-        bar.removeAllViews()
-        val latest = latest
-        val views = when {
-            overlay == Overlay.HISTORY -> listOf(barView("すべて消す").apply { setOnClickListener { Clips.clear() } })
-            isIdle && latest != null -> listOf(latestView(latest))
+    }
+
+    private fun open(next: Overlay?) {
+        if (overlay == next) return
+        overlay = next
+        draw()
+        listScroll.scrollTo(0, 0)
+    }
+
+    /** [content] と [overlay] を表示する */
+    private fun draw() {
+        message.text = content.message
+        message.visibility = if (content.message != null) VISIBLE else GONE
+        barRow.visibility = if (content.message == null) VISIBLE else GONE
+        barScroll.visibility = if (overlay == Overlay.CANDIDATES) INVISIBLE else VISIBLE
+        listScroll.visibility = if (overlay != null) VISIBLE else GONE
+        drawToggle()
+
+        val clips = ClipViews(context, content.contentMimeTypes, ::paste, actions::remove)
+        val latest = content.latestClip
+        val items = when {
+            overlay == Overlay.HISTORY ->
+                listOf(barItem(context, "すべて消す").apply { setOnClickListener { actions.clearClips() } })
+            content.isIdle && latest != null -> listOf(clips.latest(latest))
             else -> candidateViews()
         }
-        for (view in views) bar.addView(view, LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT)
-    }
+        bar.removeAllViews()
+        for (view in items) bar.addView(view, LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT)
 
-    /** 入力中の一覧は、ライブ変換で求めた候補だけなので、変換してすべての候補を出す */
-    private fun openList() {
-        if (selected == null) Engine.convert()
-        fillList()
-        listScroll.scrollTo(0, 0)
-        show(Overlay.CANDIDATES)
-    }
-
-    private fun closeList() {
-        show(null)
-        // 続けて打鍵しても確定しないように、入力中に戻す
-        Engine.cancel()
-    }
-
-    private fun openHistory() {
-        fillHistory()
-        listScroll.scrollTo(0, 0)
-        show(Overlay.HISTORY)
-    }
-
-    private fun show(overlay: Overlay?) {
-        if (this.overlay == overlay) return
-        this.overlay = overlay
-        listScroll.visibility = if (overlay != null) VISIBLE else GONE
-        barScroll.visibility = if (overlay == Overlay.CANDIDATES) INVISIBLE else VISIBLE
-        showBar()
-    }
-
-    private fun latestView(clip: Clip): View {
-        val paste = context.getDrawable(R.drawable.paste)
-        return when (clip) {
-            is Clip.Text -> barView(if (clip.isSensitive) "••••••" else label(clip, LATEST_LENGTH)).apply {
-                contentDescription = "貼り付け"
-                setCompoundDrawablesWithIntrinsicBounds(paste, null, null, null)
-            }
-            is Clip.Image -> barView("").apply {
-                contentDescription = "画像を貼り付け"
-                val height = resources.getDimensionPixelSize(R.dimen.candidates_height) - dp(8)
-                setCompoundDrawablesWithIntrinsicBounds(paste, null, thumbnail(clip, height), null)
-            }
-        }.apply { pastes(clip) }
-    }
-
-    private fun fillHistory() {
+        val rows = when (overlay) {
+            Overlay.CANDIDATES -> candidateRows()
+            Overlay.HISTORY -> content.clipHistory.map(clips::historyRow)
+            null -> emptyList()
+        }
         list.removeAllViews()
-        for (clip in history) {
-            val item = barView(if (clip is Clip.Text) label(clip, HISTORY_LENGTH) else "").apply {
-                gravity = Gravity.CENTER_VERTICAL
-                textSize = 16f
-                maxLines = 2
-                ellipsize = TextUtils.TruncateAt.END
-                setBackgroundResource(R.drawable.key)
-                setPadding(dp(14), dp(10), dp(14), dp(10))
-                minHeight = resources.getDimensionPixelSize(R.dimen.row_height)
-                if (clip is Clip.Image) {
-                    contentDescription = "画像"
-                    setCompoundDrawablesWithIntrinsicBounds(thumbnail(clip, dp(56)), null, null, null)
-                }
-                pastes(clip)
-            }
-            val remove = ImageView(context).apply {
-                setImageResource(R.drawable.close)
-                scaleType = ImageView.ScaleType.CENTER
-                setBackgroundResource(R.drawable.candidate)
-                contentDescription = "履歴から消す"
-                setOnClickListener { Clips.remove(clip) }
-            }
-            val row = LinearLayout(context)
-            row.addView(item, LayoutParams(0, LayoutParams.WRAP_CONTENT, 1f))
-            row.addView(remove, LayoutParams(dp(48), LayoutParams.MATCH_PARENT))
-            list.addView(row)
+        for (row in rows) list.addView(row)
+    }
+
+    private fun drawToggle() {
+        val isUsed = Overlay.entries.any { it.isAvailable(content) }
+        toggle.visibility = if (isUsed) VISIBLE else INVISIBLE
+        when {
+            overlay == Overlay.CANDIDATES -> toggle.icon(R.drawable.collapse, "候補の一覧を閉じる")
+            overlay == Overlay.HISTORY -> toggle.icon(R.drawable.collapse, "クリップボードの履歴を閉じる")
+            content.isIdle -> toggle.icon(R.drawable.history, "クリップボードの履歴")
+            else -> toggle.icon(R.drawable.expand, "候補の一覧")
         }
     }
 
-    private fun TextView.pastes(clip: Clip) {
-        compoundDrawablePadding = dp(8)
-        if (clip is Clip.Image && contentMimeTypes.none { ClipDescription.compareMimeTypes(clip.type, it) }) {
-            contentDescription = null
-            text = "この欄には貼り付けできません"
-            textSize = 14f
-            alpha = 0.6f
-            isEnabled = false
-            return
-        }
-        setOnClickListener {
-            show(null)
-            onPaste(clip)
-        }
-    }
-
-    private fun label(clip: Clip.Text, length: Int) = clip.text.take(length).replace(Regex("\\s+"), " ")
-
-    /** 縦横比を保って、[height] と、その 2 倍の幅に収める */
-    private fun thumbnail(clip: Clip.Image, height: Int): BitmapDrawable {
-        val bitmap = clip.thumbnail
-        val scale = minOf(height.toFloat() / bitmap.height, height * 2f / bitmap.width)
-        return object : BitmapDrawable(resources, bitmap) {
-            override fun getIntrinsicWidth() = (bitmap.width * scale).toInt().coerceAtLeast(1)
-
-            override fun getIntrinsicHeight() = (bitmap.height * scale).toInt().coerceAtLeast(1)
-        }
+    private fun paste(clip: Clip) {
+        open(null)
+        actions.paste(clip)
     }
 
     /** 候補を、幅に収まる数ずつ並べる */
-    private fun fillList() {
-        list.removeAllViews()
+    private fun candidateRows(): List<View> {
         val width = width - paddingLeft - paddingRight
         val height = resources.getDimensionPixelSize(R.dimen.candidates_height)
-        var row = LinearLayout(context)
+        val rows = mutableListOf<LinearLayout>()
         var used = width
         for (view in candidateViews()) {
             view.maxWidth = width
             view.minHeight = height
             view.measure(MeasureSpec.UNSPECIFIED, MeasureSpec.UNSPECIFIED)
             if (used + view.measuredWidth > width) {
-                row = LinearLayout(context)
-                list.addView(row)
+                rows.add(LinearLayout(context))
                 used = 0
             }
-            row.addView(view)
+            rows.last().addView(view)
             used += view.measuredWidth
         }
+        return rows
     }
 
-    private fun candidateViews() = candidates.mapIndexed { index, candidate ->
-        barView(label(candidate)).apply {
-            isSelected = index == selected
-            setOnClickListener { Engine.accept(candidate.text) }
+    private fun candidateViews() = content.candidates.mapIndexed { index, candidate ->
+        barItem(context, label(candidate)).apply {
+            isSelected = index == content.selected
+            setOnClickListener { actions.accept(candidate) }
         }
-    }
-
-    private fun barView(label: CharSequence) = TextView(context).apply {
-        text = label
-        textSize = 18f
-        gravity = Gravity.CENTER
-        setPadding(dp(14), 0, dp(14), 0)
-        setTextColor(context.getColor(R.color.text))
-        setBackgroundResource(R.drawable.candidate)
     }
 
     private fun label(candidate: Candidate): CharSequence {
@@ -317,6 +245,16 @@ class KeyboardView(
             )
         }
     }
-
-    private fun dp(value: Int) = (value * resources.displayMetrics.density).toInt()
 }
+
+/** キーの上に並べるボタン */
+fun barItem(context: Context, label: CharSequence) = TextView(context).apply {
+    text = label
+    textSize = 18f
+    gravity = Gravity.CENTER
+    setPadding(dp(14), 0, dp(14), 0)
+    setTextColor(context.getColor(R.color.text))
+    setBackgroundResource(R.drawable.candidate)
+}
+
+fun View.dp(value: Int) = (value * resources.displayMetrics.density).toInt()

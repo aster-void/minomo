@@ -23,6 +23,8 @@ private const val LEFT_LENGTH = 200
 class MinomoService : InputMethodService() {
     /** 入力欄に表示している未確定文字列 */
     private var preedit: String? = null
+    private var candidates = Effect.Candidates(emptyList(), null)
+    private var message: String? = null
     private var keyboard: KeyboardView? = null
     private val clipboard by lazy { getSystemService(ClipboardManager::class.java) }
     private val clipListener = ClipboardManager.OnPrimaryClipChangedListener(::receiveClip)
@@ -31,7 +33,7 @@ class MinomoService : InputMethodService() {
         setTheme(R.style.Keyboard)
         super.onCreate()
         Engine.listener = ::apply
-        Clips.listener = ::showClips
+        Clips.listener = ::render
         clipboard.addPrimaryClipChangedListener(clipListener)
     }
 
@@ -43,7 +45,10 @@ class MinomoService : InputMethodService() {
     }
 
     override fun onCreateInputView(): View =
-        KeyboardView(this, ::press, ::canRepeat, ::paste).also { keyboard = it }
+        KeyboardView(this, actions).also {
+            keyboard = it
+            render()
+        }
 
     override fun onEvaluateFullscreenMode() = false
 
@@ -56,13 +61,9 @@ class MinomoService : InputMethodService() {
         super.onStartInputView(info, restarting)
         // 表示の前に届いた insets が古いままにならないようにする
         keyboard?.requestApplyInsets()
-        keyboard?.contentMimeTypes = info.contentMimeTypes.orEmpty().toList()
-        // OS は、ロック中の端末ではクリップボードを読ませない
-        keyboard?.canOpenHistory =
-            !info.isPassword() && !getSystemService(KeyguardManager::class.java).isDeviceLocked
         receiveClip()
         Clips.expire()
-        showClips()
+        render()
         if (restarting) return
         when {
             info.isNumeric() -> keyboard?.show(Panel.NUMBERS)
@@ -94,9 +95,9 @@ class MinomoService : InputMethodService() {
     private fun reset() {
         currentInputConnection?.finishComposingText()
         preedit = null
-        keyboard?.showCandidates(emptyList(), null)
-        keyboard?.showMessage(null)
-        keyboard?.isComposing = false
+        candidates = Effect.Candidates(emptyList(), null)
+        message = null
+        render()
         Engine.reset()
         sendSurrounding()
     }
@@ -127,27 +128,17 @@ class MinomoService : InputMethodService() {
                     }
                     preedit = effect.text
                 }
-                is Effect.Candidates -> keyboard?.showCandidates(effect.list, effect.index)
-                is Effect.Message -> keyboard?.showMessage(effect.text)
+                is Effect.Candidates -> candidates = effect
+                is Effect.Message -> message = effect.text
                 is Effect.PassKey -> Unit
             }
         }
         connection.endBatchEdit()
-        keyboard?.isComposing = preedit != null
+        render()
         // src/session は PassKey を最後に置く
         val last = effects.lastOrNull()
         if (last is Effect.PassKey) passKey(last.key)
     }
-
-    /** 変換しない欄では、エンジンの読み込み中でも入力できるように、エンジンを経由せずにアプリに渡す */
-    private fun press(key: Char) {
-        if (acceptsJapanese()) Engine.key(key) else passKey(key)
-        // 文字キーだけで、空白と、制御文字で表すキーは含まない
-        if (key > ' ') Clips.dismissLatest()
-    }
-
-    /** 指を離した後まで削除やカーソルの移動が続かないように、エンジンの処理が追いつくのを待つ */
-    private fun canRepeat() = !acceptsJapanese() || !Engine.hasPending()
 
     /** 入力欄が無くなった後も、押し続けているキーから呼ぶ */
     private fun acceptsJapanese() = currentInputEditorInfo?.acceptsJapanese() == true
@@ -175,21 +166,57 @@ class MinomoService : InputMethodService() {
 
     private fun receiveClip() = Clips.receive(this, clipboard.primaryClip)
 
-    private fun showClips() {
-        keyboard?.showClips(Clips.latest, Clips.history)
+    /** 入力欄が無ければ、次の [onStartInput] で表示する */
+    private fun render() {
+        val info = currentInputEditorInfo ?: return
+        // OS は、ロック中の端末ではクリップボードを読ませない
+        val canOpenHistory = !info.isPassword() && !getSystemService(KeyguardManager::class.java).isDeviceLocked
+        keyboard?.render(
+            KeyboardContent(
+                message = message,
+                candidates = candidates.list,
+                selected = candidates.index,
+                isComposing = preedit != null,
+                latestClip = Clips.latest,
+                clipHistory = if (canOpenHistory) Clips.history else emptyList(),
+                contentMimeTypes = info.contentMimeTypes.orEmpty().toList(),
+            ),
+        )
     }
 
-    private fun paste(clip: Clip) {
-        val connection = currentInputConnection ?: return
-        when (clip) {
-            is Clip.Text -> connection.commitText(clip.text, 1)
-            is Clip.Image -> connection.commitContent(
-                InputContentInfo(clip.uri(this), ClipDescription("画像", arrayOf(clip.type))),
-                InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION,
-                null,
-            )
+    private val actions = object : KeyboardActions {
+        /** 変換しない欄では、エンジンの読み込み中でも入力できるように、エンジンを経由せずにアプリに渡す */
+        override fun press(key: Char) {
+            if (acceptsJapanese()) Engine.key(key) else passKey(key)
+            // 文字キーだけで、空白と、制御文字で表すキーは含まない
+            if (key > ' ') Clips.dismissLatest()
         }
-        Clips.dismiss(clip)
+
+        /** 指を離した後まで削除やカーソルの移動が続かないように、エンジンの処理が追いつくのを待つ */
+        override fun canRepeat() = !acceptsJapanese() || !Engine.hasPending()
+
+        override fun accept(candidate: Candidate) = Engine.accept(candidate.text)
+
+        override fun convert() = Engine.convert()
+
+        override fun cancel() = Engine.cancel()
+
+        override fun paste(clip: Clip) {
+            val connection = currentInputConnection ?: return
+            when (clip) {
+                is Clip.Text -> connection.commitText(clip.text, 1)
+                is Clip.Image -> connection.commitContent(
+                    InputContentInfo(clip.uri(this@MinomoService), ClipDescription("画像", arrayOf(clip.type))),
+                    InputConnection.INPUT_CONTENT_GRANT_READ_URI_PERMISSION,
+                    null,
+                )
+            }
+            Clips.dismiss(clip)
+        }
+
+        override fun remove(clip: Clip) = Clips.remove(clip)
+
+        override fun clearClips() = Clips.clear()
     }
 }
 
