@@ -22,7 +22,7 @@ pkgtype(kind: "foreign_library")
 options(
   link: {
     "native": {
-      // `moon test` は、テストの無いこのパッケージも実行ファイルにする。JNI の C と libllama は `android/` でリンクする
+      // JNI の C と libllama は `android/` でリンクする。`moon test` の実行ファイルは、リンクせずに作る
       "cc-link-flags": "-Wl,--unresolved-symbols=ignore-all",
     },
   },

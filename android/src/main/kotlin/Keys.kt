@@ -22,11 +22,10 @@ private const val SYMBOLS_2_3 = "@#_()/\\~&$*;:\"'=+"
 private const val LETTER_FLICKS = DIGITS + SYMBOLS_2_3
 
 /** QWERTY のキーの文字。上から 10・10・7 個ずつ並ぶ */
-private fun Panel.characters() = when (this) {
-    Panel.SHIFTED, Panel.CAPS_LOCK -> "QWERTYUIOPASDFGHJKL-ZXCVBNM"
-    Panel.SYMBOLS -> "%`[]{}<>|^$SYMBOLS_2_3"
-    else -> "qwertyuiopasdfghjkl-zxcvbnm"
-}
+private val LOWERCASE = "qwertyuiopasdfghjkl-zxcvbnm".zip(LETTER_FLICKS) { letter, flick -> Flicks(letter, up = flick) }
+private val UPPERCASE = LOWERCASE.map { it.copy(center = it.center.uppercaseChar()) }
+private val SYMBOLS =
+    "%`[]{}<>|^".zip(DIGITS) { symbol, flick -> Flicks(symbol, up = flick) } + SYMBOLS_2_3.map { Flicks(it) }
 
 private const val PREFERS_KANA = "prefers_kana"
 
@@ -42,8 +41,8 @@ class Keys(
 
     private var shiftedAt = 0L
 
-    private val characters = List(27) { character("") }
-    private val shift = functionKey(context) {
+    private val characters = LOWERCASE.map { character(it, showsHint = true) }
+    private val shift = PressKey(context) {
         val now = SystemClock.uptimeMillis()
         val isDouble = now - shiftedAt < ViewConfiguration.getDoubleTapTimeout()
         shiftedAt = now
@@ -66,9 +65,9 @@ class Keys(
             kanaKey() to 1.2f,
             qwertySymbols to 1.2f,
             qwertyLetters to 1.2f,
-            punctuation(",", "!") to 0.9f,
+            character(Flicks(',', up = '!'), showsHint = true) to 0.9f,
             space() to 2.8f,
-            punctuation(".", "?") to 0.9f,
+            character(Flicks('.', up = '?'), showsHint = true) to 0.9f,
             left() to 1f,
             right() to 1f,
             enter() to 2.1f,
@@ -77,21 +76,34 @@ class Keys(
 
     /** 画面を切り替えるキーと同じ位置に、元の画面に戻るキーがある */
     private val kana = column(
-        row(numbersKey() to 1f, *kanaKeys("あいうえお", "かきくけこ", "さしすせそ"), backspace() to 1f),
-        row(left() to 1f, *kanaKeys("たちつてと", "なにぬねの", "はひふへほ"), right() to 1f),
-        row(symbolsKey() to 1f, *kanaKeys("まみむめも", "や「ゆ」よ", "らりるれろ"), space("空白") to 1f),
+        row(
+            numbersKey() to 1f,
+            *kanaKeys(Flicks('あ', 'い', 'う', 'え', 'お'), Flicks('か', 'き', 'く', 'け', 'こ'), Flicks('さ', 'し', 'す', 'せ', 'そ')),
+            backspace() to 1f,
+        ),
+        row(
+            left() to 1f,
+            *kanaKeys(Flicks('た', 'ち', 'つ', 'て', 'と'), Flicks('な', 'に', 'ぬ', 'ね', 'の'), Flicks('は', 'ひ', 'ふ', 'へ', 'ほ')),
+            right() to 1f,
+        ),
+        row(
+            symbolsKey() to 1f,
+            *kanaKeys(Flicks('ま', 'み', 'む', 'め', 'も'), Flicks('や', '「', 'ゆ', '」', 'よ'), Flicks('ら', 'り', 'る', 'れ', 'ろ')),
+            space("空白") to 1f,
+        ),
         row(
             lettersKey() to 1f,
             kanaModifier() to 1.2f,
-            *kanaKeys("わをんー〜", "、。？！…"),
+            *kanaKeys(Flicks('わ', 'を', 'ん', 'ー', '〜')),
+            kanaPunctuation() to 1.2f,
             enter() to 1f,
         ),
     )
     private val numbers = column(
-        row(kanaKey() to 1f, *numberKeys("1", "2", "3"), backspace() to 1f),
-        row(left() to 1f, *numberKeys("4", "5", "6"), right() to 1f),
-        row(symbolsKey() to 1f, *numberKeys("7", "8", "9"), space("空白") to 1f),
-        row(lettersKey() to 1f, *numberKeys("- +", "0", ". ,"), enter() to 1f),
+        row(kanaKey() to 1f, *numberKeys(Flicks('1'), Flicks('2'), Flicks('3')), backspace() to 1f),
+        row(left() to 1f, *numberKeys(Flicks('4'), Flicks('5'), Flicks('6')), right() to 1f),
+        row(symbolsKey() to 1f, *numberKeys(Flicks('7'), Flicks('8'), Flicks('9')), space("空白") to 1f),
+        row(lettersKey() to 1f, *numberKeys(Flicks('-', up = '+'), Flicks('0'), Flicks('.', up = ',')), enter() to 1f),
     )
 
     init {
@@ -108,13 +120,12 @@ class Keys(
         numbers.visibility = if (panel == Panel.NUMBERS) VISIBLE else GONE
         qwerty.visibility = if (kana.visibility == GONE && numbers.visibility == GONE) VISIBLE else GONE
         val isLetters = panel == Panel.LETTERS || panel == Panel.SHIFTED || panel == Panel.CAPS_LOCK
-        characters.forEachIndexed { index, key ->
-            val character = panel.characters()[index]
-            // 記号の画面の 1 行目は、上フリックで数字を入力する
-            val hasFlick = isLetters || index < DIGITS.length
-            key.showsHint = hasFlick
-            key.characters = if (hasFlick) "$character ${LETTER_FLICKS[index]}" else character.toString()
+        val flicks = when (panel) {
+            Panel.SHIFTED, Panel.CAPS_LOCK -> UPPERCASE
+            Panel.SYMBOLS -> SYMBOLS
+            else -> LOWERCASE
         }
+        for ((key, flick) in characters.zip(flicks)) key.flicks = flick
         qwertySymbols.visibility = if (isLetters) VISIBLE else GONE
         qwertyLetters.visibility = if (isLetters) GONE else VISIBLE
         when (panel) {
@@ -130,13 +141,13 @@ class Keys(
         show(panel)
     }
 
-    private fun kanaKey() = functionKey(context) { prefer(Panel.KANA) }.apply { label("かな") }
+    private fun kanaKey() = PressKey(context) { prefer(Panel.KANA) }.apply { label("かな") }
 
-    private fun lettersKey() = functionKey(context) { prefer(Panel.LETTERS) }.apply { label("ABC") }
+    private fun lettersKey() = PressKey(context) { prefer(Panel.LETTERS) }.apply { label("ABC") }
 
-    private fun symbolsKey() = functionKey(context) { show(Panel.SYMBOLS) }.apply { label("?#") }
+    private fun symbolsKey() = PressKey(context) { show(Panel.SYMBOLS) }.apply { label("?#") }
 
-    private fun numbersKey() = functionKey(context) { show(Panel.NUMBERS) }.apply { label("123") }
+    private fun numbersKey() = PressKey(context) { show(Panel.NUMBERS) }.apply { label("123") }
 
     private fun column(vararg rows: View) = LinearLayout(context).apply {
         orientation = LinearLayout.VERTICAL
@@ -147,44 +158,43 @@ class Keys(
         for ((view, weight) in views) addView(view, LinearLayout.LayoutParams(0, LayoutParams.MATCH_PARENT, weight))
     }
 
-    /** 句読点のキーは 4 文字を並べるので、キーに収まる大きさにする */
-    private fun kanaKeys(vararg keys: String) = keys.map {
-        character(it).apply { if (it.startsWith("、")) textSize = 14f } to 1.2f
-    }.toTypedArray()
+    private fun kanaKeys(vararg keys: Flicks) = keys.map { character(it) to 1.2f }.toTypedArray()
 
-    private fun numberKeys(vararg keys: String) =
-        keys.map { character(it).apply { showsHint = true } to 1.2f }.toTypedArray()
+    private fun numberKeys(vararg keys: Flicks) = keys.map { character(it, showsHint = true) to 1.2f }.toTypedArray()
 
-    private fun character(characters: String) = CharacterKey(context) {
-        onKey(it)
+    private fun character(flicks: Flicks, showsHint: Boolean = false) =
+        CharacterKey(context, flicks, showsHint = showsHint, onType = ::type)
+
+    /** 句読点と記号は、行の名前が無いので、並べて表示する */
+    private fun kanaPunctuation() =
+        CharacterKey(context, Flicks('、', '。', '？', '！', '…'), size = 14f, label = "、。？！", onType = ::type)
+
+    private fun type(character: Char) {
+        onKey(character)
         if (panel == Panel.SHIFTED) show(Panel.LETTERS)
-    }.apply {
-        this.characters = characters
-        style(R.drawable.key, 22f)
     }
 
-    /** 句読点のキー。上フリックで [flick] を入力する */
-    private fun punctuation(character: String, flick: String) =
-        character("$character $flick").apply { showsHint = true }
+    private fun kanaModifier() = CharacterKey(
+        context,
+        Flicks(Engine.KANA_MODIFIER, right = Engine.KANA_SEMIVOICED),
+        R.color.function_key,
+        size = 15f,
+        label = "゛゜小",
+        showsChosen = false,
+        onType = onKey,
+    )
 
-    private fun kanaModifier() = CharacterKey(context, onKey).apply {
-        characters = "${Engine.KANA_MODIFIER}  ${Engine.KANA_SEMIVOICED}"
-        fixedName = "゛゜小"
-        style(R.drawable.function_key, 15f)
-    }
-
-    private fun space(label: String? = null) = KeyView(context, null) { onKey(' ') }.apply {
-        style(R.drawable.key, 15f)
-        if (label != null) text = label
+    private fun space(label: String? = null) = PressKey(context, R.color.key) { onKey(' ') }.apply {
+        text = label
         contentDescription = "スペース"
     }
 
     private fun backspace() =
-        functionKey(context, canRepeat) { onKey(Engine.BACKSPACE) }.apply { icon(R.drawable.backspace, "削除") }
+        PressKey(context, canRepeat = canRepeat) { onKey(Engine.BACKSPACE) }.apply { icon(R.drawable.backspace, "削除") }
 
-    private fun enter() = functionKey(context) { onKey(Engine.ENTER) }.apply { icon(R.drawable.enter, "確定") }
+    private fun enter() = PressKey(context) { onKey(Engine.ENTER) }.apply { icon(R.drawable.enter, "確定") }
 
-    private fun left() = functionKey(context, canRepeat) { onKey(Engine.LEFT) }.apply { icon(R.drawable.left, "左") }
+    private fun left() = PressKey(context, canRepeat = canRepeat) { onKey(Engine.LEFT) }.apply { icon(R.drawable.left, "左") }
 
-    private fun right() = functionKey(context, canRepeat) { onKey(Engine.RIGHT) }.apply { icon(R.drawable.right, "右") }
+    private fun right() = PressKey(context, canRepeat = canRepeat) { onKey(Engine.RIGHT) }.apply { icon(R.drawable.right, "右") }
 }

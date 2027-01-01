@@ -45,7 +45,7 @@ class ClipViews(
             textSize = 16f
             maxLines = 2
             ellipsize = TextUtils.TruncateAt.END
-            setBackgroundResource(R.drawable.key)
+            setKeyBackground(R.color.key)
             setPadding(dp(14), dp(10), dp(14), dp(10))
             minHeight = resources.getDimensionPixelSize(R.dimen.row_height)
             if (clip is Clip.Image) {

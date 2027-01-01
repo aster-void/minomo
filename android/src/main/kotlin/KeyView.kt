@@ -2,6 +2,7 @@ package io.github.aster_void.minomo
 
 import android.annotation.SuppressLint
 import android.content.Context
+import android.content.res.ColorStateList
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.text.SpannableString
@@ -9,6 +10,7 @@ import android.text.Spanned
 import android.text.style.ImageSpan
 import android.view.Gravity
 import android.view.MotionEvent
+import android.view.View
 import android.widget.TextView
 import kotlin.math.abs
 import kotlin.math.max
@@ -19,13 +21,34 @@ private const val REPEAT_INTERVAL = 50L
 /** フリックとみなす移動の距離 (dp) */
 private const val FLICK_DISTANCE = 18
 
-/** 触れたときに入力するキー。[canRepeat] があれば、触れている間、[canRepeat] が true を返すたびに入力を繰り返す */
+/** キーの形の背景。[color] は、触れていないときの色のリソース */
+fun View.setKeyBackground(color: Int) {
+    setBackgroundResource(R.drawable.key)
+    backgroundTintList = ColorStateList(
+        arrayOf(intArrayOf(android.R.attr.state_pressed), intArrayOf()),
+        intArrayOf(context.getColor(R.color.pressed_key), context.getColor(color)),
+    )
+}
+
+/** キーの見た目 */
 @SuppressLint("ViewConstructor", "AppCompatCustomView")
-open class KeyView(
+abstract class KeyView(context: Context, color: Int, size: Float) : TextView(context) {
+    init {
+        gravity = Gravity.CENTER
+        textSize = size
+        setTextColor(context.getColor(R.color.text))
+        setKeyBackground(color)
+    }
+}
+
+/** 触れたときに [onPress] を呼ぶキー。[canRepeat] があれば、触れている間、[canRepeat] が true を返すたびに [onPress] を繰り返す */
+@SuppressLint("ViewConstructor")
+class PressKey(
     context: Context,
-    private val canRepeat: (() -> Boolean)?,
+    color: Int = R.color.function_key,
+    private val canRepeat: (() -> Boolean)? = null,
     private val onPress: () -> Unit,
-) : TextView(context) {
+) : KeyView(context, color, 15f) {
     private val repeater = object : Runnable {
         override fun run() {
             if (canRepeat?.invoke() == true) onPress()
@@ -34,8 +57,6 @@ open class KeyView(
     }
 
     init {
-        gravity = Gravity.CENTER
-        setTextColor(context.getColor(R.color.text))
         // TalkBack はタッチの代わりにクリックを送る
         setOnClickListener { onPress() }
     }
@@ -70,61 +91,63 @@ open class KeyView(
         }
         contentDescription = description
     }
-
-    fun style(background: Int, size: Float) {
-        textSize = size
-        setBackgroundResource(background)
-    }
 }
 
-/** 文字以外のキー */
-fun functionKey(context: Context, canRepeat: (() -> Boolean)? = null, onPress: () -> Unit) =
-    KeyView(context, canRepeat, onPress).apply { style(R.drawable.function_key, 15f) }
+/** 触れて離すか、フリックしたときに入力する文字。null の方向へのフリックは、[center] を入力する */
+data class Flicks(
+    val center: Char,
+    val left: Char? = null,
+    val up: Char? = null,
+    val right: Char? = null,
+    val down: Char? = null,
+)
 
-/** 文字を入力するキー。どの方向へのフリックかが決まるように、指を離すか、ほかのキーに触れたときに入力する */
+/**
+ * 文字を入力するキー。どの方向へのフリックかが決まるように、指を離すか、ほかのキーに触れたときに入力する。
+ *
+ * [label] は、触れていないときに [Flicks.center] の代わりに表示する文字列。[showsChosen] なら、触れている間は、入力する文字を表示する。
+ * [showsHint] なら、[Flicks.up] を右上に表示する。
+ */
 @SuppressLint("ViewConstructor")
-class CharacterKey(context: Context, private val onType: (Char) -> Unit) : KeyView(context, null, {}) {
-    /** 中央・左・上・右・下の順に並べた文字。無い方向は、空白にするか省く */
-    var characters = ""
+class CharacterKey(
+    context: Context,
+    flicks: Flicks,
+    color: Int = R.color.key,
+    size: Float = 22f,
+    private val label: String? = null,
+    private val showsChosen: Boolean = true,
+    private val showsHint: Boolean = false,
+    private val onType: (Char) -> Unit,
+) : KeyView(context, color, size) {
+    var flicks = flicks
         set(value) {
             field = value
             text = name
             invalidate()
         }
 
-    /** 入力する文字の代わりに、常に表示する文字列 */
-    var fixedName: String? = null
-        set(value) {
-            field = value
-            text = name
-        }
-
-    /** 触れていないときに表示する文字列 */
-    private val name
-        // 句読点と記号は、行の名前が無いので、すべて表示する
-        get() = fixedName ?: if (characters.startsWith("、")) characters.take(4) else characters.take(1)
-
-    /** 上へのフリックで入力する文字を、右上に表示するか */
-    var showsHint = false
+    private val name get() = label ?: flicks.center.toString()
     private val hintPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-        color = context.getColor(R.color.secondary_text)
+        this.color = context.getColor(R.color.secondary_text)
         textAlign = Paint.Align.RIGHT
         textSize = resources.getDimension(R.dimen.hint)
     }
     private var downX = 0f
     private var downY = 0f
-    private var chosen = ' '
+    private var chosen = flicks.center
 
     init {
-        setOnClickListener { onType(characters[0]) }
+        text = name
+        // TalkBack はタッチの代わりにクリックを送る
+        setOnClickListener { onType(this.flicks.center) }
     }
 
     override fun onDraw(canvas: Canvas) {
         super.onDraw(canvas)
-        if (!showsHint) return
+        val hint = flicks.up?.takeIf { showsHint } ?: return
         val right = width - resources.getDimension(R.dimen.key_gap) * 2
         val top = resources.getDimension(R.dimen.row_gap)
-        canvas.drawText(characters.drop(2).take(1), right, top - hintPaint.ascent(), hintPaint)
+        canvas.drawText(hint.toString(), right, top - hintPaint.ascent(), hintPaint)
     }
 
     @SuppressLint("ClickableViewAccessibility")
@@ -136,7 +159,7 @@ class CharacterKey(context: Context, private val onType: (Char) -> Unit) : KeyVi
                 isPressed = true
                 downX = event.x
                 downY = event.y
-                choose(characters[0])
+                choose(flicks.center)
             }
             MotionEvent.ACTION_MOVE -> if (touched == this) choose(flicked(event.x - downX, event.y - downY))
             MotionEvent.ACTION_UP -> finish()
@@ -145,19 +168,15 @@ class CharacterKey(context: Context, private val onType: (Char) -> Unit) : KeyVi
         return true
     }
 
-    private fun flicked(x: Float, y: Float): Char {
-        val direction = when {
-            max(abs(x), abs(y)) < FLICK_DISTANCE * resources.displayMetrics.density -> 0
-            abs(x) > abs(y) -> if (x < 0) 1 else 3
-            else -> if (y < 0) 2 else 4
-        }
-        return characters.getOrNull(direction)?.takeIf { it != ' ' } ?: characters[0]
-    }
+    private fun flicked(x: Float, y: Float) = when {
+        max(abs(x), abs(y)) < FLICK_DISTANCE * resources.displayMetrics.density -> null
+        abs(x) > abs(y) -> if (x < 0) flicks.left else flicks.right
+        else -> if (y < 0) flicks.up else flicks.down
+    } ?: flicks.center
 
-    /** 指を離すまで、入力する文字をキーに表示する */
     private fun choose(character: Char) {
         chosen = character
-        val shown = fixedName ?: character.toString()
+        val shown = if (showsChosen) character.toString() else name
         if (!text.contentEquals(shown)) text = shown
     }
 

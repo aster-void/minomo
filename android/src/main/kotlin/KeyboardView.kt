@@ -75,7 +75,7 @@ class KeyboardView(context: Context, private val actions: KeyboardActions) : Lin
         isHorizontalScrollBarEnabled = false
         addView(bar, LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT)
     }
-    private val toggle = functionKey(context) { toggleOverlay() }
+    private val toggle = PressKey(context) { toggleOverlay() }
     private val barRow = LinearLayout(context).apply { addView(barScroll, LayoutParams(0, LayoutParams.MATCH_PARENT, 1f)) }
     private val message = TextView(context).apply {
         gravity = Gravity.CENTER_VERTICAL
