@@ -22,6 +22,8 @@ test "LaTeX" {
   let cases = [
     ("a\\neqb", "a≠b"),
     ("\\alpha^2_{\\beta}", "α^2_{β}"),
+    ("\\tab", "\t"),
+    ("\\tabular", "\\tabular"),
     ("\\mathbb{R}", "ℝ"),
     ("\\mathbb{R", "\\mathbb{R"),
     ("\\not\\in", "∉"),

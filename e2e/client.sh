@@ -113,6 +113,7 @@ cases=(
   '\bigcu<Tab><Down><Candidates>' '[⋃ (\bigcup)|*⨃ (\bigcupdot)|\bigcu]⨃'
   '\bigcu<Up><BS><Candidates>' '[⋃ (\bigcup)|⨃ (\bigcupdot)|\bigcu]\bigcu'
   '\bigcu<Click><Candidates>' '[⋃ (\bigcup)|*⨃ (\bigcupdot)|\bigcu]⨃'
+  'kyouha\tab iitenki' $'今日は\t いい天気'
   'tanosii\sax<Tab><Candidates>' '[*楽しい🎷 (\saxophone)|tanosii\sax]楽しい🎷'
   '\sax' '\sax'                                           # 予測を選ばなければ、表示のまま確定する
   'sakkusu<Up>' '🎷'                                      # 絵文字の読み
