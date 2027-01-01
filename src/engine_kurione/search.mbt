@@ -171,7 +171,7 @@ fn Lattice::join(
     })
     let group = reached[edge.end].0.get_or_init(right, () => [])
     // 変換ごとに語を探すと遅いので、同じ打鍵が前に無い語を先に除く
-    let may_repeat = surface.iter().any(@english.is_kanji) &&
+    let may_repeat = surface.iter().any(@chars.is_kanji) &&
       is_typed_before(self.symbols, at, edge.end)
     for path in before {
       let is_repeated = may_repeat && path.words.contains(edge.reading, surface)

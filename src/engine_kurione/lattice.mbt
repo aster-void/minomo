@@ -65,7 +65,7 @@ fn prefer_left(
       contains_name(left, surface)
     } else {
       surface.length() >= SAME_AS_LEFT_KANA &&
-      surface.iter().all(c => c is ('ぁ'..<='ゖ' | 'ァ'..<='ヺ' | 'ー')) &&
+      surface.iter().all(@chars.is_kana) &&
       left.contains(surface)
     })
   guard is_same else { return edge }
@@ -83,8 +83,8 @@ fn contains_name(text : String, name : String) -> Bool {
   }
   let mut rest = text[:]
   while rest.split_once(name) is Some((before, after)) {
-    if !before.iter().last().map_or(false, @english.is_kanji) &&
-      !after.get_char(0).map_or(false, @english.is_kanji) {
+    if !before.iter().last().map_or(false, @chars.is_kanji) &&
+      !after.get_char(0).map_or(false, @chars.is_kanji) {
       return true
     }
     rest = after

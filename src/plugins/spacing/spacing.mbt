@@ -19,11 +19,6 @@ fn insert_spaces(
 }
 
 ///|
-fn is_word(c : Char) -> Bool {
-  c.is_ascii_alphabetic() || c.is_ascii_digit()
-}
-
-///|
 /// ローマ字の打ちかけとみなす、末尾の小文字の最大の長さ (`sh`・`ky`)。
 const PENDING_LENGTH : Int32 = 2
 
@@ -40,8 +35,8 @@ fn is_laughter(chars : Array[Char], at : Int32) -> Bool {
   }
   end > at &&
   start >= 0 &&
-  @english.is_japanese(chars[start]) &&
-  !chars.get(end).map_or(false, is_word)
+  @chars.is_japanese(chars[start]) &&
+  !chars.get(end).map_or(false, @chars.is_word)
 }
 
 ///|
@@ -49,11 +44,11 @@ fn is_laughter(chars : Array[Char], at : Int32) -> Bool {
 /// 打ちかけのローマ字の前に入れると、子音を打つたびに表示がずれるので、末尾の短い小文字の前には入れない。
 pub let space_scripts : @plugins.TextRule = TextRule((left, text) => {
   insert_spaces(left, text, (chars, i) => {
-    if @english.is_japanese(chars[i]) {
-      is_word(chars[i - 1]) && !is_laughter(chars, i - 1)
+    if @chars.is_japanese(chars[i]) {
+      @chars.is_word(chars[i - 1]) && !is_laughter(chars, i - 1)
     } else {
-      @english.is_japanese(chars[i - 1]) &&
-      is_word(chars[i]) &&
+      @chars.is_japanese(chars[i - 1]) &&
+      @chars.is_word(chars[i]) &&
       !is_laughter(chars, i) &&
       !(chars.length() - i <= PENDING_LENGTH &&
       chars[i:].all(c => c.is_ascii_lowercase()))
@@ -98,13 +93,13 @@ pub let space_parentheses : @plugins.TextRule = TextRule((left, text) => {
   insert_spaces(left, text, (chars, i) => {
     match (chars[i - 1], chars[i]) {
       (before, '(') =>
-        @english.is_japanese(before) ||
+        @chars.is_japanese(before) ||
         (
-          is_word(before) &&
+          @chars.is_word(before) &&
           chars.get(i + 1) is Some(inside) &&
-          @english.is_japanese(inside)
+          @chars.is_japanese(inside)
         )
-      (')', after) => @english.is_japanese(after)
+      (')', after) => @chars.is_japanese(after)
       _ => false
     }
   })

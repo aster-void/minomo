@@ -1,5 +1,5 @@
 import {
-  "aster-void/minomo/english",
+  "aster-void/minomo/chars",
   "aster-void/minomo/plugins",
 }
 

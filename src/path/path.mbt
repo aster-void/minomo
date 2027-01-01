@@ -6,7 +6,7 @@
 /// 行頭か空白の後の、短い拡張子 (`.rs,`) と隠しディレクトリ (`.github/`) の `.` も含む。`left` は左文脈
 pub fn literals(chars : ArrayView[Char], left~ : String = "") -> Array[Bool] {
   let is_path = Array::make(chars.length(), false)
-  let is_word = i => chars.get(i) is Some(c) && is_word(c)
+  let is_word = i => chars.get(i) is Some(c) && @chars.is_word(c)
   let mut in_path = false
   let mut at = 0
   while at < chars.length() {
@@ -107,7 +107,7 @@ pub fn Separators::new(
   let may_be_path = i => chars.get(i) is None || is_spelling(chars[i])
   for range in spellings(chars) {
     let (start, end) = range
-    let has_word = chars[start:end].iter().any(is_word)
+    let has_word = chars[start:end].iter().any(@chars.is_word)
     let ambiguous = []
     for i in start..<end {
       match chars[i] {
@@ -147,13 +147,8 @@ pub fn separate(chars : Array[Char], at : Array[Int32]) -> Array[Char] {
 }
 
 ///|
-fn is_word(c : Char) -> Bool {
-  c.is_ascii_alphabetic() || c.is_ascii_digit()
-}
-
-///|
 fn is_spelling(c : Char) -> Bool {
-  is_word(c) || c is ('/' | '.' | '-' | '_' | '~' | ':' | '@' | '+')
+  @chars.is_word(c) || c is ('/' | '.' | '-' | '_' | '~' | ':' | '@' | '+')
 }
 
 ///|
@@ -235,7 +230,7 @@ fn names(chars : ArrayView[Char]) -> Array[Name] {
         continue
       }
       let mut letters_end = dot + 1
-      while chars.get(letters_end) is Some(c) && is_word(c) {
+      while chars.get(letters_end) is Some(c) && @chars.is_word(c) {
         letters_end += 1
       }
       let stem = chars[start:dot]
@@ -344,9 +339,9 @@ pub fn is_identifier(
   at : Int32,
   end : Int32,
 ) -> Bool {
-  let is_word_at = i => symbols.get(i) is Some(c) && is_word(c)
+  let is_word_at = i => symbols.get(i) is Some(c) && @chars.is_word(c)
   // `-` でつないだ綴り (`feat/android-ui`) の全体が、`/` の隣にあるか
-  let part = c => is_word(c) || c is ('-' | '_')
+  let part = c => @chars.is_word(c) || c is ('-' | '_')
   let continues = match symbols.get(end) {
     Some('-') => symbols[end:].iter().drop_while(part).next() is Some('/')
     Some('_') => is_word_at(end + 1)

@@ -113,7 +113,7 @@ fn literals(
   let edges = []
   for i in at..<end {
     let c = symbols[i]
-    let is_word = c.is_ascii_alphabetic() || c.is_ascii_digit()
+    let is_word = @chars.is_word(c)
     guard is_word || c is '-' else { break }
     if is_word &&
       !@romaji.splits_kana(symbols, i + 1) &&
@@ -187,9 +187,7 @@ fn respelled(
 fn is_spelling(symbols : ArrayView[Char], at : Int32, end : Int32) -> Bool {
   is_letter(symbols.get(at)) &&
   symbols[end - 1] != '-' &&
-  symbols[at:end]
-  .iter()
-  .all(c => c.is_ascii_alphabetic() || c.is_ascii_digit() || c is '-')
+  symbols[at:end].iter().all(c => @chars.is_word(c) || c is '-')
 }
 
 ///|

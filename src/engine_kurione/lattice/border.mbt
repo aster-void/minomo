@@ -130,7 +130,7 @@ const SHORT_ENGLISH : Int32 = 2
 ///|
 pub fn Edge::right(self : Edge) -> Right {
   let surface = self.token.surface
-  let ends_in_letter = is_letter(surface.get_char(surface.length() - 1))
+  let ends_in_letter = @chars.is_letter(surface.get_char(surface.length() - 1))
   if self.correction is Corrected {
     return if ends_in_letter { CorrectedLetter } else { Corrected }
   }
@@ -153,7 +153,7 @@ pub fn Edge::left(
   unfinished~ : Bool,
 ) -> Left {
   let surface = self.token.surface
-  let starts_in_letter = is_letter(surface.get_char(0))
+  let starts_in_letter = @chars.is_letter(surface.get_char(0))
   if self.correction is Corrected {
     return if starts_in_letter { CorrectedLetter } else { Corrected }
   }

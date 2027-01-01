@@ -1,5 +1,8 @@
 ///|
-using @lattice {type Edge, english, is_letter, literal, text}
+using @lattice {type Edge, english, literal, text}
+
+///|
+using @chars {is_letter}
 
 ///|
 /// 日本語を含む区間の語を出すルール

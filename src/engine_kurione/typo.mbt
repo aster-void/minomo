@@ -21,7 +21,7 @@ let letters : ReadOnlyArray[Char] = [
 
 ///|
 /// 打ち間違いを 1 か所直した、かなの解釈
-priv struct Correction {
+priv struct CorrectedKana {
   /// 進む記号の数。かなの綴りが丸ごと抜けていれば 0
   length : Int32
   kana : String
@@ -84,7 +84,7 @@ fn kana_corrections(
   symbols : ArrayView[Char],
   at : Int32,
   end : Int32,
-) -> Array[Correction] {
+) -> Array[CorrectedKana] {
   let mut before = at
   while before > 0 && is_consonant(symbols[before - 1]) {
     before -= 1
@@ -148,7 +148,7 @@ fn corrected_japanese(
   dictionary : @dictionary.Dictionary,
   symbols : ArrayView[Char],
   at : Int32,
-  corrections : ArrayView[Array[Correction]],
+  corrections : ArrayView[Array[CorrectedKana]],
   worth : (Int32, Int32) -> Bool,
 ) -> Array[Edge] {
   let edges = []
@@ -263,7 +263,7 @@ fn Lattice::corrected_edges(
   self : Lattice,
   chunk : Chunk,
   at : Int32,
-  corrections : Array[Array[Correction]],
+  corrections : Array[Array[CorrectedKana]],
   lowest : Int32,
   limits : Array[Int32],
 ) -> Array[Edge] {

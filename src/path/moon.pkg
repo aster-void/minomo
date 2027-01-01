@@ -1,3 +1,4 @@
 import {
+  "aster-void/minomo/chars",
   "aster-void/minomo/romaji",
 }

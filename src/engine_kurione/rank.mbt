@@ -168,5 +168,5 @@ fn Kurione::compare_readings(
 
 ///|
 fn count_katakana(text : String) -> Int32 {
-  text.iter().filter(c => c is ('ァ'..<='ヺ')).count()
+  text.iter().filter(@chars.is_katakana).count()
 }

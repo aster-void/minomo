@@ -18,8 +18,6 @@ pub fn border_cost(Right, Left) -> Int32?
 
 pub fn english(Int32, Int32, String, @dictionary.PartOfSpeech, Int32) -> Edge
 
-pub fn is_letter(Char?) -> Bool
-
 pub fn literal(@dictionary.Dictionary, ArrayView[Char], Int32, Int32) -> Edge
 
 pub fn spelling_cost(@romaji.Kana) -> Int32

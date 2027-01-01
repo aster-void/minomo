@@ -118,7 +118,7 @@ fn english_words(
         at = end
       }
     } else if is_letter(Some(c)) ||
-      @english.is_japanese(c) ||
+      @chars.is_japanese(c) ||
       c is ('゛' | '゜' | '\\') {
       // `\` に続く綴りは、打ちかけの記号の名前
       return None

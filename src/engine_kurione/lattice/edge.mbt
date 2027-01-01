@@ -43,11 +43,6 @@ pub fn text(words : ArrayView[Edge]) -> String {
 }
 
 ///|
-pub fn is_letter(c : Char?) -> Bool {
-  c is Some('a'..<='z' | 'A'..<='Z')
-}
-
-///|
 pub fn english(
   at : Int32,
   end : Int32,

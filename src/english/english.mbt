@@ -50,17 +50,6 @@ pub fn may_be_sentence(left : String, typed : String) -> Bool {
 }
 
 ///|
-/// かな・漢字。約物は含まない。
-pub fn is_japanese(c : Char) -> Bool {
-  c is ('ぁ'..<='ゖ' | 'ァ'..<='ヺ' | 'ー') || is_kanji(c)
-}
-
-///|
-pub fn is_kanji(c : Char) -> Bool {
-  c is ('々' | '\u{3400}'..<='\u{4DBF}' | '\u{4E00}'..<='\u{9FFF}')
-}
-
-///|
 const LEFT_LENGTH : Int32 = 100
 
 ///|

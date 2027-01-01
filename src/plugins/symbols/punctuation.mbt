@@ -45,15 +45,13 @@ pub impl @plugins.Plugin for Punctuation with fn on_convert(_, request, next~) {
 ///|
 /// 英数字に挟まれた `。` を `.` にする。
 fn with_word_dots(left : String, text : String) -> String {
-  replace_between(left, text, '。', '.', c => {
-    c is ('a'..<='z' | 'A'..<='Z' | '0'..<='9')
-  })
+  replace_between(left, text, '。', '.', @chars.is_word)
 }
 
 ///|
 /// カタカナに挟まれた `=` を `＝` にする。
 fn with_name_separators(left : String, text : String) -> String {
-  replace_between(left, text, '=', '＝', c => c is ('ァ'..<='ヺ' | 'ー'))
+  replace_between(left, text, '=', '＝', @chars.is_katakana)
 }
 
 ///|

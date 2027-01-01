@@ -4,10 +4,6 @@ package "aster-void/minomo/english"
 // Values
 pub fn is_in_sentence(String) -> Bool
 
-pub fn is_japanese(Char) -> Bool
-
-pub fn is_kanji(Char) -> Bool
-
 pub fn may_be_sentence(String, String) -> Bool
 
 // Errors

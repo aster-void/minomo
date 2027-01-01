@@ -1,8 +1,6 @@
 ///|
 fn is_command_char(c : Char) -> Bool {
-  c.is_ascii_alphabetic() ||
-  c.is_ascii_digit() ||
-  c is ('-' | '_' | ':' | '/' | '.')
+  @chars.is_word(c) || c is ('-' | '_' | ':' | '/' | '.')
 }
 
 ///|

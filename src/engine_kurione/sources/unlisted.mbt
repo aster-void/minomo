@@ -1,5 +1,8 @@
 ///|
-using @lattice {type Edge, type Kind, english, is_letter, literal}
+using @lattice {type Edge, type Kind, english, literal}
+
+///|
+using @chars {is_letter}
 
 ///|
 /// 辞書に無い文字のコスト。小文字の英字は、ほとんどがローマ字の打ち間違いか打ちかけなので、ほかの解釈があれば負けるようにする。
@@ -42,7 +45,7 @@ pub let unlisted : @lattice.EdgeSource = EdgeSource(position => {
     'A'..<='Z' => edges.push(symbol(parts.letter))
     '0'..<='9' => edges.push(symbol(parts.number))
     // かなで届いた打鍵は、ローマ字の打鍵と同じく `units` だけで読む
-    'ぁ'..<='ゖ' | 'ァ'..<='ヺ' | 'ー' => ()
+    _ if @chars.is_kana(c) => ()
     _ => edges.push(symbol(parts.symbol))
   }
   if @romaji.is_pending(symbols, at) {
