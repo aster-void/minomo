@@ -65,7 +65,6 @@
             ${mozcUt "place-names" "e2383cdb232f5624db02be8f445f4f63f95ecc43" "229e21c29c9ce5ccffd61183f97700f2625ffc65685d1fc6cdc3bb86b313728e"} \
             ${mozcUt "sudachidict" "13129ddebe1cb8eabb63feccbe157adec4e1de01" "1b9555338cc36606a5f497a2f57a0f9b948fa02d8c13d18ee9cfb5c99fb9d86e"} \
             ${mozcUt "neologd" "d8307abf02b830b185c9320822cffa0d0787c54e" "231b9b5e4ad16baa3f79680f4e4615f7060511a41da4aac2149789eace3f2411"} \
-            ${mozcUt "jawiki" "365cfde5ccc60a9fd980a15d83d30572f4839e4b" "5095969ed038d497347739f023dd16d93a25dfa0950ec9261a6284636c980396"} \
             > $out
         '';
         MINOMO_E2K = e2k;

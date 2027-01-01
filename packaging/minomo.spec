@@ -6,7 +6,6 @@
 %global place_names e2383cdb232f5624db02be8f445f4f63f95ecc43
 %global sudachidict 13129ddebe1cb8eabb63feccbe157adec4e1de01
 %global neologd d8307abf02b830b185c9320822cffa0d0787c54e
-%global jawiki 365cfde5ccc60a9fd980a15d83d30572f4839e4b
 %global scowl 2020.12.07
 %global e2k 0.2.0
 %global simple_icons 665f320c106486c2de51f338983f16a11a50bc61
@@ -31,7 +30,7 @@ Name: minomo
 Version: 0.1.0
 Release: 1%{?dist}
 Summary: Minimal Japanese input method
-# Minomo AND zenz のモデル AND llama.cpp・SPIRV-Headers AND Mozc の辞書 AND shaderc・SPIRV-Tools AND glslang AND Meltype の辞書 (GPL-3.0-or-later・CC-BY-SA-4.0 のほか) AND EDICT2・Wikipedia・e2k (CC-BY-SA-4.0) AND SudachiDict (Apache-2.0 AND BSD-3-Clause) AND NEologd (Apache-2.0) AND Julia・nixpkgs (MIT) AND simple-icons (CC0-1.0) AND 絵文字の表 (Unicode-3.0 AND BSD-3-Clause AND MIT) AND WHATWG (BSD-3-Clause) AND 記号の表 (BSD-3-Clause AND Unicode-3.0 AND CC-BY-SA-4.0) AND SCOWL
+# Minomo AND zenz のモデル AND llama.cpp・SPIRV-Headers AND Mozc の辞書 AND shaderc・SPIRV-Tools AND glslang AND Meltype の辞書 (GPL-3.0-or-later・CC-BY-SA-4.0 のほか) AND EDICT2・e2k (CC-BY-SA-4.0) AND SudachiDict (Apache-2.0 AND BSD-3-Clause) AND NEologd (Apache-2.0) AND Julia・nixpkgs (MIT) AND simple-icons (CC0-1.0) AND 絵文字の表 (Unicode-3.0 AND BSD-3-Clause AND MIT) AND WHATWG (BSD-3-Clause) AND 記号の表 (BSD-3-Clause AND Unicode-3.0 AND CC-BY-SA-4.0) AND SCOWL
 License: GPL-3.0-or-later AND CC-BY-SA-4.0 AND MIT AND BSD-3-Clause AND NAIST-2003 AND Apache-2.0 AND BSD-2-Clause AND GPL-3.0-or-later WITH Bison-exception-2.2 AND GPL-2.0-or-later AND CC-BY-4.0 AND CC0-1.0 AND Unicode-3.0 AND LicenseRef-SCOWL
 URL: https://github.com/aster-void/minomo
 ExclusiveArch: x86_64
@@ -52,11 +51,10 @@ Source11: https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-edict2/%{edict2
 Source12: https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-place-names/%{place_names}/mozcdic-ut-place-names.txt.bz2
 Source13: https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-sudachidict/%{sudachidict}/mozcdic-ut-sudachidict.txt.bz2
 Source14: https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-neologd/%{neologd}/mozcdic-ut-neologd.txt.bz2
-Source15: https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-jawiki/%{jawiki}/mozcdic-ut-jawiki.txt.bz2
-Source16: https://downloads.sourceforge.net/wordlist/scowl-%{scowl}.tar.gz
-Source17: https://github.com/Patchethium/e2k/releases/download/%{e2k}/katakana_dict.jsonl#/e2k.jsonl
-Source18: https://raw.githubusercontent.com/simple-icons/simple-icons/%{simple_icons}/data/simple-icons.json
-Source19: https://codeload.github.com/NixOS/nixpkgs/tar.gz/%{nixpkgs}#/nixpkgs.tar.gz
+Source15: https://downloads.sourceforge.net/wordlist/scowl-%{scowl}.tar.gz
+Source16: https://github.com/Patchethium/e2k/releases/download/%{e2k}/katakana_dict.jsonl#/e2k.jsonl
+Source17: https://raw.githubusercontent.com/simple-icons/simple-icons/%{simple_icons}/data/simple-icons.json
+Source18: https://codeload.github.com/NixOS/nixpkgs/tar.gz/%{nixpkgs}#/nixpkgs.tar.gz
 
 BuildRequires: bzip2
 BuildRequires: cmake
@@ -116,20 +114,19 @@ b0f73c2f50df5f24e78fae6d04f1e95131c65ea3ea13fd8998a317a5d632a51f  %{SOURCE6}
 229e21c29c9ce5ccffd61183f97700f2625ffc65685d1fc6cdc3bb86b313728e  %{SOURCE12}
 1b9555338cc36606a5f497a2f57a0f9b948fa02d8c13d18ee9cfb5c99fb9d86e  %{SOURCE13}
 231b9b5e4ad16baa3f79680f4e4615f7060511a41da4aac2149789eace3f2411  %{SOURCE14}
-5095969ed038d497347739f023dd16d93a25dfa0950ec9261a6284636c980396  %{SOURCE15}
-5587667caa20c4891390c2d42dbb4d5c4c3f41bee77af1457ece3ba23fb859cc  %{SOURCE16}
-bce5c1740f256565efa3462664966b14eb52a87f4272129e293f81308118c914  %{SOURCE17}
-a485c95c9c916dc957341041cb29e5eb1988d4f08c13c93d064be8087ba7381f  %{SOURCE18}
-2a36f3003556345e499b6ba2b25b7f2918e3ae7f03d574bf9195b75b91ddada2  %{SOURCE19}
+5587667caa20c4891390c2d42dbb4d5c4c3f41bee77af1457ece3ba23fb859cc  %{SOURCE15}
+bce5c1740f256565efa3462664966b14eb52a87f4272129e293f81308118c914  %{SOURCE16}
+a485c95c9c916dc957341041cb29e5eb1988d4f08c13c93d064be8087ba7381f  %{SOURCE17}
+2a36f3003556345e499b6ba2b25b7f2918e3ae7f03d574bf9195b75b91ddada2  %{SOURCE18}
 EOF
 %setup -q -a 1
 grep -qx 'version = "%{version}"' moon.mod
 mkdir moonbit mozc meltype
 tar xf %{SOURCE5} -C mozc --strip-components=1 mozc-%{mozc}/LICENSE mozc-%{mozc}/src/data/dictionary_oss
 tar xf %{SOURCE10} -C meltype --strip-components=1 Meltype-%{meltype}/THIRD-PARTY-NOTICES.md Meltype-%{meltype}/dictionaries/words
-dictionary/scripts/mozc-ut.sh %{SOURCE11} %{SOURCE12} %{SOURCE13} %{SOURCE14} %{SOURCE15} > mozc-ut.txt
-dictionary/scripts/scowl.sh %{SOURCE16} > scowl.txt
-dictionary/scripts/names.sh %{SOURCE18} %{SOURCE19} > names.txt
+dictionary/scripts/mozc-ut.sh %{SOURCE11} %{SOURCE12} %{SOURCE13} %{SOURCE14} > mozc-ut.txt
+dictionary/scripts/scowl.sh %{SOURCE15} > scowl.txt
+dictionary/scripts/names.sh %{SOURCE17} %{SOURCE18} > names.txt
 tar xf %{SOURCE3} -C moonbit
 tar xf %{SOURCE4} -C moonbit/lib
 # アーカイブの中のファイルには実行権限が無い
@@ -167,7 +164,7 @@ export MINOMO_MOZC=$PWD/mozc/src/data/dictionary_oss
 export MINOMO_MELTYPE=$PWD/meltype/dictionaries/words
 export MINOMO_MOZC_UT=$PWD/mozc-ut.txt
 export MINOMO_SCOWL=$PWD/scowl.txt
-export MINOMO_E2K=%{SOURCE17}
+export MINOMO_E2K=%{SOURCE16}
 export MINOMO_NAMES=$PWD/names.txt
 DESTDIR=%{buildroot} ./install.sh %{_prefix}
 DESTDIR=%{buildroot} cmake --install fcitx5-build
@@ -179,15 +176,15 @@ cp mozc/src/data/dictionary_oss/README.txt LICENSE.mozc-dictionary
 cp meltype/THIRD-PARTY-NOTICES.md LICENSE.meltype-notices
 # 出典とライセンスは、辞書のファイルごとに先頭のコメントにある
 (cd meltype/dictionaries/words && awk 'FNR == 1 { header = 1; print "== " FILENAME } !/^#/ { header = 0 } header' *.txt) > LICENSE.meltype-dictionary
-cp packaging/LICENSE.{e2k,edict2,emoji,jawiki,julia,memes,neologd,nixpkgs,sudachidict,symbols,unicode,whatwg} .
-tar -xzOf %{SOURCE16} scowl-%{scowl}/Copyright > LICENSE.scowl
+cp packaging/LICENSE.{e2k,edict2,emoji,julia,memes,neologd,nixpkgs,sudachidict,symbols,unicode,whatwg} .
+tar -xzOf %{SOURCE15} scowl-%{scowl}/Copyright > LICENSE.scowl
 cp shaderc/LICENSE LICENSE.shaderc
 cp shaderc/third_party/glslang/LICENSE.txt LICENSE.glslang
 cp shaderc/third_party/spirv-tools/LICENSE LICENSE.spirv-tools
 cp shaderc/third_party/spirv-headers/LICENSE LICENSE.spirv-headers
 
 %files core
-%license LICENSE LICENSE.llama.cpp LICENSE.mozc LICENSE.mozc-dictionary LICENSE.meltype-notices LICENSE.meltype-dictionary LICENSE.e2k LICENSE.edict2 LICENSE.emoji LICENSE.jawiki LICENSE.julia LICENSE.memes LICENSE.neologd LICENSE.nixpkgs LICENSE.scowl LICENSE.sudachidict LICENSE.symbols LICENSE.toml LICENSE.unicode LICENSE.whatwg LICENSE.shaderc LICENSE.glslang LICENSE.spirv-tools LICENSE.spirv-headers
+%license LICENSE LICENSE.llama.cpp LICENSE.mozc LICENSE.mozc-dictionary LICENSE.meltype-notices LICENSE.meltype-dictionary LICENSE.e2k LICENSE.edict2 LICENSE.emoji LICENSE.julia LICENSE.memes LICENSE.neologd LICENSE.nixpkgs LICENSE.scowl LICENSE.sudachidict LICENSE.symbols LICENSE.toml LICENSE.unicode LICENSE.whatwg LICENSE.shaderc LICENSE.glslang LICENSE.spirv-tools LICENSE.spirv-headers
 %doc README.md
 %{_libexecdir}/minomo
 %exclude %{_libexecdir}/minomo/ibus-engine-minomo
