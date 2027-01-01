@@ -1,7 +1,8 @@
 import {
+  "aster-void/minomo/tsv",
   "aster-void/minomo/config",
   "aster-void/minomo/dictionary",
-  "aster-void/minomo/dictionary/dialect",
+  "aster-void/minomo/dictionary/lists",
   "aster-void/minomo/dictionary/e2k",
   "aster-void/minomo/dictionary/meltype",
   "aster-void/minomo/dictionary/mozc",

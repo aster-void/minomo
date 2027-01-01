@@ -1,0 +1,15 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/minomo/tsv"
+
+// Values
+pub fn lines(String) -> Array[String]
+
+pub fn rows(String) -> Array[Array[String]]
+
+// Errors
+
+// Types and methods
+
+// Type aliases
+
+// Traits

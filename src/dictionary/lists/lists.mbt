@@ -10,10 +10,7 @@ pub fn words(
   }
   let words = []
   let mut group = None
-  for line in text.split("\n") {
-    if line == "" || line.has_prefix("#") {
-      continue
-    }
+  for line in @tsv.lines(text) {
     if line.strip_prefix("@") is Some(header) {
       guard header.split("\t").map(field => field.to_owned()).to_array()
         is [left, right, cost] else {
@@ -50,10 +47,7 @@ pub fn in_kana(
   words : Array[@dictionary.Word],
 ) -> Array[@dictionary.Word] raise {
   let kana = []
-  for line in text.split("\n") {
-    if line == "" || line.has_prefix("#") {
-      continue
-    }
+  for line in @tsv.lines(text) {
     for pair in line.split(" ") {
       guard pair.split_once("/") is Some((reading, kanji)) else {
         fail("kana.txt: \{pair}")
@@ -74,4 +68,31 @@ pub fn in_kana(
     }
   }
   kana
+}
+
+///|
+/// excluded-readings.tsv の、除く語の読みと表記
+pub fn excluded(text : String) -> Array[(String, String)] raise {
+  @tsv.rows(text).map(row => {
+    guard row is [reading, surface] else {
+      fail("excluded-readings.tsv: \{Repr(row)}")
+    }
+    (reading, surface)
+  })
+}
+
+///|
+/// dialect-parts.tsv の、方言の品詞と標準語の品詞
+pub fn dialect_parts(
+  text : String,
+  parts : Map[String, @dictionary.PartOfSpeech],
+) -> Array[(@dictionary.PartOfSpeech, @dictionary.PartOfSpeech)] raise {
+  @tsv.rows(text).map(row => {
+    guard row is [dialect, standard] &&
+      parts.get(dialect) is Some(dialect) &&
+      parts.get(standard) is Some(standard) else {
+      fail("dialect-parts.tsv: \{Repr(row)}")
+    }
+    (dialect, standard)
+  })
 }

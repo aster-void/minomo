@@ -31,14 +31,9 @@ fn at_start(left : String) -> Bool {
 /// 書式は memes.tsv の先頭にある。
 fn parse(text : String) -> Map[String, Array[String]] {
   let table = Map([])
-  for line in text.split("\n") {
-    if line == "" || line.has_prefix("#") {
-      continue
-    }
-    guard line.split("\t").map(field => field.to_owned()).to_array()
-      is [reading, first, .. others] &&
-      !table.contains(reading) else {
-      abort("memes.tsv: \{line}")
+  for row in @tsv.rows(text) {
+    guard row is [reading, first, .. others] && !table.contains(reading) else {
+      abort("memes.tsv: \{Repr(row)}")
     }
     table[reading] = [first, ..others]
   }

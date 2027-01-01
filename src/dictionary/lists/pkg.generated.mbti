@@ -1,11 +1,15 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "aster-void/minomo/dictionary/dialect"
+package "aster-void/minomo/dictionary/lists"
 
 import {
   "aster-void/minomo/dictionary",
 }
 
 // Values
+pub fn dialect_parts(String, Map[String, @dictionary.PartOfSpeech]) -> Array[(@dictionary.PartOfSpeech, @dictionary.PartOfSpeech)] raise
+
+pub fn excluded(String) -> Array[(String, String)] raise
+
 pub fn in_kana(String, Array[@dictionary.Word]) -> Array[@dictionary.Word] raise
 
 pub fn words(String, Map[String, @dictionary.PartOfSpeech]) -> Array[@dictionary.Word] raise

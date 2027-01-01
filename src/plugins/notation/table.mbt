@@ -2,14 +2,9 @@
 /// `綴り<TAB>置き換え後` の表。表の誤りは、起動時に abort する。
 fn parse_table(text : String) -> Map[String, String] {
   let table = Map([])
-  for line in text.split("\n") {
-    if line == "" || line.has_prefix("#") {
-      continue
-    }
-    guard line.split_once("\t") is Some((name, value)) else {
-      abort("記号の表: \{line}")
-    }
-    table[name.to_owned()] = parse_value(value.to_owned())
+  for row in @tsv.rows(text) {
+    guard row is [name, value] else { abort("記号の表: \{Repr(row)}") }
+    table[name] = parse_value(value)
   }
   table
 }

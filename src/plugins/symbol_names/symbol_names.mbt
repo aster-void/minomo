@@ -39,27 +39,20 @@ pub let symbol_names : @plugins.CandidateRule = CandidateRule((
 /// 書式は symbols.tsv の先頭にある。
 fn parse(text : String) -> Map[String, Array[Entry]] {
   let table : Map[String, Array[Entry]] = Map([])
-  for line in text.split("\n") {
-    if line == "" || line.has_prefix("#") {
-      continue
-    }
-    let fields = line.split("\t").to_array()
-    guard fields is [symbol, description, readings] else {
-      abort("symbols.tsv: \{line}")
+  for row in @tsv.rows(text) {
+    guard row is [symbol, description, readings] else {
+      abort("symbols.tsv: \{Repr(row)}")
     }
     let text = match symbol.strip_prefix("U+") {
       Some(code) =>
         try @string.parse_int(code, radix=16) catch {
-          _ => abort("symbols.tsv: \{line}")
+          _ => abort("symbols.tsv: \{code}")
         } noraise {
           code => code.unsafe_to_char().to_string()
         }
-      None => symbol.to_owned()
+      None => symbol
     }
-    let candidate = @engine.Candidate::{
-      text,
-      description: Some(description.to_owned()),
-    }
+    let candidate = @engine.Candidate::{ text, description: Some(description), }
     for reading in readings.split(" ") {
       let (reading, position) = match reading {
         [.. reading, '@', '1'..<='9' as n] =>

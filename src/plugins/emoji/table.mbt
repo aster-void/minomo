@@ -14,13 +14,9 @@ pub struct Entry {
 /// emoji.tsv の内容。書式は、その先頭にある。呼ぶたびに解釈する。
 pub fn entries() -> Array[Entry] {
   let entries = []
-  for line in emoji_tsv.split("\n") {
-    if line == "" || line.has_prefix("# ") {
-      continue
-    }
-    guard line.split("\t").map(field => field.to_owned()).to_array()
-      is [text, description, readings, names, keywords] else {
-      abort("emoji.tsv: \{line}")
+  for row in @tsv.rows(emoji_tsv) {
+    guard row is [text, description, readings, names, keywords] else {
+      abort("emoji.tsv: \{Repr(row)}")
     }
     let words = (field : String) => {
       field

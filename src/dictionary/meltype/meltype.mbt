@@ -26,11 +26,7 @@ pub fn parse(
 ) -> Words raise {
   let words : Map[(String, String), @dictionary.Word] = Map([])
   let english : Map[String, String] = Map([])
-  for line in text.split("\n") {
-    // 表記が `#` で始まる語がある
-    if line == "" || line == "#" || line.has_prefix("# ") {
-      continue
-    }
+  for line in @tsv.lines(text) {
     let { surface, class, spelling, variant, readings, } = entry(line)
     if spelling is Some(spelling) &&
       is_english(spelling, surface, readings) &&

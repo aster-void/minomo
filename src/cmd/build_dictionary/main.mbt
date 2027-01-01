@@ -27,38 +27,16 @@ fn main {
     }
     // Mozc に同じ読みと表記の語があっても、品詞が違う (`ばい` は名詞だけがある)
     for name in ["dialect", "notation", "memes", "colloquial"] {
-      words.append(@dialect.words(text("\{lists}/\{name}.txt"), parts))
+      words.append(@lists.words(text("\{lists}/\{name}.txt"), parts))
     }
-    words.append(@dialect.in_kana(text("\{lists}/kana.txt"), words))
-    let english = []
-    for name in ["words", "names", "acronyms"] {
-      english.append(list(text("\{lists}/english/\{name}.txt")))
-    }
-    // 大文字と小文字だけが違う語 (`art` と `ART`) は、dictionary/ の表記を使う
-    let listed : Map[String, String] = Map([])
-    for word in english {
-      listed[word.to_lower()] = word
-    }
-    // `McDonald's` があれば、Meltype の `mcdonalds` は取り込まない
-    let shortened = Set::from_iter(
-      [..english, ..meltype.english]
-      .iter()
-      .filter(word => word.contains("'"))
-      .map(word => word.to_lower().replace_all(old="'", new="")),
-    )
-    for word in meltype.english {
-      if shortened.contains(word.to_lower()) {
-        continue
-      }
-      match listed.get(word.to_lower()) {
-        None => english.push(word)
-        Some(other) if other != word => ()
-        Some(_) => fail("Meltype の辞書にある英単語: \{word}")
-      }
-    }
-    let scowl = list(text("\{sources}/scowl.txt"))
-    let names = list(text("\{sources}/names.txt"))
-    let informal = list(text("\{lists}/english/informal.txt"))
+    words.append(@lists.in_kana(text("\{lists}/kana.txt"), words))
+    let listed = ["words", "names", "acronyms"]
+      .map(name => @tsv.lines(text("\{lists}/english/\{name}.txt")))
+      .flatten()
+    let english = [..listed, ..unlisted(meltype.english, listed)]
+    let scowl = @tsv.lines(text("\{sources}/scowl.txt"))
+    let names = @tsv.lines(text("\{sources}/names.txt"))
+    let informal = @tsv.lines(text("\{lists}/english/informal.txt"))
     // 普通の英単語だけの名前 (`Open Access`) は、語の並びと区別できないので、使う名前を dictionary/english/names.txt で選ぶ
     let lowercase = Set::from_iter(scowl.iter())
     let phrases = names.filter(name => {
@@ -69,22 +47,6 @@ fn main {
     })
     let is_mixed = (word : String) => {
       !word.contains(" ") && !@dictionary.is_like_romaji(word)
-    }
-    let excluded = []
-    for line in list(text("\{lists}/excluded-readings.tsv")) {
-      guard line.split_once("\t") is Some((reading, surface)) else {
-        fail("excluded-readings.tsv: \{line}")
-      }
-      excluded.push((reading.to_owned(), surface.to_owned()))
-    }
-    let dialect_parts = []
-    for line in list(text("\{lists}/dialect-parts.tsv")) {
-      guard line.split_once("\t") is Some((dialect, standard)) &&
-        parts.get(dialect.to_owned()) is Some(dialect) &&
-        parts.get(standard.to_owned()) is Some(standard) else {
-        fail("dialect-parts.tsv: \{line}")
-      }
-      dialect_parts.push((dialect, standard))
     }
     let plugins = @enabled.plugins(@config.Config::default().format, is_english=_ => {
       false
@@ -110,8 +72,11 @@ fn main {
           phrases,
           lowercase_english: [..scowl, ..informal],
           loanwords: @e2k.loanwords(text("\{sources}/e2k.jsonl")),
-          excluded,
-          dialect_parts,
+          excluded: @lists.excluded(text("\{lists}/excluded-readings.tsv")),
+          dialect_parts: @lists.dialect_parts(
+            text("\{lists}/dialect-parts.tsv"),
+            parts,
+          ),
         },
         symbols => try! @plugins.preprocess(plugins, symbols),
       ),
@@ -127,11 +92,30 @@ fn text(path : String) -> String raise {
 }
 
 ///|
-/// dictionary/ の一覧の、空行と注釈を除いた行
-fn list(text : String) -> Array[String] {
-  text
-  .split("\n")
-  .filter(line => line != "" && !line.has_prefix("#"))
-  .map(line => line.to_owned())
-  .to_array()
+/// Meltype の英単語 `english` のうち、dictionary/ の一覧 `listed` に無い語。大文字と小文字だけが違う語 (`art` と `ART`) は、一覧の表記を使う。
+/// 表記が同じ語が一覧にあれば、一覧の語が要らないので失敗する。
+fn unlisted(
+  english : Array[String],
+  listed : Array[String],
+) -> Array[String] raise {
+  let spellings = Map::from_iter(
+    listed.iter().map(word => (word.to_lower(), word)),
+  )
+  // `McDonald's` があれば、`mcdonalds` は取り込まない
+  let shortened = Set::from_iter(
+    [..listed, ..english]
+    .iter()
+    .filter(word => word.contains("'"))
+    .map(word => word.to_lower().replace_all(old="'", new="")),
+  )
+  english.filter(word => {
+    if shortened.contains(word.to_lower()) {
+      return false
+    }
+    match spellings.get(word.to_lower()) {
+      None => true
+      Some(other) if other != word => false
+      Some(_) => fail("Meltype の辞書にある英単語: \{word}")
+    }
+  })
 }

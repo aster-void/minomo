@@ -5,15 +5,11 @@ let gyaru : Lazy[Map[Char, Array[String]]] = Lazy(() => parse_gyaru(gyaru_tsv))
 ///|
 fn parse_gyaru(text : String) -> Map[Char, Array[String]] {
   let table : Map[Char, Array[String]] = Map([])
-  for line in text.split("\n") {
-    if line == "" || line.has_prefix("#") {
-      continue
+  for row in @tsv.rows(text) {
+    guard row is [key, .. variants] && key.to_array() is [key] else {
+      abort("gyaru.tsv: \{Repr(row)}")
     }
-    let fields = line.split("\t").map(s => s.to_owned()).to_array()
-    guard fields is [key, .. variants] && key.char_length() == 1 else {
-      abort("gyaru.tsv: \{line}")
-    }
-    table[key.get_char(0).unwrap()] = variants.to_owned()
+    table[key] = variants.to_owned()
   }
   table
 }
