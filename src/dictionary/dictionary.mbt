@@ -60,12 +60,12 @@ const HEADER : Int32 = 40
 
 ///|
 fn u16(bytes : Bytes, at : Int32) -> Int32 {
-  bytes[at].to_int() | (bytes[at + 1].to_int() << 8)
+  bytes.unsafe_read_uint16_le(at).to_int()
 }
 
 ///|
 fn u32(bytes : Bytes, at : Int32) -> Int32 {
-  u16(bytes, at) | (u16(bytes, at + 2) << 16)
+  bytes.unsafe_read_uint32_le(at).reinterpret_as_int()
 }
 
 ///|
