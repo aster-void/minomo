@@ -1,7 +1,7 @@
 ///|
 /// `core` に届く命令
 fn press(
-  bindings : Array[(String, @plugins.KeyRule)],
+  bindings : Array[(@key.Press, @plugins.KeyRule)],
   key : @key.Key,
   modifiers : @key.Modifiers,
   selection? : @plugins.Selection,
@@ -34,10 +34,10 @@ fn press(
 ///|
 test "キーと修飾キーが一致したときだけ置き換える" {
   let bindings = [
-    ("C-h", @key_bindings.delete_before_cursor),
-    ("C-[", @key_bindings.delete_before_cursor),
-    ("C--", @key_bindings.commit),
-    ("S-F12", @key_bindings.commit),
+    (@key.Char('h').press(control=true), @key_bindings.delete_before_cursor),
+    (@key.Char('[').press(control=true), @key_bindings.delete_before_cursor),
+    (@key.Char('-').press(control=true), @key_bindings.commit),
+    (@key.F(12).press(shift=true), @key_bindings.commit),
   ]
   let control = { ..@key.no_modifiers, control: true, }
   let shift = { ..@key.no_modifiers, shift: true, }
@@ -56,7 +56,7 @@ test "キーと修飾キーが一致したときだけ置き換える" {
 
 ///|
 test "記号は、Shift が必要な配列でも一致する" {
-  let bindings = [("C-?", @key_bindings.commit)]
+  let bindings = [(@key.Char('?').press(control=true), @key_bindings.commit)]
   let control = { ..@key.no_modifiers, control: true, }
   assert_eq(press(bindings, Char('?'), { ..control, shift: true, }), Commit)
   assert_eq(press(bindings, Char('?'), control), Commit)
@@ -67,21 +67,11 @@ test "記号は、Shift が必要な配列でも一致する" {
 }
 
 ///|
-test "panic 解釈できない表記" {
-  ignore(@key_bindings.KeyBindings::new([("A-h", @key_bindings.commit)]))
-}
-
-///|
-test "panic 記号と S- の組み合わせ" {
-  ignore(@key_bindings.KeyBindings::new([("S-1", @key_bindings.commit)]))
-}
-
-///|
 test "panic キーの重複" {
   ignore(
     @key_bindings.KeyBindings::new([
-      ("C-h", @key_bindings.commit),
-      ("C-h", @key_bindings.delete_before_cursor),
+      (@key.Char('h').press(control=true), @key_bindings.commit),
+      (@key.Char('h').press(control=true), @key_bindings.delete_before_cursor),
     ]),
   )
 }
@@ -89,8 +79,8 @@ test "panic キーの重複" {
 ///|
 test "候補の選択は、端で反対側に回る。候補が無ければ、命令を変えずに渡す" {
   let bindings = [
-    ("Down", @key_bindings.next_candidate),
-    ("Up", @key_bindings.previous_candidate),
+    (@key.Down.press(), @key_bindings.next_candidate),
+    (@key.Up.press(), @key_bindings.previous_candidate),
   ]
   let none = @key.no_modifiers
   assert_eq(

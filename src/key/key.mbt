@@ -41,6 +41,15 @@ pub let no_modifiers : Modifiers = {
 }
 
 ///|
+pub fn Key::press(
+  self : Key,
+  control~ : Bool = false,
+  shift~ : Bool = false,
+) -> Press {
+  { key: self, modifiers: { shift, control, other: false, }, }
+}
+
+///|
 /// 押されたキー。修飾キー単独と、キーを離した通知は含まない。
 #derive(Eq, Debug)
 pub(all) struct Press {

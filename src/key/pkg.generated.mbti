@@ -29,6 +29,7 @@ pub(all) enum Key {
   KanaSemivoiced
   Unknown
 }
+pub fn Key::press(Self, control? : Bool, shift? : Bool) -> Press
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Modifiers {

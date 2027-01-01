@@ -4,6 +4,7 @@ package "aster-void/minomo/plugins/key_bindings"
 import {
   "aster-void/minomo/core",
   "aster-void/minomo/engine",
+  "aster-void/minomo/key",
   "aster-void/minomo/plugins",
 }
 
@@ -20,7 +21,7 @@ pub let previous_candidate : @plugins.KeyRule
 
 // Types and methods
 type KeyBindings
-pub fn KeyBindings::new(Array[(String, &@plugins.Plugin)]) -> Self
+pub fn KeyBindings::new(Array[(@key.Press, &@plugins.Plugin)]) -> Self
 pub impl @plugins.Plugin for KeyBindings
 
 // Type aliases
