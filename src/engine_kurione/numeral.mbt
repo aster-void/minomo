@@ -39,13 +39,10 @@ fn to_arabic(kanji : String) -> String? {
 
 ///|
 /// 助数詞の付いた漢数字を、すべて算用数字にした変換。無ければ None。コストは変えない。
-fn Path::with_arabic_numerals(
-  self : Path,
-  dictionary : @dictionary.Dictionary,
-) -> Path? {
-  let words = self.words.to_array()
+fn arabic_numerals(lattice : Lattice, path : Path) -> Path? {
+  let words = path.words.to_array()
   let numerals = words.map(word => {
-    dictionary.numeral(word.reading, word.token.surface)
+    lattice.dictionary.numeral(word.reading, word.token.surface)
   })
   let mut is_changed = false
   let mut start = 0
@@ -84,7 +81,7 @@ fn Path::with_arabic_numerals(
   }
   guard is_changed else { return None }
   Some({
-    ..self,
+    ..path,
     text: text(words),
     words: words
     .iter()
