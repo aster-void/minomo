@@ -195,9 +195,10 @@ async fn regression(engine : &@engine.Engine) -> Unit {
 /// 利用者の設定によって結果が変わらないように、設定は `--config` で指定したファイルだけから読む。
 fn format(path : String?) -> @config.Format raise {
   guard path is Some(path) else { return @config.Config::default().format }
-  let { format, record, } = @config.Config::parse(
+  let ({ format, record, }, errors) = @config.Config::parse(
     @utf8.decode(@unix.read_file(path)),
   )
+  guard errors is [] else { fail("\{path}: \{errors.join("、")}") }
   guard record is None else { fail("--config の record は使えない") }
   format
 }

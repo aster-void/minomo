@@ -37,59 +37,57 @@ pub fn Config::default() -> Config {
 }
 
 ///|
-#derive(Eq, Debug)
-pub(all) suberror ConfigError {
-  ConfigError(String)
-}
-
-///|
-/// config.toml の内容を読む。書いていない項目は既定の値にする。知らない項目と、型の違う値はエラーにする。
-pub fn Config::parse(text : String) -> Config raise ConfigError {
+/// config.toml の内容と、使えなかった項目の理由。書いていない項目と、知らない項目・型の違う値は既定の値にする。
+pub fn Config::parse(text : String) -> (Config, Array[String]) {
   let table = try @toml.parse(text) catch {
-    error => raise ConfigError("TOML として読めない: \{error}")
+    error =>
+      return (Config::default(), ["TOML として読めない: \{error}"])
   } noraise {
     TomlTable(table) => table
-    _ => raise ConfigError("TOML のテーブルでない")
+    _ => return (Config::default(), ["TOML のテーブルでない"])
   }
   let mut config = Config::default()
+  let errors = []
   for name, value in table {
-    config = match (name, value) {
+    match (name, value) {
       ("record", TomlString(path)) if path.has_prefix("/") =>
-        { ..config, record: Some(path), }
-      ("record", _) => raise ConfigError("record は絶対パス")
+        config = { ..config, record: Some(path), }
+      ("record", _) => errors.push("record は絶対パス")
       ("format", TomlTable(table)) =>
-        { ..config, format: Format::parse(table, config.format), }
-      ("format", _) => raise ConfigError("format はテーブル")
-      _ => raise ConfigError("知らない項目: \{name}")
+        config = { ..config, format: config.format.with_items(table, errors), }
+      ("format", _) => errors.push("format はテーブル")
+      _ => errors.push("知らない項目: \{name}")
     }
   }
-  config
+  (config, errors)
 }
 
 ///|
-fn Format::parse(
+fn Format::with_items(
+  self : Format,
   table : Map[String, @toml.TomlValue],
-  default : Format,
-) -> Format raise ConfigError {
-  let mut format = default
+  errors : Array[String],
+) -> Format {
+  let mut format = self
   for name, value in table {
-    format = match (name, value) {
+    match (name, value) {
       ("space_japanese_english", TomlBoolean(value)) =>
-        { ..format, space_japanese_english: value, }
-      ("space_units", TomlBoolean(value)) => { ..format, space_units: value, }
+        format = { ..format, space_japanese_english: value, }
+      ("space_units", TomlBoolean(value)) =>
+        format = { ..format, space_units: value, }
       ("space_parentheses", TomlBoolean(value)) =>
-        { ..format, space_parentheses: value, }
-      ("names", TomlBoolean(value)) => { ..format, names: value, }
-      ("ellipsis", TomlString(value)) => { ..format, ellipsis: value, }
+        format = { ..format, space_parentheses: value, }
+      ("names", TomlBoolean(value)) => format = { ..format, names: value, }
+      ("ellipsis", TomlString(value)) => format = { ..format, ellipsis: value, }
       (
         "space_japanese_english"
         | "space_units"
         | "space_parentheses"
         | "names",
         _,
-      ) => raise ConfigError("format.\{name} は true か false")
-      ("ellipsis", _) => raise ConfigError("format.ellipsis は文字列")
-      _ => raise ConfigError("知らない項目: format.\{name}")
+      ) => errors.push("format.\{name} は true か false")
+      ("ellipsis", _) => errors.push("format.ellipsis は文字列")
+      _ => errors.push("知らない項目: format.\{name}")
     }
   }
   format

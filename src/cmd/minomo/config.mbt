@@ -1,25 +1,25 @@
 ///|
-/// `$XDG_CONFIG_HOME/minomo/config.toml` の設定と、設定のファイルを使えなかった理由。
-/// 起動を止めると文字を入力できなくなるので、設定に誤りがあれば既定の設定を使う。
+/// `$XDG_CONFIG_HOME/minomo/config.toml` の設定と、使えなかった項目があればその理由。
+/// 起動を止めると文字を入力できなくなるので、使えなかった項目は既定の値にする。
 fn load_config(
   env : (String) -> String?,
   read~ : (String) -> Bytes? raise,
 ) -> (@config.Config, String?) {
   let default = @config.Config::default()
   guard config_path(env) is Some(path) else { return (default, None) }
-  try
+  let (config, errors) = try
     read(path).map(bytes => @config.Config::parse(@utf8.decode(bytes)))
   catch {
-    error => {
-      let reason = match error {
-        @config.ConfigError::ConfigError(reason) => reason
-        error => error.to_string()
-      }
-      (default, Some("\{path}: \{reason}"))
-    }
+    error => (default, [error.to_string()])
   } noraise {
-    config => (config.unwrap_or(default), None)
+    parsed => parsed.unwrap_or((default, []))
   }
+  let notice = if errors is [] {
+    None
+  } else {
+    Some("\{path}: \{errors.join("、")}")
+  }
+  (config, notice)
 }
 
 ///|

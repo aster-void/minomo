@@ -26,15 +26,17 @@ test "設定のファイルの場所" {
 }
 
 ///|
-test "設定のファイルが無いときと、誤りがあるときは既定の設定を使う" {
+test "設定のファイルの誤りを、ファイルのパスと一緒に返す" {
   let env = { "HOME": "/home/a" }
   let default = @config.Config::default()
   assert_eq(load(env, {}), (default, None))
   assert_eq(
-    load(env, { "/home/a/.config/minomo/config.toml": "recod = 1" }),
+    load(env, { "/home/a/.config/minomo/config.toml": "recod = 1\nrecord = 1" }),
     (
       default,
-      Some("/home/a/.config/minomo/config.toml: 知らない項目: recod"),
+      Some(
+        "/home/a/.config/minomo/config.toml: 知らない項目: recod、record は絶対パス",
+      ),
     ),
   )
 }
