@@ -10,7 +10,8 @@ const COST_GAP : Int32 = 2500
 
 ///|
 /// `CANDIDATES` とは別に zenz に採点させる、打ち間違いを直した候補の数。`CANDIDATES` との合計は、llama.c の `MAX_TEXTS` まで。
-const CORRECTED_CANDIDATES : Int32 = 4
+/// 同じ読みの表記違いが枠を埋めて、別の直し方 (`sre` の `それ`) が採点されないので、4 ではなく 12 にする。
+const CORRECTED_CANDIDATES : Int32 = 12
 
 ///|
 /// 1 つの文で直す打ち間違いの数
