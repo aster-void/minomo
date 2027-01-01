@@ -42,3 +42,9 @@
 ## マイナーな日本語の寄せ集めベンチ
 
 方言・2ch・サブカル・ニコニコ実況を寄せ集めた結果は [minor-benchmarks.md](minor-benchmarks.md) にある。
+
+## Android
+
+- Discord のチャンネル名の入力欄では変換しない。打ったかながそのまま入る。
+  - 推定 (実機では未確認): 入力欄の `inputType` が `TYPE_TEXT_VARIATION_VISIBLE_PASSWORD` で、`MinomoService.kt` の `isPassword` がパスワード欄とみなす。欄にフォーカスして `adb shell dumpsys input_method` の `inputType` で確かめられる。
+  - 変換する欄に含めると、表示に切り替えたパスワード欄も同じ `inputType` になるので、パスワードもエンジンに渡り、クリップボードの履歴も開けるようになる。
