@@ -77,7 +77,6 @@ nix develop -c ./install.sh ~/.local
 `$XDG_CONFIG_HOME/minomo/config.toml` (既定は `~/.config/minomo/config.toml`) に書き、IBus か fcitx5 を再起動します。書いていない項目は、次の既定の値になります。
 
 ```toml
-engine = "kurione"              # か "plain-zenz"
 # record = "/home/you/typos.jsonl"  # 打ち間違いの記録先の絶対パス。書かなければ記録しない
 
 [format]
@@ -107,20 +106,17 @@ IBus ───────────────┐
 fcitx5 ── fcitx5/ ──┴─ (D-Bus) ─ cmd/minomo ─┬─ connection/dbus ── connection ── session ── plugins ── core ── engine
                                              ├─ plugins/enabled ── plugins/* ── plugins
                                              ├─ platform/unix ── ctx ── config
-                                             └─ engines ─┬─ engine_kurione ────┬─ dictionary
-                                                         │                     ├─ english
-                                                         │                     ├─ path
-                                                         │                     ├─ romaji
-                                                         │                     └─ zenz
-                                                         └─ engine_plain_zenz ─┬─ path
-                                                                               ├─ romaji
-                                                                               └─ zenz
+                                             └─ engines ── engine_kurione ─┬─ dictionary
+                                                                           ├─ english
+                                                                           ├─ path
+                                                                           ├─ romaji
+                                                                           └─ zenz
 ```
 
 - エンジン・プラグイン・接続・OS の機能は trait か関数の組で、使う実装を `engines`・`plugins/enabled`・`cmd/minomo` で選びます。
 - `session` は、キーなどの `Event` を受け取って `Effect` (確定・表示) を返し、OS との入出力をしません。OS がコールバックで呼ぶ環境 (Windows の TSF・macOS の IMKit) に移植するときは、`connection` を使わずに直接呼びます。
 - `fcitx5/` は、[PROTOCOL.md](PROTOCOL.md) の D-Bus プロトコルのクライアントになる、fcitx5 のアドオンです。
-- `engine_kurione` は、打鍵の各位置から始まる語をつないだ文のうち、辞書のコストが低いものを zenz に採点させます。`engine_plain_zenz` は、zenz に読みから変換結果を生成させます。
+- `engine_kurione` は、打鍵の各位置から始まる語をつないだ文のうち、辞書のコストが低いものを zenz に採点させます。
 
 ## ライセンス
 

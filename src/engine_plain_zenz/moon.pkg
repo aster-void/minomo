@@ -1,8 +1,0 @@
-import {
-  "aster-void/minomo/engine",
-  "aster-void/minomo/path",
-  "aster-void/minomo/romaji",
-  "aster-void/minomo/zenz",
-}
-
-supported_targets = "+native"

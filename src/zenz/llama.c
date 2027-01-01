@@ -13,7 +13,6 @@ enum {
   ERR_TOKENIZE = -1,
   ERR_CONTEXT_FULL = -2,
   ERR_INFERENCE = -3,
-  ERR_RUNAWAY = -4,
 };
 
 // 1 回に採点できる文の数
@@ -45,8 +44,6 @@ struct zenz {
   struct seq seqs[MAX_SEQS];
   // 採点した回数
   int64_t clock;
-  // 直前に生成したときの、プロンプトの長さ。生成は系列 0 だけを使い、系列の残りは変換結果
-  int32_t n_prompt;
   llama_token *tokens[MAX_TEXTS];
   // 文ごとの、バッチの中の位置
   int32_t *indices[MAX_TEXTS];
@@ -125,13 +122,6 @@ static int32_t tokenize(struct zenz *z, const char *text, llama_token *tokens, i
 static void clear_cache(struct zenz *z) {
   llama_memory_clear(llama_get_memory(z->ctx), true);
   for (int s = 0; s < MAX_SEQS; s++) z->seqs[s].n = 0;
-  z->n_prompt = 0;
-}
-
-static bool truncate_seq(struct zenz *z, int32_t s, int32_t n) {
-  if (!llama_memory_seq_rm(llama_get_memory(z->ctx), s, n, -1)) return false;
-  z->seqs[s].n = n;
-  return true;
 }
 
 // 最も長く使っていない系列。skip の系列は除く。空の系列を優先する
@@ -200,7 +190,6 @@ int32_t minomo_zenz_score(struct zenz *z, const uint8_t *prompt, const uint8_t *
   // KV と対数確率を引き継ぎ、残りだけを計算する
   llama_memory_t memory = llama_get_memory(z->ctx);
   z->clock++;
-  z->n_prompt = 0;
   int32_t sources[MAX_TEXTS];
   int32_t sames[MAX_TEXTS];
   // 引き継ぎ元か、今回の文を書き込んだ系列
@@ -312,92 +301,6 @@ int32_t minomo_zenz_score(struct zenz *z, const uint8_t *prompt, const uint8_t *
     }
   }
   return 0;
-}
-
-// tokens を系列 0 の末尾に足し、最後の n_logits 個のトークンの logits を計算する
-static bool feed(struct zenz *z, const llama_token *tokens, int32_t n, int32_t n_logits) {
-  struct seq *seq = &z->seqs[0];
-  llama_batch_ext_clear(z->batch);
-  for (int32_t i = 0; i < n; i++) {
-    int32_t index = llama_batch_ext_add_token(z->batch, 0, tokens[i]);
-    if (index < 0) return false;
-    llama_pos pos = seq->n + i;
-    if (!llama_batch_ext_set_pos(z->batch, index, &pos)) return false;
-    if (i >= n - n_logits && !llama_batch_ext_set_output_logits(z->batch, index, true))
-      return false;
-  }
-  if (llama_process(z->ctx, LLAMA_PROCESS_TYPE_DECODE, z->batch) != 0) return false;
-  memcpy(seq->tokens + seq->n, tokens, n * sizeof *tokens);
-  for (int32_t i = 0; i < n; i++) seq->scores[seq->n + i] = NAN;
-  seq->n += n;
-  return true;
-}
-
-// index は、直近の feed に渡した tokens の添字
-static llama_token most_likely(struct zenz *z, int32_t index) {
-  const float *logits = llama_get_logits_ith(z->ctx, index);
-  int32_t n = llama_vocab_n_tokens(z->vocab);
-  llama_token best = 0;
-  for (llama_token t = 1; t < n; t++)
-    if (logits[t] > logits[best]) best = t;
-  return best;
-}
-
-// prompt (NUL 終端) の続きを貪欲に生成して out に書き、バイト数を返す。失敗したら負の ERR_*
-MOONBIT_FFI_EXPORT
-int32_t minomo_zenz_generate(struct zenz *z, const uint8_t *prompt, uint8_t *out,
-                             int32_t out_cap) {
-  int32_t n = tokenize(z, (const char *)prompt, z->tokens[0], 0, true);
-  if (n < 0) return n;
-
-  // 打鍵ごとの変換結果は、前回の変換結果と先頭の大部分が一致する。前回の変換結果をプロンプトに
-  // 続けて一括で計算し、貪欲な生成と一致する所まで採用する (speculative decoding)
-  struct seq *seq = &z->seqs[0];
-  int32_t n_draft = seq->n - z->n_prompt;
-  if (n_draft > z->n_ctx - n) n_draft = z->n_ctx - n;
-  memcpy(z->tokens[0] + n, seq->tokens + z->n_prompt, n_draft * sizeof *seq->tokens);
-
-  // 続きの logits を得るため、プロンプトの最後のトークンは必ず計算し直す
-  int32_t batch_start = common_length(z->tokens[0], n - 1, seq->tokens, seq->n);
-  if (!truncate_seq(z, 0, batch_start) ||
-      !feed(z, z->tokens[0] + batch_start, n + n_draft - batch_start, n_draft + 1)) {
-    clear_cache(z);
-    return ERR_INFERENCE;
-  }
-  z->n_prompt = n;
-
-  int32_t written = 0;
-  // 変換結果が読みを含むプロンプトより長くなるのは、同じ語を繰り返す異常な生成
-  for (int32_t end = n; end <= 2 * n; end++) {
-    llama_token token = most_likely(z, end - 1 - batch_start);
-    bool finished = llama_vocab_is_eog(z->vocab, token);
-    int32_t len = 0;
-    if (!finished) {
-      len = llama_token_to_piece(z->vocab, token, (char *)out + written, out_cap - written, 0,
-                                 true);
-      if (len < 0) return ERR_RUNAWAY;
-      // 0xEE で始まるのは zenz の制御文字 (U+EE00〜) だけ。読みを変換し終えると、EOG の代わりに
-      // U+EE08 (変換済みの読みの終わりを示す区切り) を出力し、読みに無い続きを生成し始めることがある
-      finished = len > 0 && out[written] == 0xEE;
-    }
-    if (!finished && end < seq->n && seq->tokens[end] == token) {
-      written += len;
-      continue;
-    }
-    if (!truncate_seq(z, 0, end)) {
-      clear_cache(z);
-      return ERR_INFERENCE;
-    }
-    if (finished) return written;
-    written += len;
-    if (end == z->n_ctx) return ERR_CONTEXT_FULL;
-    batch_start = end;
-    if (!feed(z, &token, 1, 1)) {
-      clear_cache(z);
-      return ERR_INFERENCE;
-    }
-  }
-  return ERR_RUNAWAY;
 }
 
 MOONBIT_FFI_EXPORT

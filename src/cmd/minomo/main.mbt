@@ -8,7 +8,7 @@ fn main {
       [_, "--ibus"] => (IBus, ctx.required_env("IBUS_ADDRESS"))
       _ => fail("usage: minomo [--ibus]")
     }
-    let engine = @engines.load(ctx)
+    let engine : &@engine.Engine = @engines.load(ctx)
     let plugins = @enabled.plugins(ctx, is_english=text => {
       engine.is_english(text)
     })

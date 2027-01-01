@@ -3,13 +3,11 @@ package "aster-void/minomo/engines"
 
 import {
   "aster-void/minomo/ctx",
-  "aster-void/minomo/engine",
+  "aster-void/minomo/engine_kurione",
 }
 
 // Values
-pub fn debug_scores(@ctx.Ctx, @engine.Input) -> Array[(String, Double?, Int32)] raise
-
-pub fn load(@ctx.Ctx) -> &@engine.Engine raise
+pub fn load(@ctx.Ctx) -> @engine_kurione.Kurione raise
 
 // Errors
 

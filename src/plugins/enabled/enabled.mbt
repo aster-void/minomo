@@ -7,7 +7,7 @@ pub fn plugins(
   is_english~ : (String) -> Bool,
   before_ligatures~ : Array[&@plugins.Plugin] = [],
 ) -> Array[&@plugins.Plugin] {
-  let { format, record, .. } = ctx.config
+  let { format, record, } = ctx.config
   let ime_switch = @ime_switch.ImeSwitch::new()
   let plugins : Array[&@plugins.Plugin] = [
     @key_bindings.KeyBindings::new([

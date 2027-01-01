@@ -1,11 +1,4 @@
 ///|
-#derive(Eq, Debug)
-pub(all) enum EngineKind {
-  Kurione
-  PlainZenz
-}
-
-///|
 /// 変換結果の書式
 #derive(Eq, Debug)
 pub(all) struct Format {
@@ -24,7 +17,6 @@ pub(all) struct Format {
 ///|
 #derive(Eq, Debug)
 pub(all) struct Config {
-  engine : EngineKind
   /// 打ち間違いを記録するファイルの絶対パス。None なら記録しない
   record : String?
   format : Format
@@ -33,7 +25,6 @@ pub(all) struct Config {
 ///|
 pub fn Config::default() -> Config {
   {
-    engine: Kurione,
     record: None,
     format: {
       space_japanese_english: true,
@@ -63,10 +54,6 @@ pub fn Config::parse(text : String) -> Config raise ConfigError {
   let mut config = Config::default()
   for name, value in table {
     config = match (name, value) {
-      ("engine", TomlString("kurione")) => { ..config, engine: Kurione, }
-      ("engine", TomlString("plain-zenz")) => { ..config, engine: PlainZenz, }
-      ("engine", _) =>
-        raise ConfigError("engine は \"kurione\" か \"plain-zenz\"")
       ("record", TomlString(path)) if path.has_prefix("/") =>
         { ..config, record: Some(path), }
       ("record", _) => raise ConfigError("record は絶対パス")

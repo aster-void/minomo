@@ -44,7 +44,7 @@ fn plugins(
 pub fn run() -> Unit {
   try {
     let ctx = @ctx.Ctx::load(platform())
-    let engine = @engines.load(ctx)
+    let engine : &@engine.Engine = @engines.load(ctx)
     let plugins = plugins(ctx, is_english=word => engine.is_english(word))
     let engine = @plugins.plug(engine, plugins)
     @connection.run(@jni.Jni::{ }, open=() => {

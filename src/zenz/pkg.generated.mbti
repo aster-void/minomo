@@ -8,8 +8,6 @@ import {
 // Values
 pub const LEFT_LENGTH : Int32 = 40
 
-pub fn is_symbol(Char) -> Bool
-
 // Errors
 #derive(@debug.Debug)
 pub suberror ZenzError {
@@ -17,13 +15,11 @@ pub suberror ZenzError {
   Untokenizable
   TooLong
   InferenceFailed
-  Runaway
 }
 pub impl Show for ZenzError
 
 // Types and methods
 type Zenz
-pub fn Zenz::generate(Self, String, String) -> String raise ZenzError
 pub fn Zenz::load(String) -> Self raise ZenzError
 pub fn Zenz::score(Self, String, Array[String]) -> FixedArray[Double] raise ZenzError
 pub fn Zenz::score_reading(Self, String, before~ : String, katakana~ : String, Array[String]) -> FixedArray[Double] raise ZenzError

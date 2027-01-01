@@ -63,8 +63,8 @@ async fn main {
     let (engine, plugins) = engine(ctx)
     (left, raw) => choices(engine, plugins, left, raw)
   } else if matches.flags.get_or_default("scores", false) {
-    let ctx = configure(ctx, config)
-    (left, raw) => scores(ctx, left, raw)
+    let engine = @engines.load(configure(ctx, config))
+    (left, raw) => scores(engine, left, raw)
   } else {
     let (engine, _) = engine(configure(ctx, config))
     (left, raw) => convert(engine, left, raw)
@@ -102,11 +102,13 @@ fn convert(engine : &@engine.Engine, left : String, raw : String) -> Output {
 }
 
 ///|
-fn scores(ctx : @ctx.Ctx, left : String, raw : String) -> Output {
-  try
-    @engines.debug_scores(ctx, { left, symbols: @romaji.to_hiragana(raw), })
-  catch {
-    error => { text: "", errors: ["\{error}"], }
+fn scores(
+  engine : @engine_kurione.Kurione,
+  left : String,
+  raw : String,
+) -> Output {
+  try engine.debug_scores({ left, symbols: @romaji.to_hiragana(raw), }) catch {
+    EngineError(reason) => { text: "", errors: [reason], }
   } noraise {
     rows =>
       {
@@ -203,7 +205,7 @@ fn configure(ctx : @ctx.Ctx, path : String?) -> @ctx.Ctx raise {
 
 ///|
 fn engine(ctx : @ctx.Ctx) -> (&@engine.Engine, Array[&@plugins.Plugin]) raise {
-  let engine = @engines.load(ctx)
+  let engine : &@engine.Engine = @engines.load(ctx)
   let plugins = @enabled.plugins(ctx, is_english=text => engine.is_english(text))
   (@plugins.plug(engine, plugins), plugins)
 }

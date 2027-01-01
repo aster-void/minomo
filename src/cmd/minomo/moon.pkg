@@ -2,6 +2,7 @@ import {
   "aster-void/minomo/connection",
   "aster-void/minomo/connection/dbus",
   "aster-void/minomo/ctx",
+  "aster-void/minomo/engine",
   "aster-void/minomo/engines",
   "aster-void/minomo/platform/unix",
   "aster-void/minomo/plugins",

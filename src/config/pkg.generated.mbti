@@ -16,18 +16,11 @@ pub(all) suberror ConfigError {
 // Types and methods
 #derive(Eq, @debug.Debug)
 pub(all) struct Config {
-  engine : EngineKind
   record : String?
   format : Format
 }
 pub fn Config::default() -> Self
 pub fn Config::parse(String) -> Self raise ConfigError
-
-#derive(Eq, @debug.Debug)
-pub(all) enum EngineKind {
-  Kurione
-  PlainZenz
-}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Format {

@@ -5,7 +5,6 @@ test "書いていない項目は既定の値にする" {
   assert_eq(
     @config.Config::parse(
       (
-        #|engine = "plain-zenz"
         #|record = "/tmp/typos.jsonl"
         #|[format]
         #|space_units = false
@@ -14,7 +13,6 @@ test "書いていない項目は既定の値にする" {
       ),
     ),
     {
-      engine: PlainZenz,
       record: Some("/tmp/typos.jsonl"),
       format: {
         ..default.format,
@@ -30,9 +28,9 @@ test "書いていない項目は既定の値にする" {
 test "知らない項目と、型の違う値はエラーにする" {
   for
     text in [
-      "engin = \"kurione\"", "engine = \"zenz\"", "record = \"typos.jsonl\"", "record = true",
+      "recod = \"/tmp/typos.jsonl\"", "record = \"typos.jsonl\"", "record = true",
       "format = 1", "[format]\nspace_unit = true", "[format]\nspace_units = 1", "[format]\nellipsis = 3",
-      "engine =",
+      "record =",
     ] {
     try @config.Config::parse(text) catch {
       _ => ()

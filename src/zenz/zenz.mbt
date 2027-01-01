@@ -20,15 +20,6 @@ extern "C" fn zenz_score(
 ) -> Int32 = "minomo_zenz_score"
 
 ///|
-#borrow(prompt, out)
-extern "C" fn zenz_generate(
-  handle : Handle,
-  prompt : Bytes,
-  out : FixedArray[Byte],
-  out_cap : Int32,
-) -> Int32 = "minomo_zenz_generate"
-
-///|
 /// プロセス内で動かす zenz。モデルはプロセスの終了まで保持する。
 struct Zenz {
   handle : Handle
@@ -41,8 +32,6 @@ pub suberror ZenzError {
   Untokenizable
   TooLong
   InferenceFailed
-  /// 同じ語を繰り返し続ける異常な生成
-  Runaway
 }
 
 ///|
@@ -53,7 +42,6 @@ pub impl Show for ZenzError with fn output(self, logger) {
       Untokenizable => "トークンに分割できない"
       TooLong => "入力が長すぎる"
       InferenceFailed => "推論に失敗した"
-      Runaway => "生成が終わらない"
     },
   )
 }
@@ -76,7 +64,7 @@ pub const LEFT_LENGTH : Int32 = 40
 
 ///|
 /// 変換の対象にならない記号 (矢印・数学記号・ダッシュなど)。日本語の約物と ASCII は含まない。
-pub fn is_symbol(c : Char) -> Bool {
+fn is_symbol(c : Char) -> Bool {
   c is ('\u{2010}'..<='\u{2BFF}' | '±' | '×')
 }
 
@@ -152,36 +140,12 @@ fn Zenz::score_after(
 }
 
 ///|
-/// `left` に続く、読み `katakana` の変換結果
-pub fn Zenz::generate(
-  self : Zenz,
-  left : String,
-  katakana : String,
-) -> String raise ZenzError {
-  let prompt = "\{with_reading(prompt(left), katakana)}\u{0}"
-  let out = FixedArray::make(4096, b'\x00')
-  let length = zenz_generate(
-    self.handle,
-    @utf8.encode(prompt),
-    out,
-    out.length(),
-  )
-  if length < 0 {
-    raise ZenzError::from_code(length)
-  }
-  @utf8.decode(Bytes::from_array(out[:length])) catch {
-    _ => raise InferenceFailed
-  }
-}
-
-///|
 /// llama.c の `ERR_*`
 fn ZenzError::from_code(code : Int32) -> ZenzError {
   match code {
     -1 => Untokenizable
     -2 => TooLong
     -3 => InferenceFailed
-    -4 => Runaway
     _ => abort("zenz の未知のエラー: \{code}")
   }
 }

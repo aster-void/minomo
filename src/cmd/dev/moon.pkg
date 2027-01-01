@@ -3,6 +3,7 @@ import {
   "aster-void/minomo/connection/dbus" @minomo_dbus,
   "aster-void/minomo/ctx",
   "aster-void/minomo/engine",
+  "aster-void/minomo/engine_kurione",
   "aster-void/minomo/engines",
   "aster-void/minomo/platform/unix",
   "aster-void/minomo/session",
