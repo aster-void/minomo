@@ -7,12 +7,15 @@ case $DISPLAY_SERVER in
     focused() { xdotool getactivewindow getwindowname 2>/dev/null; }
     type_text() { xdotool type --delay 30 "$1"; }
     key() { xdotool key "$1"; }
+    type_key_type() { type_text "$1"; key "$2"; type_text "$3"; }
     screenshot() { import -window root "$1"; }
     ;;
   wayland)
     focused() { swaymsg -t get_tree | jq -r '.. | objects | select(.focused == true).name'; }
     type_text() { wtype -d 30 "$1"; }
     key() { wtype -k "$1"; }
+    # wtype は起動のたびにキーマップを替える。IME がアプリに渡したキーは、届くのが次の起動より遅れると、別のキーになる
+    type_key_type() { wtype -d 30 "$1" -k "$2" "$3"; }
     screenshot() { grim "$1"; }
     ;;
 esac
@@ -81,11 +84,7 @@ left_context() {
   settle
   type_text hasi
 }
-pass_key() {
-  type_text "kyouha "
-  key Left
-  type_text a
-}
+pass_key() { type_key_type "kyouha " Left a; }
 switch_input_method() {
   type_text korehapendesu
   settle
