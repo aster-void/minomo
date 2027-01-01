@@ -25,28 +25,27 @@ fn is_finished(
 const SPLITTING_LETTERS : Int32 = 3
 
 ///|
-/// `head` とつなげて 1 つの英単語になる、`symbols` の先頭の綴りの終わりすべてと、そのために読んだ範囲の終わり。
+/// `head` とつなげて 1 つの英単語になる、`symbols` の先頭の綴りの終わりすべて。
 /// `SPLITTING_LETTERS` より短い綴りと、`head` だけで英単語になるときの綴りは、かなの綴りの途中では終わらない (`min` の後の `erabu` を `er` と `abu` に、`for` の後の `mata` を `mat` と `a` に区切らない)。
 fn continued_ends(
   dictionary : @dictionary.Dictionary,
   head : ArrayView[Char],
   symbols : ArrayView[Char],
-) -> @sources.Ends {
-  let found = @sources.Ends::{ ends: [], read: 0, }
+) -> Array[Int32] {
+  let ends = []
   if head is [] {
-    return found
+    return ends
   }
   let is_word = is_finished(dictionary, head)
   for root in [dictionary.english(), dictionary.common_english()] {
     let mut prefix = root.bind(root => dictionary.advance_all(root, head.iter()))
     for end = 0; prefix is Some(p); end = end + 1 {
-      found.read = @cmp.maximum(found.read, end + @romaji.LOOKAHEAD)
       if end > 0 &&
-        !found.ends.contains(end) &&
+        !ends.contains(end) &&
         !(dictionary.tokens(p) is []) &&
         !((is_word || end < SPLITTING_LETTERS) &&
         @romaji.splits_kana(symbols, end)) {
-        found.ends.push(end)
+        ends.push(end)
       }
       prefix = if is_letter(symbols.get(end)) {
         dictionary.advance(p, symbols[end].to_ascii_lowercase())
@@ -55,24 +54,19 @@ fn continued_ends(
       }
     }
   }
-  found
+  ends
 }
 
 ///|
-/// 記号列の先頭から始まる語 `edges` を、左文脈の英単語の続き (`Git` の後の `hub`) が必ず優先されるようにしたものと、そのために読んだ範囲の終わり。
+/// 記号列の先頭から始まる語 `edges` を、左文脈の英単語の続き (`Git` の後の `hub`) が必ず優先されるようにしたもの。
 /// かなとして読める綴りは、助詞 (`printer` の後の `no`) のことが多いので、優先しない。
-fn Search::prefer_continuation(
-  self : Search,
+fn prefer_continuation(
+  dictionary : @dictionary.Dictionary,
+  left : String,
   symbols : ArrayView[Char],
   edges : Array[Edge],
-) -> (Array[Edge], Int32) {
-  let { dictionary, left, .. } = self
-  let { ends, read, } = continued_ends(
-    dictionary,
-    trailing_letters(left),
-    symbols,
-  )
-  let words = ends
+) -> Array[Edge] {
+  let words = continued_ends(dictionary, trailing_letters(left), symbols)
     .iter()
     .filter(end => !@romaji.is_kana(symbols[:end]))
     .map(end => {
@@ -81,23 +75,23 @@ fn Search::prefer_continuation(
     })
     .to_array()
   if words is [] {
-    return (edges, read)
+    return edges
   }
   let others = edges.map(edge => {
     let cost = edge.token.cost + @lattice.SPLIT_ENGLISH_COST
     { ..edge, token: { ..edge.token, cost, }, }
   })
-  ([..words, ..others], read)
+  [..words, ..others]
 }
 
 ///|
 /// 記号列の全体が、左文脈の英単語の続きなら、打鍵のままの綴り (`pia` の後の `no`) と、続きを補った綴り (`Andr` の後の `oi` → oid)。続きでなければ None
 /// 打ち終えた英単語に続くかなは、助詞のことが多いので補わない (`key` の後の `wo` を word にしない)。
-fn Search::continuations(self : Search) -> Array[String]? {
+fn Lattice::continuations(self : Lattice) -> Array[String]? {
   let { dictionary, symbols, .. } = self
   let head = trailing_letters(self.left)
   let typed = String::from_array(symbols)
-  let is_whole = continued_ends(dictionary, head, symbols).ends.contains(
+  let is_whole = continued_ends(dictionary, head, symbols).contains(
     symbols.length(),
   )
   let word = [..head, ..symbols.map(c => c.to_ascii_lowercase())]

@@ -142,32 +142,20 @@ fn kana_corrections(
 }
 
 ///|
-/// `kana_corrections` が `at` のために読む範囲の終わり。`is_laughter` は、`w` の並びの次まで読む。
-fn corrections_read(symbols : ArrayView[Char], at : Int32) -> Int32 {
-  let mut read = at + 7
-  while symbols.get(read - 1) is Some('w') {
-    read += 1
-  }
-  read
-}
-
-///|
-/// `at` から始まり、打ち間違いを 1 か所直した、日本語の語すべてと、そのために読んだ範囲の終わり。`corrections` は、記号列の位置ごとの解釈。
+/// `at` から始まり、打ち間違いを 1 か所直した、日本語の語すべて。`corrections` は、記号列の位置ごとの解釈。
 /// 終わりの位置とコストが `worth` を満たさない語は含めない。
-fn corrected_edges(
+fn corrected_japanese(
   dictionary : @dictionary.Dictionary,
   symbols : ArrayView[Char],
   at : Int32,
   corrections : ArrayView[Array[Correction]],
   worth : (Int32, Int32) -> Bool,
-) -> (Array[Edge], Int32) {
+) -> Array[Edge] {
   let edges = []
-  let mut read = at
   // 最後の 2 つは、綴りと直した打ち間違いのコスト・直したかどうか
   let stack = [(at, dictionary.japanese(), "", [], 0, false)]
   while stack.pop()
         is Some((position, prefix, reading, ends, typed_cost, is_corrected)) {
-    read = @cmp.maximum(read, corrections_read(symbols, position))
     // 打鍵を 1 つも使わない語は作らない
     if is_corrected && position > at && worth(position, typed_cost) {
       for token in dictionary.tokens(prefix) {
@@ -209,112 +197,93 @@ fn corrected_edges(
       }
     }
   }
-  (edges, read)
+  edges
 }
 
 ///|
-/// 打ち間違いを `typos` か所まで直した変換を、コストの低い順に最大 `limit` 個返す。`typed` は、打鍵のとおりの変換 (`run` の結果)。
+/// 打ち間違いを `typos` か所まで直した変換を、コストの低い順に最大 `limit` 個返す。`typed` は、打鍵のとおりの、位置ごとの変換。`known` にある変換は除く。
 ///
 /// 直した変換は、打鍵のとおりの変換を押し出さないように、分けて探す。語をつなぐたびに、打鍵のとおりの変換より低コストの
 /// ものだけを残すので、正しい打鍵ではほとんど残らず、時間もかからない。
-fn Search::correct(
-  self : Search,
-  typed : Array[Path],
+fn Lattice::correct(
+  self : Lattice,
+  typed : Array[Array[Path]],
+  known : Array[Path],
   limit : Int32,
   typos~ : Int32,
 ) -> Array[Path] {
-  let { dictionary, symbols, chunks, columns, unfinished, .. } = self
-  let length = symbols.length()
+  let length = self.symbols.length()
   // 位置ごとの、打鍵のとおりの変換の最小のコスト。
   // かなの綴りの途中では高くなるので、後ろの位置のコストも超えないようにする
-  let limits = columns.map(column => lowest_cost(column.paths))
+  let limits = typed.map(lowest_cost)
   for at = length - 1; at >= 0; at = at - 1 {
     limits[at] = @cmp.minimum(limits[at], limits[at + 1])
   }
-  // `run` が残した途中結果のうち、`limits` も同じ範囲だけを読んだものを引き継ぐ
-  let mut same = 0
-  while limits.get(same) is Some(limit) && self.limits.get(same) == Some(limit) {
-    same += 1
-  }
-  if self.corrected.length() != typos {
-    self.corrected.clear()
-    self.corrected.append(Array::makei(typos, _ => []))
-  }
-  let start = self.corrected.fold(init=length, (start, columns) => {
-    @cmp.minimum(start, unchanged(columns, same))
-  })
-  self.limits = limits
   let corrections = Array::makei(length, _ => [])
-  for chunk in chunks {
-    let typos_end = chunk.typos_ends.0
-    for at in @cmp.maximum(chunk.start, start)..<typos_end {
-      corrections[at] = kana_corrections(symbols[:chunk.end], at, typos_end)
+  // 位置ごとの区間
+  let chunks = []
+  for chunk in self.chunks {
+    let (typos_end, _) = chunk.typos_ends
+    for at in chunk.start..<typos_end {
+      corrections[at] = kana_corrections(
+        self.symbols[:chunk.end],
+        at,
+        typos_end,
+      )
+    }
+    for _ in chunk.start..<=chunk.end {
+      chunks.push(chunk)
     }
   }
-  // `start` より前は、引き継いだ途中結果に含まれる
-  let join_limits = limits.mapi((at, limit) => {
-    if at < start {
-      @int.MIN_VALUE
-    } else {
-      limit
-    }
-  })
   let corrected = []
-  let mut fewer = columns
-  for found in self.corrected {
-    found.truncate(start)
-    let reached = Reached::all(length)
-    let mut chunk = 0
-    for at in 0..<length {
-      if at > chunks[chunk].end {
-        chunk += 1
-      }
-      let { end, typos_ends: (_, english_end), .. } = chunks[chunk]
-      let before = fewer[at].paths
-      if at >= start {
-        let paths = reached[at].prune()
-        let (edges, read) = if before is [] || at >= english_end {
-          ([], at + 1)
-        } else {
-          let lowest = lowest_cost(before)
-          let symbols = symbols[:end]
-          let worth = (end, cost) => lowest + cost < limits[end]
-          let (japanese, read) = corrected_edges(
-            dictionary, symbols, at, corrections, worth,
-          )
-          let (english, english_read) = corrected_english(
-            dictionary,
-            symbols,
-            at,
-            english_end,
-            // 続きを打つと別の語になるので、直すと表示が打鍵のたびに変わる (`inter` → winter)
-            (end, cost) => {
-              (!unfinished || end <= english_end) && worth(end, cost)
-            },
-            names=self.names,
-          )
-          let read = @cmp.maximum(read, english_read)
-          // 空白で終わる区間の終わりは、続きを打っても変わらない
-          let read = if end < length {
-            @cmp.minimum(read, end + 1)
-          } else {
-            read
-          }
-          ([..japanese, ..english], read)
-        }
-        found.push({ paths, edges, read, })
-      }
-      let { paths, edges, .. } = found[at]
-      self.join(at, paths, columns[at].edges, join_limits, reached)
-      self.join(at, before, edges, join_limits, reached)
-    }
-    corrected.append(reached[length].paths().to_array())
-    fewer = found
+  let mut fewer = typed
+  for _ in 0..<typos {
+    let before = fewer
+    fewer = self.sweep(None, 0, length, at => limits[at], (at, paths) => {
+      let edges = self.corrected_edges(
+        chunks[at],
+        at,
+        corrections,
+        lowest_cost(before[at]),
+        limits,
+      )
+      [(paths, self.edges[at]), (before[at], edges)]
+    })
+    corrected.append(fewer[length])
   }
-  corrected.retain(path => !typed.iter().any(t => t.text == path.text))
-  connect(dictionary, corrected, @dictionary.boundary, limit).filter(path => {
-    path.cost < typed[0].cost
-  })
+  let best = self.best(typed[length], 1)
+  corrected.retain(path => !known.iter().any(k => k.text == path.text))
+  self.best(corrected, limit).filter(path => path.cost < best[0].cost)
+}
+
+///|
+/// 区間 `chunk` の `at` から始まり、打ち間違いを 1 か所直した語のうち、`at` までの最小のコスト `lowest` の変換につないだコストが `limits` より低いもの
+fn Lattice::corrected_edges(
+  self : Lattice,
+  chunk : Chunk,
+  at : Int32,
+  corrections : Array[Array[Correction]],
+  lowest : Int32,
+  limits : Array[Int32],
+) -> Array[Edge] {
+  let (_, english_end) = chunk.typos_ends
+  if lowest == @int.MAX_VALUE || at >= english_end {
+    return []
+  }
+  let { dictionary, unfinished, names, .. } = self
+  let symbols = self.symbols[:chunk.end]
+  let worth = (end, cost) => lowest + cost < limits[end]
+  let japanese = corrected_japanese(dictionary, symbols, at, corrections, worth)
+  let english = corrected_english(
+    dictionary,
+    symbols,
+    at,
+    english_end,
+    // 続きを打つと別の語になるので、直すと表示が打鍵のたびに変わる (`inter` → winter)
+    (end, cost) => (!unfinished || end <= english_end) && worth(end, cost),
+    names~,
+  )
+  [..japanese, ..english]
 }
 
 ///|
@@ -328,7 +297,7 @@ fn lowest_cost(paths : Array[Path]) -> Int32 {
 const CORRECTED_ENGLISH_LETTERS : Int32 = 4
 
 ///|
-/// `at` から始まり、`typos_end` より前の打ち間違いを 1 か所直した、英単語すべてと、そのために読んだ範囲の終わり。
+/// `at` から始まり、`typos_end` より前の打ち間違いを 1 か所直した、英単語すべて。
 /// 打鍵のとおりで英単語になる綴りと、大文字か数字を含む綴り (`Fireship`・`x264`) は直さない。一覧に無い名前 (`sshd`) を、綴りが近いだけの名前にもしない。
 /// 終わりの位置とコストが `worth` を満たさない語は含めない。`names` は、英単語を辞書の表記にするか。
 fn corrected_english(
@@ -338,21 +307,19 @@ fn corrected_english(
   typos_end : Int32,
   worth : (Int32, Int32) -> Bool,
   names~ : Bool,
-) -> (Array[Edge], Int32) {
+) -> Array[Edge] {
   let is_lowercase = i => symbols.get(i) is Some('a'..<='z')
-  let mut read = at + 1
   let is_name = i => {
     symbols.get(i) is Some(c) && (c.is_ascii_digit() || c.is_ascii_uppercase())
   }
   guard !is_name(at - 1) && dictionary.english() is Some(root) else {
-    return ([], read)
+    return []
   }
   // 終わりの位置・表記・品詞ごとの、最小のコストの語
   let found : Map[(Int32, String, @dictionary.PartOfSpeech), Edge] = Map([])
   // 位置・見出し・直した綴り・直した打ち間違いのコスト・直したかどうか
   let stack = [(at, root, "", 0, false)]
   while stack.pop() is Some((position, prefix, spelling, typo, is_corrected)) {
-    read = @cmp.maximum(read, position + 2)
     if is_corrected &&
       spelling.length() >= CORRECTED_ENGLISH_LETTERS &&
       !dictionary.is_english(String::from_array(symbols[at:position])) &&
@@ -407,5 +374,5 @@ fn corrected_english(
       }
     }
   }
-  (found.values().to_array(), read)
+  found.values().to_array()
 }

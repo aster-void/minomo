@@ -1,11 +1,11 @@
 ///|
 /// 選んだ `/` と `.` の解釈の変換
 priv struct Interpreted {
-  search : Search
+  lattice : Lattice
   ranked : Ranked
   /// 選ばなかった解釈の 1 位の変換
   others : Array[String]
-  /// `Decided` の `separated`
+  /// 綴りからは決まらない `/` と `.` を、綴りごとに日本語の区切りとみなしたか
   separated : Array[Bool]
 }
 
@@ -15,15 +15,7 @@ priv struct Interpreted {
 const AFTER_ENGLISH_PENALTY : Double = 15
 
 ///|
-/// 綴りからは決まらない `/` と `.` の解釈を決めた打鍵と、綴りごとに日本語の区切りとみなしたか
-priv struct Decided {
-  left : String
-  symbols : Array[Char]
-  separated : Array[Bool]
-}
-
-///|
-/// 変換結果を返す。引数は `rank_symbols` と同じ。
+/// 変換結果を返す。`unfinished` は、打ちかけの入力かどうか。`as_japanese` なら、左文脈が英語の文でも、日本語とも読める綴りを英単語とみなさない。
 /// 綴りからは決まらない `/` と `.` は、パスの一部と日本語の区切り (`・`・`。`) のそれぞれで変換し、1 位どうしを比べて決める。
 /// 打ちかけのローマ字は、続きを打つと変わる変換になるので、それを除いた打鍵で決める。
 fn Kurione::rank(
@@ -43,17 +35,9 @@ fn Kurione::rank(
     self.separators(symbols).ambiguous is [] {
     []
   } else {
-    let settled = symbols[:end].to_owned()
-    // 直前の打鍵で決めていることが多い
-    if self.decided.left == left && self.decided.symbols == settled {
-      self.decided.separated
-    } else {
-      interpret(settled, []).separated
-    }
+    interpret(symbols[:end].to_owned(), []).separated
   }
-  let interpreted = interpret(symbols, decided)
-  self.decided = { left, symbols, separated: interpreted.separated, }
-  interpreted
+  interpret(symbols, decided)
 }
 
 ///|
@@ -89,34 +73,43 @@ fn Kurione::interpret(
 ) -> Interpreted raise @engine.EngineError {
   let { separators, ambiguous, } = self.separators(symbols)
   let mut symbols = @path.separate(symbols, separators)
-  let rank = (search, symbols) => {
-    self.rank_symbols(search, left, symbols, unfinished~, as_japanese~)
+  let in_english = !as_japanese && continues_sentence(left)
+  let rank = symbols => {
+    let lattice = Lattice::new(
+      self.dictionary,
+      symbols,
+      left~,
+      unfinished~,
+      in_english~,
+      names=self.names,
+    )
+    (lattice, self.rank_lattice(lattice))
   }
-  // 選んだ解釈の探索と、もう一方
-  let mut searches = self.searches
-  let mut ranked = rank(searches.0, symbols)
+  let (lattice, ranked) = rank(symbols)
+  let mut lattice = lattice
+  let mut ranked = ranked
   let others = []
   let separated = []
   for i, positions in ambiguous {
     // 英語の文の中では、日本語の区切りにしない
-    if searches.0.is_english(positions[0]) {
+    if lattice.is_english(positions[0]) {
       separated.push(false)
       continue
     }
     let other_symbols = @path.separate(symbols, positions)
-    let other = rank(searches.1, other_symbols)
+    let (other_lattice, other) = rank(other_symbols)
     let is_separator = match (decided.get(i), ranked.best(), other.best()) {
       (Some(decided), _, _) => decided
       (None, Some(path), Some(japanese)) =>
-        self.is_separator(searches.1, positions, path, japanese)
+        self.is_separator(other_lattice, positions, path, japanese)
       _ => false
     }
     separated.push(is_separator)
     let unchosen = if is_separator {
       let unchosen = ranked
       symbols = other_symbols
+      lattice = other_lattice
       ranked = other
-      searches = (searches.1, searches.0)
       unchosen
     } else {
       other
@@ -125,19 +118,19 @@ fn Kurione::interpret(
       others.push(path.text)
     }
   }
-  { search: searches.0, ranked, others, separated, }
+  { lattice, ranked, others, separated, }
 }
 
 ///|
-/// 綴りからは決まらない `positions` を、日本語の区切りとみなすか。`path` と `japanese` は、それぞれの解釈で変換した 1 位で、`search` は `japanese` の探索
+/// 綴りからは決まらない `positions` を、日本語の区切りとみなすか。`path` と `japanese` は、それぞれの解釈で変換した 1 位で、`lattice` は `japanese` の語のグラフ
 fn Kurione::is_separator(
   self : Kurione,
-  search : Search,
+  lattice : Lattice,
   positions : Array[Int32],
   path : Path,
   japanese : Path,
 ) -> Bool raise @engine.EngineError {
-  guard self.score(search, [path, japanese]) is Some([point, japanese_point]) else {
+  guard self.score(lattice, [path, japanese]) is Some([point, japanese_point]) else {
     return false
   }
   let words = japanese.words.to_array()

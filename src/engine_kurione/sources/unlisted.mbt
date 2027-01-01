@@ -14,7 +14,7 @@ pub const UNLISTED_SYMBOL_COST : Int32 = 3000
 
 ///|
 /// 辞書に無い文字
-pub let unlisted : @lattice.EdgeSource = @lattice.EdgeSource::in_chunk(position => {
+pub let unlisted : @lattice.EdgeSource = EdgeSource(position => {
   let { dictionary, symbols, at, .. } = position
   let parts = dictionary.unlisted()
   let edge = (length, surface, part, cost) => Edge::{
@@ -56,9 +56,7 @@ pub let unlisted : @lattice.EdgeSource = @lattice.EdgeSource::in_chunk(position 
       ends: Array::makei(symbols.length() - at, i => at + i + 1),
     })
   }
-  let edges = edges.filter(edge => {
+  edges.filter(edge => {
     !(edge.kind is Japanese && position.is_path_part(edge.end))
   })
-  // 打ちかけのローマ字かどうかを決めるために、続きのかなの綴りを読む
-  (edges, at + @romaji.LOOKAHEAD)
 })

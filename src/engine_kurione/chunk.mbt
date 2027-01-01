@@ -7,14 +7,13 @@ priv struct Chunk {
   /// 英単語・数字・記号だけの区間なら、その英単語。日本語を含むか、空白を含まず、英語の文の続きでもない打鍵の区間なら None
   english : Array[SpacedWord]?
   /// 普通の英単語でもある名前 (`notion`) を、打鍵のままにするか
-  mut keeps_common : Bool
+  keeps_common : Bool
   /// 日本語と英単語の、打ち間違いを直す範囲の終わり。英単語だけの区間では、どちらも `start`
   typos_ends : (Int32, Int32)
 }
 
 ///|
 /// 英単語だけの区間の中の英単語
-#derive(Eq)
 priv struct SpacedWord {
   start : Int32
   end : Int32
@@ -33,14 +32,6 @@ let contractions : ReadOnlyArray[String] = [
 ]
 
 ///|
-/// 途中結果を引き継げるか。日本語を含む区間の終わりが変わったときに引き継げる範囲は、`Column` の `read` が決める。
-fn Chunk::is_same(self : Chunk, other : Chunk) -> Bool {
-  self.start == other.start &&
-  self.english == other.english &&
-  self.keeps_common == other.keeps_common
-}
-
-///|
 /// 打ち終えた英単語の区間か。記号だけの区間 (`->`) は含まない。
 fn Chunk::is_english_word(self : Chunk) -> Bool {
   self.english is Some([_, ..] as words) &&
@@ -48,12 +39,10 @@ fn Chunk::is_english_word(self : Chunk) -> Bool {
 }
 
 ///|
-/// 記号列を空白で区切る。`known` は、先頭の `same` 文字が同じ記号列の結果。`in_english` は、英語の文の続きとみなすか。
+/// 記号列を空白で区切る。`in_english` は、英語の文の続きとみなすか。
 fn chunks(
   dictionary : @dictionary.Dictionary,
   symbols : ArrayView[Char],
-  known : Array[Chunk],
-  same : Int32,
   unfinished~ : Bool,
   in_english~ : Bool,
 ) -> Array[Chunk] {
@@ -61,11 +50,8 @@ fn chunks(
   let may_be_english = in_english || symbols.contains(' ')
   for start = 0; start <= symbols.length(); {
     let end = chunk_end(symbols, start)
-    let known = known.get(chunks.length())
     let english = if !may_be_english {
       None
-    } else if known is Some(known) && known.end == end && end < same {
-      known.english
     } else {
       english_words(
         dictionary,
@@ -85,10 +71,10 @@ fn chunks(
   }
   let is_empty = (chunk : Chunk) => chunk.start == chunk.end
   let is_alone = chunks.iter().filter(chunk => !is_empty(chunk)).count() == 1
-  for i, chunk in chunks {
-    let is_english = i => chunks.get(i) is Some(c) && c.is_english_word()
+  let is_english = i => chunks.get(i) is Some(c) && c.is_english_word()
+  chunks.mapi((i, chunk) => {
     // 日本語を含む区間の変換は、隣の区間によらない
-    chunk.keeps_common = chunk.english is Some(_) &&
+    let keeps_common = chunk.english is Some(_) &&
       (
         (i == 0 && in_english) ||
         is_english(i - 1) ||
@@ -96,8 +82,8 @@ fn chunks(
         // `make` だけでは、名前か、英語の文の書き出しかが決まらない。空白を打つ前から名前と表示している綴り (`slack`) は変えない
         (is_alone && @romaji.is_readable(symbols[:chunk.end], chunk.start))
       )
-  }
-  chunks
+    { ..chunk, keeps_common, }
+  })
 }
 
 ///|
@@ -201,9 +187,9 @@ fn spaced_word(
   }
   let prefixes = @sources.prefix_ends(symbols, at)
   if symbols[at:end] is ['I' | 'i'] ||
-    @sources.stem_ends(dictionary, symbols, at).ends.contains(end) ||
-    @sources.prefixed_ends(dictionary, symbols, at, prefixes).ends.contains(end) ||
-    (symbols.get(end) == Some('-') && prefixes.ends.contains(end)) {
+    @sources.stem_ends(dictionary, symbols, at).contains(end) ||
+    @sources.prefixed_ends(dictionary, symbols, at, prefixes).contains(end) ||
+    (symbols.get(end) == Some('-') && prefixes.contains(end)) {
     return word(false)
   }
   // `wasn't` の `wasn`
@@ -329,16 +315,16 @@ const SPACED_COST : Int32 = 4000
 const OTHER_SPELLING_COST : Int32 = 5000
 
 ///|
-/// 直前の `run` の記号列の位置 `at` が、英単語だけの区間にあるか
-fn Search::is_english(self : Search, at : Int32) -> Bool {
+/// 記号列の位置 `at` が、英単語だけの区間にあるか
+fn Lattice::is_english(self : Lattice, at : Int32) -> Bool {
   self.chunks.any(chunk => {
     chunk.start <= at && at < chunk.end && chunk.english is Some(_)
   })
 }
 
 ///|
-/// 直前の `run` の記号列の、英単語だけの区間のほかを、かなにしたもの
-fn Search::kana(self : Search) -> String {
+/// 記号列の、英単語だけの区間のほかを、かなにしたもの
+fn Lattice::kana(self : Lattice) -> String {
   self.chunks
   .map(chunk => {
     let symbols = self.symbols[chunk.start:chunk.end]
@@ -352,12 +338,12 @@ fn Search::kana(self : Search) -> String {
 }
 
 ///|
-/// 直前の `run` か `correct` の結果 `paths` の語のうち、zenz に採点させる語と、その左文脈。
+/// 変換 `paths` の語のうち、zenz に採点させる語と、その左文脈。
 ///
 /// 先頭と末尾の、英単語だけの区間の並びは、どの変換でも同じなので採点しない。先頭の並びは左文脈に加え、末尾の並びは除く。
 /// 除かないと、英語の文を打つ間も、日本語を含む区間の採点をやり直す。
-fn Search::scored_words(
-  self : Search,
+fn Lattice::scored_words(
+  self : Lattice,
   paths : Array[Path],
 ) -> (String, Array[ArrayView[Edge]]) {
   let words = paths.map(path => path.words.to_array()[:])

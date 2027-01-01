@@ -17,15 +17,15 @@ pub let japanese : @lattice.EdgeSource
 
 pub let listed : @lattice.EdgeSource
 
-pub fn listed_edges(@dictionary.Dictionary, ArrayView[Char], Int32, names~ : Bool) -> (Array[@lattice.Edge], Int32)
+pub fn listed_edges(@dictionary.Dictionary, ArrayView[Char], Int32, names~ : Bool) -> Array[@lattice.Edge]
 
-pub fn prefix_ends(ArrayView[Char], Int32) -> Ends
+pub fn prefix_ends(ArrayView[Char], Int32) -> Array[Int32]
 
-pub fn prefixed_ends(@dictionary.Dictionary, ArrayView[Char], Int32, Ends) -> Ends
+pub fn prefixed_ends(@dictionary.Dictionary, ArrayView[Char], Int32, Array[Int32]) -> Array[Int32]
 
 pub let spellings : @lattice.EdgeSource
 
-pub fn stem_ends(@dictionary.Dictionary, ArrayView[Char], Int32) -> Ends
+pub fn stem_ends(@dictionary.Dictionary, ArrayView[Char], Int32) -> Array[Int32]
 
 pub let suffix : @lattice.EdgeSource
 
@@ -36,10 +36,6 @@ pub let unlisted : @lattice.EdgeSource
 // Errors
 
 // Types and methods
-pub(all) struct Ends {
-  ends : Array[Int32]
-  mut read : Int32
-}
 
 // Type aliases
 

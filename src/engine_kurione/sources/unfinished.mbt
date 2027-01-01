@@ -14,29 +14,32 @@ const UNFINISHED_LETTERS : Int32 = 4
 
 ///|
 /// 打っている途中の英単語 (`googl`)
-pub let unfinished : @lattice.EdgeSource = @lattice.EdgeSource::in_chunk(position => {
+pub let unfinished : @lattice.EdgeSource = EdgeSource(position => {
   let { dictionary, symbols, at, .. } = position
   let end = symbols.length()
-  let mut prefix = dictionary.english()
-  let mut read = at
-  while read < end && prefix is Some(p) {
-    prefix = dictionary.advance(p, symbols[read].to_ascii_lowercase())
-    read += 1
+  guard dictionary
+    .english()
+    .bind(root => {
+      dictionary.advance_all(
+        root,
+        symbols[at:].iter().map(c => c.to_ascii_lowercase()),
+      )
+    })
+    is Some(prefix) else {
+    return []
   }
-  guard prefix is Some(p) else { return ([], read) }
   let edge = cost => {
     let surface = String::from_array(symbols[at:])
     english(at, end, surface, dictionary.unlisted().noun, cost)
   }
-  let edges = if !@romaji.is_readable(symbols, at) {
+  if !@romaji.is_readable(symbols, at) {
     [edge(unfinished_english_cost(end - at))]
   } else if position.unfinished &&
     end - at >= UNFINISHED_LETTERS &&
-    dictionary.lowest_cost(p) is Some(cost) &&
+    dictionary.lowest_cost(prefix) is Some(cost) &&
     cost < position.japanese.force().lowest {
     [edge(cost + UNFINISHED_READABLE_COST)]
   } else {
     []
   }
-  (edges, end + 1)
 })

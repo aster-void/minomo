@@ -9,18 +9,17 @@ priv struct Variant {
 
 ///|
 /// `path` の中の、続く `SPAN` 語までの 1 か所だけを替えた変換を、コストと打ち間違いの減点の小さい順に最大 `limit` 個返す。`known` にあるものは除く。
-/// `path` は、直前の `run` か `correct` の結果。
 ///
-/// `run` の候補は、長い文では、安く替えられる語だけを替えたものばかりになる。
-fn Search::variants(
-  self : Search,
+/// `best` の候補は、長い文では、安く替えられる語だけを替えたものばかりになる。
+fn Lattice::variants(
+  self : Lattice,
   path : Path,
   known : Array[Path],
   limit : Int32,
 ) -> Array[Variant] {
-  let { dictionary, symbols, columns, .. } = self
+  let { dictionary, symbols, .. } = self
   let words = path.words.to_array()
-  // 1 語だけの文では、`run` の候補が足りている
+  // 1 語だけの文では、`best` の候補が足りている
   if words.length() == 1 {
     return []
   }
@@ -47,23 +46,15 @@ fn Search::variants(
         replaced.push(before[from].append_word(dictionary, edge))
       }
       if to - from <= SPAN {
-        let limits = Array::makei(symbols.length() + 1, at => {
-          if at <= end {
-            @int.MAX_VALUE
-          } else {
-            @int.MIN_VALUE
-          }
+        let limits = _ => @int.MAX_VALUE
+        let paths = self.sweep(Some(before[from]), start, end, limits, (
+          at,
+          paths,
+        ) => {
+          let literals = literals(dictionary, symbols, at, end)
+          [(paths, [..self.edges[at], ..literals])]
         })
-        let reached = Reached::all(end)
-        reached[start].0[before[from].right] = [before[from]]
-        for at in start..<end {
-          let edges = [
-            ..columns[at].edges,
-            ..literals(dictionary, symbols, at, end),
-          ]
-          self.join(at, reached[at].prune(), edges, limits, reached)
-        }
-        replaced.append(reached[end].paths().to_array())
+        replaced.append(paths[end])
         for edge in respelled(symbols, start, words[from:to]) {
           replaced.push(before[from].append_word(dictionary, edge))
         }
@@ -109,7 +100,7 @@ fn Path::unscored_cost(
 ///|
 /// `at` から始まり `end` までに終わる、一覧に無い英単語とみなせる綴り (`httpd`・`css2xyz`・`gtk-x`) すべて。
 /// ローマ字として読めず、前後のかなの綴りを途中で区切らないものだけなので、打ち間違いの無いローマ字にはほとんど無い。
-/// `run` では使わない。使うと、打ち間違いを直さずに英単語にする。
+/// `EdgeSource` にはしない。使うと、打ち間違いを直さずに英単語にする。
 fn literals(
   dictionary : @dictionary.Dictionary,
   symbols : ArrayView[Char],

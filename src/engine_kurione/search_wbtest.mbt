@@ -49,6 +49,12 @@ fn dictionary(words : Array[@dictionary.Word]) -> @dictionary.Dictionary raise {
 }
 
 ///|
+fn Lattice::paths(self : Lattice, limit : Int32) -> Array[Path] {
+  let typed = self.typed()
+  self.best(typed[typed.length() - 1], limit)
+}
+
+///|
 test "search" {
   let dictionary = dictionary([
     word("ぜん", 5000, "善"),
@@ -61,7 +67,7 @@ test "search" {
     word("ぶん", 300, "分"),
   ])
   let texts = (symbols : String) => {
-    Search::new(dictionary).run(symbols.to_array(), 2).map(p => p.text)
+    Lattice::new(dictionary, symbols.to_array()).paths(2).map(p => p.text)
   }
   // 英単語と日本語の語を、同じコストで比べる
   assert_eq(texts("zennno"), ["Zennの", "善の"])
@@ -79,10 +85,10 @@ test "search" {
   assert_eq(texts("Fireshipno")[0], "Fireshipの")
   assert_eq(texts("nonoFireship")[0], "ののFireship")
   let readings = (symbols : String) => {
-    Search::new(dictionary).run(symbols.to_array(), 2).map(p => p.reading())
+    Lattice::new(dictionary, symbols.to_array()).paths(2).map(p => p.reading())
   }
   let ends = (symbols : String) => {
-    Search::new(dictionary).run(symbols.to_array(), 2)[0].ends()
+    Lattice::new(dictionary, symbols.to_array()).paths(2)[0].ends()
   }
   assert_eq(ends("konnichiha"), [2, 3, 5, 8, 10])
   assert_eq(ends("openno"), [1, 2, 3, 4, 6])
@@ -102,60 +108,6 @@ test "search" {
 }
 
 ///|
-test "途中結果を引き継いでも、最初から探索した結果と一致する" {
-  let dictionary = dictionary([
-    word("ぜん", 5000, "善"),
-    word("の", 10, "の"),
-    word("こんにちは", 100, "こんにちは"),
-    word("れんあい", 100, "恋愛"),
-    word("れんない", 200, "連ない"),
-    word("れん", 50, "連", left=2, right=3),
-    word("きって", 100, "切手", right=2),
-    word("き", 90, "木", left=2),
-    word("って", 30, "って", left=3),
-  ])
-  let search = Search::new(dictionary)
-  let check = (symbols : String) => {
-    let show = (paths : Array[Path]) => {
-      paths.map(p => (p.cost, p.text, p.reading(), p.ends()))
-    }
-    let symbols = symbols.to_array()
-    for unfinished in [true, false] {
-      let convert = (search : Search) => {
-        let typed = search.run(symbols, 4, unfinished~)
-        (show(typed), show(search.correct(typed, 4, typos=2)))
-      }
-      assert_eq(convert(search), convert(Search::new(dictionary)))
-    }
-  }
-  for
-    line in [
-      "konnichihazennno", "rennainokitte", "OpennoFireshipkitte", "zennoxtsuno-n'a",
-      "Qui→etno5kittenn", "noquinoshitk", "kittenokitteno", "nozenn_openno", "konnnitihhanorennaikitteww",
-      "nooepnnozemnkitte", "nov3noxutf8kittexnono", "zenn prono zenn kitte", "rust kitteno rust is no",
-      "kitte zennpro openn kitteww", "foo_bar zenn/kitte rustno", "nozenn pronokitemkitte",
-      "nopreopennno", "opensunoopensno", "nois-rust-openkittepre-", "pre-open zenn is",
-      "きつてのkitteきつてきつて", "せんのきつて せん",
-    ] {
-    let symbols = line.to_array()
-    for end in 1..<=symbols.length() {
-      check(String::from_array(symbols[:end]))
-    }
-    for end in symbols.length()>..1 {
-      check(String::from_array(symbols[:end]))
-    }
-    // 途中の記号の変更
-    check(line)
-    for at in 0..<symbols.length() {
-      let changed = symbols.copy()
-      changed[at] = 'n'
-      check(String::from_array(changed))
-      check(line)
-    }
-  }
-}
-
-///|
 test "打ち間違いを直す" {
   let dictionary = dictionary([
     word("こんにちは", 100, "こんにちは"),
@@ -163,10 +115,9 @@ test "打ち間違いを直す" {
     word("かいぜん", 100, "改善"),
     word("あん", 100, "案"),
   ])
-  let search = Search::new(dictionary)
   let correct = (symbols : String, typos : Int32) => {
-    let typed = search.run(symbols.to_array(), 8, unfinished=false)
-    search.correct(typed, 1, typos~)
+    let lattice = Lattice::new(dictionary, symbols.to_array(), unfinished=false)
+    lattice.correct(lattice.typed(), lattice.paths(8), 1, typos~)
   }
   let corrected = (symbols, typos) => correct(symbols, typos).map(p => p.text)
   let cases = [
@@ -210,9 +161,8 @@ test "濁点・半濁点・小書きの付け忘れを補う" {
     word("がっ", 100, "ガッ"),
     word("ぱん", 100, "パン"),
   ])
-  let search = Search::new(dictionary)
   let convert = (symbols : String) => {
-    let path = search.run(symbols.to_array(), 1)[0]
+    let path = Lattice::new(dictionary, symbols.to_array()).paths(1)[0]
     (path.text, path.cost, path.ends())
   }
   assert_eq(convert("がつこう"), ("学校", 4100, [1, 2, 3, 4]))
@@ -231,11 +181,11 @@ test "濁点・半濁点・小書きの付け忘れを補う" {
 ///|
 test "英単語の打ち間違いを直す" {
   let dictionary = dictionary([word("の", 10, "の"), word("か", 10, "か")])
-  let search = Search::new(dictionary)
   let corrected = (symbols : String, unfinished : Bool) => {
-    let symbols = symbols.to_array()
-    let typed = search.run(symbols, 8, unfinished~)
-    search.correct(typed, 1, typos=1).map(path => (path.text, path.ends()))
+    let lattice = Lattice::new(dictionary, symbols.to_array(), unfinished~)
+    lattice
+    .correct(lattice.typed(), lattice.paths(8), 1, typos=1)
+    .map(path => (path.text, path.ends()))
   }
   let cases = [
     // 余計な字・抜け・別の字・入れ替わり
@@ -263,9 +213,14 @@ test "英単語の打ち間違いを直す" {
   assert_true(becomes_open("oepn", false))
   assert_false(becomes_open("openk", false))
   // 辞書の表記にしない設定
-  let search = Search::new(dictionary, names=false)
-  let typed = search.run("zennmka".to_array(), 8, unfinished=false)
-  assert_eq(search.correct(typed, 1, typos=1).map(p => p.text), ["zennか"])
+  let lattice = Lattice::new(
+    dictionary,
+    "zennmka".to_array(),
+    unfinished=false,
+    names=false,
+  )
+  let corrected = lattice.correct(lattice.typed(), [], 1, typos=1)
+  assert_eq(corrected.map(p => p.text), ["zennか"])
 }
 
 ///|
@@ -296,9 +251,8 @@ test "左文脈と表記を揃える" {
     word("はし", 100, "箸"),
     word("はし", 600, "橋"),
   ])
-  let search = Search::new(dictionary)
   let convert = (left : String, symbols : String) => {
-    search.run(symbols.to_array(), 1, left~)[0].text
+    Lattice::new(dictionary, symbols.to_array(), left~).paths(1)[0].text
   }
   assert_eq(convert("", "hara"), "腹")
   assert_eq(convert("原さん。", "hara"), "原")
@@ -318,11 +272,10 @@ test "1 か所だけを替えた変換" {
     word("ぶん", 300, "分"),
     word("んお", 100, "んお"),
   ])
-  let search = Search::new(dictionary)
   let variants = (symbols : String, limit : Int32) => {
-    let path = search.run(symbols.to_array(), 1, unfinished=false)[0]
-    search
-    .variants(path, [], limit)
+    let lattice = Lattice::new(dictionary, symbols.to_array(), unfinished=false)
+    lattice
+    .variants(lattice.paths(1)[0], [], limit)
     .map(v => (v.path.text, v.part.text, v.original.text))
   }
   // コストの低い順。比べるのは、替えた所の次の語まで
@@ -390,7 +343,7 @@ test "綴りから英単語とわかる語" {
     word("ほん", 100, "本"),
   ])
   let convert = (symbols : String) => {
-    Search::new(dictionary).run(symbols.to_array(), 1)[0].text
+    Lattice::new(dictionary, symbols.to_array()).paths(1)[0].text
   }
   let cases = [
     // 数字の前の綴り
@@ -410,19 +363,21 @@ test "拡張子か TLD の付いた名前" {
     word("ふぉ", 6000, "フォ"),
     word("ひらく", 100, "開く"),
   ])
-  let search = Search::new(dictionary)
   for name in ["foo.js", "src/app.ts", "example.com"] {
     let typed = "\{name}wohiraku"
     // 1 文字ずつ打っても、名前は変わらない
     for end in (name.length() - 1)..<=typed.length() {
-      let text = search.run(typed[:end].to_array(), 1)[0].text
+      let text = Lattice::new(dictionary, typed[:end].to_array()).paths(1)[0].text
       let shown = @cmp.minimum(end, name.length())
       assert_eq(
         (typed[:end].to_owned(), text[:shown].to_owned()),
         (typed[:end].to_owned(), typed[:shown].to_owned()),
       )
     }
-    assert_eq(search.run(typed.to_array(), 1)[0].text, "\{name}を開く")
+    assert_eq(
+      Lattice::new(dictionary, typed.to_array()).paths(1)[0].text,
+      "\{name}を開く",
+    )
   }
 }
 
@@ -449,7 +404,7 @@ test "2 つの変換の違う所" {
     word("ぜん", 5000, "善"),
   ])
   let differences = (symbols : String) => {
-    let paths = Search::new(dictionary).run(symbols.to_array(), 2)
+    let paths = Lattice::new(dictionary, symbols.to_array()).paths(2)
     let words = paths.map(path => path.words.to_array())
     Difference::between(words[0], words[1], word => word.token.surface).map(d => {
       (d.before, d.reading, d.texts)
@@ -468,7 +423,7 @@ test "`=` を含む語" {
     word("み=ご", 100, "ミ＝ゴ"),
   ])
   let convert = (symbols : String) => {
-    Search::new(dictionary).run(symbols.to_array(), 1)[0].text
+    Lattice::new(dictionary, symbols.to_array()).paths(1)[0].text
   }
   assert_eq(convert("mi=go"), "ミ＝ゴ")
   assert_eq(convert("go=mi"), "語=身")
@@ -481,9 +436,10 @@ test "空白を含む記号列" {
     word("ぷろの", 100, "プロの"),
     word("いて", 100, "居て"),
   ])
-  let search = Search::new(dictionary)
   let texts = (symbols : String) => {
-    search.run(symbols.to_array(), 4, unfinished=false).map(p => p.text)
+    Lattice::new(dictionary, symbols.to_array(), unfinished=false)
+    .paths(4)
+    .map(p => p.text)
   }
   let cases = [
     // 空白を含む見出しの語。空白を省いて打ってもよい
@@ -528,12 +484,10 @@ test "英語の文に続く記号列" {
     word("の", 10, "の"),
     word("いて", 100, "居て"),
   ])
-  let search = Search::new(dictionary)
   let text = (symbols : String, in_english : Bool) => {
-    search.run(symbols.to_array(), 1, in_english~)[0].text
+    Lattice::new(dictionary, symbols.to_array(), in_english~).paths(1)[0].text
   }
   assert_eq(text("no", true), "no")
-  // 途中結果を引き継がない
   assert_eq(text("no", false), "の")
   assert_eq(text("rust", false), "Rust")
   assert_eq(text("rust", true), "rust")
@@ -548,7 +502,7 @@ test "一覧の語から作った語" {
     word("おぺんする", 5000, "おぺんする"),
   ])
   let text = (symbols : String) => {
-    Search::new(dictionary).run(symbols.to_array(), 1)[0].text
+    Lattice::new(dictionary, symbols.to_array()).paths(1)[0].text
   }
   assert_eq(text("preopenno"), "preopenの")
   assert_eq(text("opensno"), "opensの")
@@ -578,8 +532,8 @@ test "打ちかけの英単語を補う" {
     word("おぺ", 100, "オペ"),
   ])
   let texts = (symbols : String) => {
-    let search = Search::new(dictionary)
-    search.completions(search.run(symbols.to_array(), 1)[0])
+    let lattice = Lattice::new(dictionary, symbols.to_array())
+    lattice.completions(lattice.paths(1)[0])
   }
   assert_eq(texts("noZen"), ["のZenn", "のZenn Pro"])
   assert_eq(texts("qui→"), ["quizlet"])
@@ -602,9 +556,9 @@ test "左文脈の英単語の続き" {
     word("ぺん", 10, "ペン"),
   ])
   let run = (left : String, symbols : String) => {
-    let search = Search::new(dictionary)
-    let best = search.run(symbols.to_array(), 1, left~)[0]
-    (best.text, search.completions(best))
+    let lattice = Lattice::new(dictionary, symbols.to_array(), left~)
+    let best = lattice.paths(1)[0]
+    (best.text, lattice.completions(best))
   }
   // 続きを打ち終えた綴りは、打鍵のままを 1 位にする
   assert_eq(run("これはRu", "st"), ("st", ["st"]))
@@ -629,7 +583,7 @@ test "左文脈の英単語の続き" {
 test "左文脈の英単語の続きの終わり" {
   let dictionary = dictionary([])
   let ends = (head : String, symbols : String) => {
-    continued_ends(dictionary, head.to_array(), symbols.to_array()).ends
+    continued_ends(dictionary, head.to_array(), symbols.to_array())
   }
   assert_eq(ends("ru", "stno"), [2])
   assert_eq(ends("", "rust"), [])

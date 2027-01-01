@@ -1,5 +1,8 @@
 ///|
-fn candidates(typed : String, purpose~ : @plugins.Purpose = Candidates) -> Array[String] raise {
+fn candidates(
+  typed : String,
+  purpose~ : @plugins.Purpose = Candidates,
+) -> Array[String] raise {
   let { candidates, .. } = @plugins.Plugin::on_convert(
     @letter_styles.LetterStyles::new(),
     { left: "", symbols: @plugins.typed_symbols(typed), purpose, },

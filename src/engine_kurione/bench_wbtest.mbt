@@ -6,14 +6,12 @@ test "探索" (b : @bench.T) {
     fail("環境変数 MINOMO_DICTIONARY が無い")
   }
   let dictionary = @dictionary.Dictionary::parse(@unix.read_file(path))
-  let symbols = "kinounokaigidehanashitanaiyouwomotonishiryouwoshuuseishitanodekakuninshitekudasai、moshimondaigaarebaashitanogozenchuumadenirenrakuwomoraerutotasukarimasu。sorekara、raishuunoyoteinitsuitemosoudansasetekudasai".to_array()
-  b.bench(name="1 文字ずつ打鍵", () => {
-    let search = Search::new(dictionary)
-    for end in 1..<=symbols.length() {
-      b.keep(search.run(symbols[:end].to_owned(), CANDIDATES))
-    }
-  })
-  b.bench(name="一括", () => {
-    b.keep(Search::new(dictionary).run(symbols, CANDIDATES))
-  })
+  let symbols = "kinounokaigidehanashitanaiyouwomotonishiryouwoshuuseishitanodekakuninshitekudasai、moshimondaigaarebaashitanogozenchuumadenirenrakuwomoraerutotasukarimasu。".to_array()
+  for length in [20, 40, 80, symbols.length()] {
+    b.bench(name="\{length} 字", () => {
+      let lattice = Lattice::new(dictionary, symbols[:length].to_owned())
+      let typed = lattice.typed()
+      b.keep(lattice.correct(typed, [], CORRECTED_CANDIDATES, typos=TYPOS))
+    })
+  }
 }

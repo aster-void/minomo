@@ -53,9 +53,8 @@ fn japanese_ends(
 const DIGIT_KANA : Int32 = 4
 
 ///|
-/// `at` から始まる、綴りから英単語とわかる一覧に無い語 (`Fireship`・`foo_bar`・`v3`) と、そのために読んだ範囲の終わり。
-/// 範囲は、小文字で始まる綴りでは、変数名とパスの一部かどうかのために読んだ範囲を含まない。
-pub let spellings : @lattice.EdgeSource = @lattice.EdgeSource::in_chunk(position => {
+/// `at` から始まる、綴りから英単語とわかる一覧に無い語 (`Fireship`・`foo_bar`・`v3`)
+pub let spellings : @lattice.EdgeSource = EdgeSource(position => {
   let { dictionary, symbols, at, .. } = position
   let edges = []
   let is_capitalized = symbols[at].is_ascii_uppercase()
@@ -68,7 +67,6 @@ pub let spellings : @lattice.EdgeSource = @lattice.EdgeSource::in_chunk(position
   let mut kana_end = at + 1
   let mut kana = 0
   let mut longest_kana = 0
-  let mut read = at + 1
   for end = at + 1; is_letter(symbols.get(end - 1)); end = end + 1 {
     if kana_end < end {
       match @romaji.units(symbols, kana_end) {
@@ -83,14 +81,10 @@ pub let spellings : @lattice.EdgeSource = @lattice.EdgeSource::in_chunk(position
       }
       longest_kana = @cmp.maximum(longest_kana, kana)
     }
-    // 型番やバージョン (`v3`・`utf8`)。`read` を短くするため、長い綴りは終わりまで読まない
-    let may_have_digit = longest_kana < DIGIT_KANA
-    if is_capitalized || may_have_digit {
-      read = end + @romaji.LOOKAHEAD
-    }
     if (is_capitalized && end - at > 1) ||
       (
-        may_have_digit &&
+      // 型番やバージョン (`v3`・`utf8`)
+        longest_kana < DIGIT_KANA &&
         symbols.get(end) is Some('0'..<='9') &&
         !@romaji.is_kana(symbols[at:end]) &&
         !@romaji.splits_kana(symbols, at)
@@ -107,5 +101,5 @@ pub let spellings : @lattice.EdgeSource = @lattice.EdgeSource::in_chunk(position
       edges.push({ ..edge, token: { ..edge.token, cost, }, })
     }
   }
-  (edges, read)
+  edges
 })

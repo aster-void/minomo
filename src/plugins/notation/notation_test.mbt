@@ -203,12 +203,10 @@ test "区切りは、綴りの途中なら 1 文字ずつ、終わっていれ�
 ///|
 test "予測は件数で切らない" {
   let commands = @notation.Commands::new(emoji=() => {
-    Array::makei(12, i => {
-      @notation.Emoji::{
-        text: "E\{i}",
-        names: ["many\{i}"],
-        keywords: [],
-      }
+    Array::makei(12, i => @notation.Emoji::{
+      text: "E\{i}",
+      names: ["many\{i}"],
+      keywords: [],
     })
   })
   let { suggestions, .. } = @plugins.Plugin::on_convert(

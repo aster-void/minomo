@@ -17,11 +17,11 @@ fn max_cost(symbols : ArrayView[Char], at : Int32) -> Int32 {
 }
 
 ///|
-/// 1 位の変換 `best` の、末尾の打ちかけの英単語を補った文字列 (`私は Andr` → 私は Android)。`best` は、直前の `run` か `correct` の結果。
+/// 1 位の変換 `best` の、末尾の打ちかけの英単語を補った文字列 (`私は Andr` → 私は Android)。
 ///
 /// 一覧に無い綴りは、`best` では途中で区切られることがある (`kuber` → く BER) ので、`best` の語の境界のうち、綴りが英単語の先頭と一致する最も前の位置から補う。
 /// その範囲を `best` が日本語だけで読めば (`docu` → 独・`desut` → ですt)、英単語の途中とみなさない。ただし、左文脈の英単語の続きは、日本語で読めても補う。
-fn Search::completions(self : Search, best : Path) -> Array[String] {
+fn Lattice::completions(self : Lattice, best : Path) -> Array[String] {
   if self.continuations() is Some(texts) {
     return texts
   }

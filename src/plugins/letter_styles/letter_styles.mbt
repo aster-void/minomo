@@ -17,7 +17,7 @@ fn parse_gyaru(text : String) -> Map[Char, Array[String]] {
       continue
     }
     let fields = line.split("\t").map(s => s.to_owned()).to_array()
-    guard fields is [key, ..variants] && key.char_length() == 1 else {
+    guard fields is [key, .. variants] && key.char_length() == 1 else {
       abort("gyaru.tsv: \{line}")
     }
     table[key.get_char(0).unwrap()] = variants.to_owned()
@@ -98,7 +98,11 @@ fn styled_word(word : String, style : Int32) -> String? {
 }
 
 ///|
-pub impl @plugins.Plugin for LetterStyles with fn on_convert(self, request, next~) {
+pub impl @plugins.Plugin for LetterStyles with fn on_convert(
+  self,
+  request,
+  next~,
+) {
   let response = next(request)
   let typed = request.typed()
   guard request.purpose is (Live | Candidates) &&
@@ -109,7 +113,7 @@ pub impl @plugins.Plugin for LetterStyles with fn on_convert(self, request, next
   let added = []
   if typed.char_length() == 1 {
     let c = typed.get_char(0).unwrap()
-    let key = if c is 'a'..<='z' {
+    let key = if c is ('a'..<='z') {
       (c.to_int() - 'a'.to_int() + 'A'.to_int()).unsafe_to_char()
     } else {
       c
@@ -123,7 +127,12 @@ pub impl @plugins.Plugin for LetterStyles with fn on_convert(self, request, next
       added.push(word)
     }
   }
-  let known = Set::from_array([response.candidates.first.text, ..response.candidates.rest.map(c => c.text)])
+  let known = Set::from_array(
+    [
+      response.candidates.first.text,
+      ..response.candidates.rest.map(c => c.text),
+    ],
+  )
   let unique = added.filter(text => known.insert_and_check(text))
   let { first, rest, } = response.candidates
   let candidates = unique.map(@engine.Candidate::plain)

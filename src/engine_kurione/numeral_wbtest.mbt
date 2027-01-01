@@ -34,7 +34,7 @@ test "助数詞の付いた漢数字だけを、算用数字にする" {
     word("と", 0, "と"),
   ])
   let arabic = (symbols : String) => {
-    Search::new(dictionary).run(symbols.to_array(), 1)[0]
+    Lattice::new(dictionary, symbols.to_array()).paths(1)[0]
     .with_arabic_numerals(dictionary)
     .map(path => path.text)
   }

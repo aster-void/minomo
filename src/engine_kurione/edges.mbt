@@ -4,13 +4,12 @@ using @lattice {type Edge, english, is_letter, literal, text}
 ///|
 /// 日本語を含む区間の語を出すルール
 let sources : ReadOnlyArray[@lattice.EdgeSource] = [
-  @sources.suffix, @sources.unlisted, @sources.spellings, @sources.japanese, @sources.listed,
-  @sources.unfinished, @sources.formed,
+  @sources.unlisted, @sources.spellings, @sources.japanese, @sources.listed, @sources.unfinished,
+  @sources.formed,
 ]
 
 ///|
-/// 区間 `chunk` の `at` から始まる語すべてと、そのために読んだ範囲の終わり。範囲より後ろの記号が変わっても、結果は変わらない。
-/// 区間の終わりを越える語は、空白を含む見出しの語 (`Claude Code`) だけ。
+/// 区間 `chunk` の `at` から始まる語すべて。区間の終わりを越える語は、空白を含む見出しの語 (`Claude Code`) だけ。
 fn edges(
   dictionary : @dictionary.Dictionary,
   symbols : ArrayView[Char],
@@ -18,30 +17,28 @@ fn edges(
   chunk : Chunk,
   unfinished~ : Bool,
   names~ : Bool,
-) -> (Array[Edge], Int32) {
+) -> Array[Edge] {
   if chunk.english is Some(words) {
     let edges = chunk.english_edges(dictionary, symbols, at, words, names~)
-    let mut read = at + 1
     if words.iter().any(word => word.start == at) {
-      let (names, names_read) = @sources.listed_edges(
-        dictionary,
-        symbols,
-        at,
-        names~,
-      )
-      edges.append(names.filter(edge => edge.end > chunk.end))
-      read = names_read
+      let listed = @sources.listed_edges(dictionary, symbols, at, names~)
+      edges.append(listed.filter(edge => edge.end > chunk.end))
     }
-    return (edges, read)
+    return edges
   }
   let position = @lattice.Position::new(
     dictionary,
-    symbols[:chunk.end],
+    symbols,
+    chunk.end,
     at,
-    unfinished=unfinished && chunk.end == symbols.length(),
+    unfinished~,
     names~,
   )
-  @lattice.find_all(sources[:], position, symbols)
+  let suffix = (@sources.suffix.0)(position)
+  if !(suffix is []) {
+    return suffix
+  }
+  sources.iter().flat_map(source => (source.0)(position).iter()).to_array()
 }
 
 ///|

@@ -23,8 +23,6 @@ pub struct Japanese {
   edges : Array[Edge]
   /// 記号列の末尾まで続く語 (打ちかけの語を含む) の、最小のコスト
   lowest : Int32
-  /// `Found` の `read`
-  read : Int32
 }
 
 ///|
@@ -34,13 +32,11 @@ fn Japanese::look_up(
   at : Int32,
 ) -> Japanese {
   let edges = []
-  let mut read = at
   let mut lowest = @int.MAX_VALUE
   // 最後の 2 つは、綴りと補った濁点・半濁点・小書きのコスト・それを補ったかどうか
   let stack = [(at, dictionary.japanese(), "", [], 0, false)]
   while stack.pop()
         is Some((position, prefix, reading, ends, spelling, is_modified)) {
-    read = @cmp.maximum(read, position + @romaji.LOOKAHEAD)
     for token in dictionary.tokens(prefix) {
       let token = { ..token, cost: token.cost + spelling, }
       let kind = if is_modified { Modified } else { Japanese }
@@ -72,5 +68,5 @@ fn Japanese::look_up(
       }
     }
   }
-  { edges, lowest, read, }
+  { edges, lowest, }
 }
