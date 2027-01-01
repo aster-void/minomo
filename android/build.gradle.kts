@@ -5,6 +5,11 @@ plugins {
 // 辞書とモデルが 1 つの ABI あたり 160 MB あるので、APK は ABI ごとに作る
 val abi = providers.gradleProperty("abi").getOrElse("arm64-v8a")
 
+val version = Regex("(?m)^version = \"(.*)\"$").find(file("../moon.mod").readText())!!.groupValues[1]
+
+/** リリース用の署名鍵。無ければデバッグ用の鍵で署名する。鍵の違う APK は、上書きインストールできない */
+val keystore: String? = System.getenv("MINOMO_KEYSTORE")
+
 android {
     namespace = "io.github.aster_void.minomo"
     compileSdk = 36
@@ -15,8 +20,8 @@ android {
         applicationId = "io.github.aster_void.minomo"
         minSdk = 30
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.1.0"
+        versionCode = version.split('.').fold(0) { code, part -> code * 1000 + part.toInt() }
+        versionName = version
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         ndk { abiFilters += abi }
         externalNativeBuild {
@@ -37,8 +42,16 @@ android {
             version = "3.31.6"
         }
     }
+    val releaseKey = keystore?.let {
+        signingConfigs.create("release") {
+            storeFile = file(it)
+            storePassword = System.getenv("MINOMO_KEYSTORE_PASSWORD")
+            keyAlias = "minomo"
+            keyPassword = storePassword
+        }
+    }
     buildTypes {
-        release { signingConfig = signingConfigs.getByName("debug") }
+        release { signingConfig = releaseKey ?: signingConfigs.getByName("debug") }
     }
     testBuildType = "release"
     sourceSets.getByName("main").assets.srcDir("build/minomo/assets")
