@@ -7,7 +7,7 @@ async fn main {
       flags=[
         FlagArg(
           "type-chars",
-          about="IBus 経由で 1 文字ずつ打鍵し、行末で Enter を押す。左文脈の中の <Cursor> の後ろは、カーソルの右の文章にする。行の中の空白は Space キー (変換)。<BS> <Esc> <Left> <Up> <Down> <Tab> <S-Esc> <S-Space> <Henkan> <Muhenkan> <Zenkaku_Hankaku> <F6>〜<F10> <C-a> <C-h> <C-m> <C-[> <FocusOut> も使える。<Candidates> は、候補の一覧の表示中のページを `[a|*b]` の形で出力する (`*` は選択中)。<Click> は、表示中のページの 2 番目の候補をクリックする。<NextPage> は、候補ウィンドウの次のページのボタンを押す。<Burst> の後は、行末の Enter まで、応答もライブ変換も待たずに打鍵する (Minomo が処理しないキーは出力に現れない)",
+          about="IBus 経由で 1 文字ずつ打鍵し、行末で Enter を押す。左文脈の中の <Cursor> の後ろは、カーソルの右の文章にする。行の中の空白は Space キー。<BS> <Esc> <Left> <Up> <Down> <Tab> <S-Tab> <S-Esc> <S-Space> <Henkan> <Muhenkan> <Zenkaku_Hankaku> <F6>〜<F10> <C-a> <C-h> <C-m> <C-[> <FocusOut> も使える。<Candidates> は、候補の一覧の表示中のページを `[a|*b]` の形で出力する (`*` は選択中)。<Click> は、表示中のページの 2 番目の候補をクリックする。<NextPage> は、候補ウィンドウの次のページのボタンを押す。<Burst> の後は、行末の Enter まで、応答もライブ変換も待たずに打鍵する (Minomo が処理しないキーは出力に現れない)",
         ),
         FlagArg(
           "fcitx5",
@@ -20,7 +20,7 @@ async fn main {
         ),
         FlagArg(
           "candidates",
-          about="IBus を使わず、行ごとに、ライブ変換の結果・変換キーで選べる候補・F6〜F10 の結果をタブ区切りで出力する",
+          about="IBus を使わず、行ごとに、ライブ変換の結果・Tab で選べる候補・F6〜F10 の結果をタブ区切りで出力する",
         ),
         FlagArg(
           "scores",
@@ -122,7 +122,7 @@ fn scores(
 }
 
 ///|
-/// 打鍵してから表示できる文字列すべて。空白は Shift+Space として打つ。
+/// 打鍵してから表示できる文字列すべて。
 fn choices(
   engine : &@engine.Engine,
   plugins : Array[&@plugins.Plugin],
@@ -135,7 +135,7 @@ fn choices(
   let show = (effects : Array[@session.Effect]) => {
     for effect in effects {
       match effect {
-        Candidates(Some({ candidates: { first, rest, }, index: Some(0), })) =>
+        Candidates(Some({ candidates: { first, rest, }, index: Some(_), })) =>
           texts.append([first, ..rest].map(c => c.text))
         Preedit(Some({ text, .. })) => texts.push(text)
         Message(Some(reason)) => errors.push(reason)
@@ -143,21 +143,17 @@ fn choices(
       }
     }
   }
-  let press = (key : @key.Key, shift : Bool) => {
-    session.handle(
-      Key({ key, modifiers: { shift, control: false, other: false, }, }),
-    )
+  let press = (key : @key.Key) => {
+    session.handle(Key({ key, modifiers: @key.no_modifiers, }))
   }
   ignore(session.handle(Surrounding(left~, right="")))
   for c in raw {
-    ignore(if c == ' ' { press(Space, true) } else { press(Char(c), false) })
+    ignore(press(if c == ' ' { Space } else { Char(c) }))
   }
   show(session.idle())
-  // 英単語の後の Space は空白を入れる。空白の後の Space は、その空白を除いて変換する
-  ignore(press(Space, true))
-  show(press(Space, false))
+  show(press(Tab))
   for n in 6..<=10 {
-    show(press(F(n), false))
+    show(press(F(n)))
   }
   { text: texts.join("\t"), errors, }
 }
@@ -219,8 +215,6 @@ fn engine(
   format : @config.Format,
 ) -> (&@engine.Engine, Array[&@plugins.Plugin]) raise {
   let engine : &@engine.Engine = kurione(format)
-  let plugins = @enabled.plugins(format, is_english=text => {
-    engine.is_english(text)
-  })
+  let plugins = @enabled.plugins(format)
   (@plugins.plug(engine, plugins), plugins)
 }

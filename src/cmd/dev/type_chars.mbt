@@ -13,6 +13,7 @@ let special_keys : Array[(String, Int32, Int32)] = [
   ("<Up>", 0xFF52, 0),
   ("<Down>", 0xFF54, 0),
   ("<Tab>", 0xFF09, 0),
+  ("<S-Tab>", 0xFE20, 1),
   ("<Henkan>", 0xFF23, 0),
   ("<Muhenkan>", 0xFF22, 0),
   ("<Zenkaku_Hankaku>", 0xFF2A, 0),

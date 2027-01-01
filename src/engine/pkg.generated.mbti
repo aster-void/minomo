@@ -54,5 +54,4 @@ pub(all) struct Live {
 pub(open) trait Engine {
   fn live(Self, Input) -> Live raise EngineError
   fn convert(Self, Input) -> Candidates raise EngineError
-  fn is_english(Self, String) -> Bool = _
 }

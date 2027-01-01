@@ -39,17 +39,4 @@ pub(all) struct KeyEvent {
   raw : String?
   /// 打鍵のライブ変換の結果を返す。表示が打鍵に追いついていなければ、エンジンを呼ぶので、使うときだけ呼び出す。未確定文字列が無ければ None
   live : (() -> @engine.Live raise @engine.EngineError)?
-  /// 入力中か。変換中と、プラグインが未確定文字列を置き換えた後は false
-  is_composing : Bool
-  /// 選べる候補も予測も無ければ None
-  selection : Selection?
-}
-
-///|
-/// 候補か、入力中の予測の選択
-pub(all) struct Selection {
-  /// 予測を選ぶ前は None
-  index : Int32?
-  /// 候補の数
-  count : Int32
 }

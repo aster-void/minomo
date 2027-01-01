@@ -1,5 +1,5 @@
 ///|
-/// 変換キーを押したときに zenz に採点させる、1 位の 1 か所だけを替えた候補の数。
+/// 候補を選び始めたときに zenz に採点させる、1 位の 1 か所だけを替えた候補の数。
 /// `meltype/benchmark` の 575 問のうち、先頭から 10 個に正解があるのは、0 個で 517 問、12 個で 532 問、57 個で 538 問。1 個につき 6 ms かかる (Ryzen 7 7735HS)。
 const VARIANTS : Int32 = 12
 
@@ -18,7 +18,7 @@ const BATCH : Int32 = 20
 
 ///|
 /// 1 位から並べた候補 `texts` の、重複を除く。1 位が打鍵のとおりなら、濁点・半濁点・小書きの付け忘れを補った変換のうち最も良いものを、3 番目までに移す。
-/// 2 番目に移すと、1 位がかなのままの語 (`やつ`) で、変換キーを押すと補った変換 (`やっ`) になる。
+/// 2 番目に移すと、1 位がかなのままの語 (`やつ`) で、候補の先頭が補った変換 (`やっ`) になる。
 fn Ranked::arrange(self : Ranked, texts : Array[String]) -> Array[String] {
   let seen = Set([])
   let unique = texts.filter(text => seen.insert_and_check(text))

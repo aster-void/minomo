@@ -20,7 +20,7 @@ data class KeyboardContent(
     /** 候補の代わりに表示するエラー */
     val message: String? = null,
     val candidates: List<Candidate> = emptyList(),
-    /** 選択中の候補。変換キーを押す前は null */
+    /** 選択中の候補。選び始める前は null */
     val selected: Int? = null,
     /** 未確定文字列があるか */
     val isComposing: Boolean = false,
@@ -43,7 +43,8 @@ interface KeyboardActions {
 
     fun accept(candidate: Candidate)
 
-    fun convert()
+    /** すべての候補を求めて、選択できるようにする */
+    fun expand()
 
     /** 変換をやめて、入力中に戻る */
     fun cancel()
@@ -146,8 +147,8 @@ class KeyboardView(context: Context, private val actions: KeyboardActions) : Lin
             }
             overlay == Overlay.HISTORY -> open(null)
             content.candidates.isNotEmpty() -> {
-                // 入力中の一覧は、ライブ変換で求めた候補だけなので、変換してすべての候補を出す
-                if (content.selected == null) actions.convert()
+                // 入力中の一覧は、ライブ変換で求めた候補だけなので、すべての候補を求める
+                if (content.selected == null) actions.expand()
                 open(Overlay.CANDIDATES)
             }
             else -> open(Overlay.HISTORY)

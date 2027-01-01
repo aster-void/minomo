@@ -28,8 +28,6 @@ pub(all) struct KeyEvent {
   right : String
   raw : String?
   live : (() -> @engine.Live raise @engine.EngineError)?
-  is_composing : Bool
-  selection : Selection?
 }
 
 pub(all) struct KeyRule((KeyEvent) -> @core.Command? raise @engine.EngineError)
@@ -59,11 +57,6 @@ pub(all) struct Response {
 pub fn Response::kana(Self) -> String
 pub fn Response::map_text(Self, (String) -> String) -> Self
 pub fn Response::new(Array[Symbol], @engine.Candidates) -> Self
-
-pub(all) struct Selection {
-  index : Int32?
-  count : Int32
-}
 
 #derive(Eq, @debug.Debug)
 pub(all) struct Symbol {

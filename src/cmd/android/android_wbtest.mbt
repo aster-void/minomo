@@ -20,12 +20,8 @@ impl @engine.Engine for Echo with fn convert(_, input) {
 
 ///|
 fn open_session() -> @session.Session {
-  let plugins = plugins(is_english=_ => false)
-  @session.Session::new(
-    @plugins.plug(Echo::{ }, plugins),
-    plugins,
-    always_lists=true,
-  )
+  let plugins = plugins()
+  @session.Session::new(@plugins.plug(Echo::{ }, plugins), plugins)
 }
 
 ///|
@@ -81,7 +77,7 @@ test "記法と、英字を含まない打鍵は変えない" {
   assert_eq(press("\\alpha").0, "α")
   assert_eq(press("\\sax").0, "\\sax")
   assert_eq(press("かな!->").0, "かな！→ア")
-  assert_eq(press("かな ").0, "かなア")
+  assert_eq(press("かな ").0, "かな ア")
 }
 
 ///|

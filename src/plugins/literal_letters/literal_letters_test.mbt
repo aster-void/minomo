@@ -85,44 +85,6 @@ test "区間の境目" {
 }
 
 ///|
-/// 入力中に `raw` を打った状態で Space を押したときの、`core` に渡るコマンド
-fn space(raw : String, composing~ : Bool = true) -> @core.Command raise {
-  let mut received : @core.Command = Exit
-  ignore(
-    @plugins.Plugin::on_key(
-      @literal_letters.insert_space,
-      {
-        press: { key: Space, modifiers: @key.no_modifiers, },
-        command: Convert,
-        left: "",
-        right: "",
-        raw: Some(raw),
-        live: Some(() => raise @engine.EngineError("変換しない")),
-        selection: None,
-        is_composing: composing,
-      },
-      next=event => {
-        received = event.command
-        { state: Empty, handled: true, commit: None, error: None, }
-      },
-    ),
-  )
-  received
-}
-
-///|
-test "英字の区間の後の Space は空白" {
-  for raw in ["kyou", "a ", "a - ", "Hi,", "v2", "かなapp", "\\alpha a"] {
-    assert_eq((raw, space(raw)), (raw, Insert(' ')))
-  }
-  for raw in ["かな", "aか", "1,", "\\alpha", "a \\alpha ", "か\\alpha"] {
-    assert_eq((raw, space(raw)), (raw, Convert))
-  }
-  // 候補を選んでいる間は、次の候補を選ぶ
-  assert_eq(space("kyou", composing=false), Convert)
-}
-
-///|
 test "打鍵の全体が英字の区間なら、打鍵のままの候補を先頭に戻し、重複した候補を除く" {
   let first = (typed : String) => {
     let { candidates: { first, rest, }, .. } = @plugins.Plugin::on_convert(

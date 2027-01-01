@@ -53,9 +53,3 @@ pub impl @engine.Engine for Kurione with fn convert(self, input) {
   let texts = texts.filter(text => seen.insert_and_check(text))
   @engine.Candidates::plain(texts[0], texts[1:].to_owned())
 }
-
-///|
-pub impl @engine.Engine for Kurione with fn is_english(self, text) {
-  english_words(self.dictionary, text.to_array(), 0, unfinished=false)
-  is Some(_)
-}

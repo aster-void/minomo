@@ -2,9 +2,7 @@
 fn plugins(
   format~ : @config.Format = @config.Config::default().format,
 ) -> Array[&@plugins.Plugin] {
-  @enabled.plugins(format, is_english=word => {
-    ["I", "am", "a", "pen", "12"].contains(word)
-  })
+  @enabled.plugins(format)
 }
 
 ///|
@@ -142,74 +140,28 @@ test "書式のプラグインは、打鍵の空白の隣に空白を重ねな�
 }
 
 ///|
-test "英単語の後の Space は空白を入れ、空白の後の Space は空白を除いて変換する" {
-  let echo = Echo::{ }
-  // 打鍵した後の、未確定文字列と、変換中かどうか
-  let press = (keys : Array[@key.Key], idle : Bool) => {
-    let plugins = plugins()
-    let session = @session.Session::new(@plugins.plug(echo, plugins), plugins)
-    let mut shown = ("", false)
+test "Tab と矢印キーで候補を選ぶ" {
+  let plugins = plugins()
+  let engine = @plugins.plug(Echo::{ }, plugins)
+  // 打鍵した後の未確定文字列
+  let press = (keys : Array[@key.Press]) => {
+    let session = @session.Session::new(engine, plugins)
+    let mut shown = ""
     for key in keys {
-      let effects = session.handle(Key({ key, modifiers: @key.no_modifiers, }))
-      if idle {
-        effects.append(session.idle())
-      }
-      for effect in effects {
-        if effect is Preedit(Some({ text, converted, })) {
-          shown = (text, converted)
+      for effect in session.handle(Key(key)) {
+        if effect is Preedit(Some({ text, .. })) {
+          shown = text
         }
       }
     }
     shown
   }
-  let keys = (typed : String) => {
-    typed
-    .iter()
-    .map(c => if c == ' ' { @key.Key::Space } else { Char(c) })
-    .to_array()
-  }
-  let cases = [
-    ("pen ", "pen ", false),
-    ("pen a ", "pen a ", false),
-    ("かpen ", "か pen ", false),
-    ("pen 12 ", "pen 12 ", false),
-    ("Neko ", "Neko ", false),
-    ("pen  ", "pen", true),
-    ("pen   ", "pen2", true),
-    ("pen a  ", "pen a", true),
-    // ライブ変換が英単語で終わらなくても、打鍵が英単語なら空白を入れる
-    ("am ", "am ", false),
-    ("かな ", "かな", true),
-    ("pe ", "pe", true),
-    ("12 ", "12", true),
-    // 英単語と区切りの記号
-    ("pen, ", "pen, ", false),
-    ("Neko! ", "Neko! ", false),
-    ("Neko?! ", "Neko?! ", false),
-    ("Neko... ", "Neko... ", false),
-    ("かpen, ", "か pen, ", false),
-    ("pen, か, ", "pen, か、", true),
-    ("pen,  ", "pen、", true),
-    ("かな, ", "かな、", true),
-    ("かam, ", "か am, ", false),
-    ("12, ", "12、", true),
-    ("pen 12, ", "pen 12, ", false),
-    ("かpen, かな", "か pen, かな", false),
-    ("pen,pen", "pen、pen", false),
-    ("pen, pen,penか", "pen, pen,pen か", false),
-    // 日本語に続く、打ちかけのローマ字
-    ("かam ", "かam", true),
-  ]
-  for case in cases {
-    let (typed, text, converted) = case
-    assert_eq(press(keys(typed), true), (text, converted))
-    // 未処理のキーがあって、ライブ変換が行われていなくても、同じ動作になる
-    assert_eq(press(keys(typed), false).1, converted)
-  }
-  // 置き換えた後の Space は変換
-  assert_true(press([..keys("pen"), F(7), Space], true).1)
-  // 変換中の Backspace は、空白を除いた打鍵に戻る
-  assert_eq(press([..keys("pen  "), Backspace], true), ("pen", false))
+  let ka = @key.Char('か').press()
+  let tab = @key.Tab.press()
+  assert_eq(press([ka, tab]), "か 2")
+  assert_eq(press([ka, @key.Down.press()]), "か 2")
+  assert_eq(press([ka, tab, @key.Tab.press(shift=true)]), "か")
+  assert_eq(press([ka, tab, @key.Up.press()]), "か")
 }
 
 ///|

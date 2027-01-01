@@ -208,7 +208,7 @@ test "英単語の打ち間違いを直す" {
     ] {
     assert_eq((symbols, becomes_open(symbols, true)), (symbols, false))
   }
-  // 続きを打つと別の語になる綴りは、変換キーを押してから直す。英単語に続く打ちかけのかなは残す
+  // 続きを打つと別の語になる綴りは、候補で直す。英単語に続く打ちかけのかなは残す
   assert_false(becomes_open("oepn", true))
   assert_true(becomes_open("oepn", false))
   assert_false(becomes_open("openk", false))

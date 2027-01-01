@@ -18,9 +18,7 @@ fn main {
       model=@unix.required_env("MINOMO_MODEL"),
       names=format.names,
     )
-    let plugins = @enabled.plugins(format, is_english=text => {
-      engine.is_english(text)
-    })
+    let plugins = @enabled.plugins(format)
     if record is Some(path) {
       // 打ったままのキーを記録するので、キーを置き換えるプラグインより外側に置く
       plugins.insert(

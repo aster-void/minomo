@@ -19,7 +19,7 @@ pub(all) enum Event {
 #derive(Eq, Debug)
 pub(all) struct Preedit {
   text : String
-  /// 変換キーを押した後か
+  /// 候補を選んだか、文字列を置き換えた後か
   converted : Bool
 }
 
@@ -27,7 +27,7 @@ pub(all) struct Preedit {
 #derive(Eq, Debug)
 pub(all) struct Selected {
   candidates : @engine.Candidates
-  /// 入力中の予測では None
+  /// 入力中は None
   index : Int32?
 }
 
@@ -38,7 +38,7 @@ pub(all) enum Effect {
   Commit(String)
   /// 未確定文字列の表示。None なら消す
   Preedit(Preedit?)
-  /// 選べる候補か、入力中の予測。無ければ None。`always_lists` でなければ、変換した候補が 1 つだけのときと、入力中で予測が無いときも None
+  /// 選べる候補。無ければ None
   Candidates(Selected?)
   /// 利用者に伝えるエラー。None なら消す
   Message(String?)
@@ -54,8 +54,6 @@ struct Session {
   plugins : Array[&@plugins.Plugin]
   /// 入力中に、ほかのエラーが無ければ表示する
   notice : String?
-  /// 変換キーを押す前から候補を出すか。タッチで候補を選ぶ環境のためのもの
-  always_lists : Bool
   mut state : @core.State
   /// カーソルの左の文章。アプリが知らせるまでは、続けて確定した文字列で補う
   mut left : String
@@ -75,13 +73,11 @@ pub fn Session::new(
   engine : &@engine.Engine,
   plugins : Array[&@plugins.Plugin],
   notice? : String,
-  always_lists~ : Bool = false,
 ) -> Session {
   {
     engine,
     plugins,
     notice,
-    always_lists,
     state: Empty,
     left: "",
     reported: None,
@@ -145,13 +141,14 @@ pub fn Session::idle(self : Session) -> Array[Effect] {
 
 ///|
 /// プラグインが置き換える前の、キーの動作
-fn command(press : @key.Press) -> @core.Command {
+fn command(press : @key.Press, state : @core.State) -> @core.Command {
   if press.modifiers.control || press.modifiers.other {
     return Exit
   }
   match press.key {
     Char(c) => Insert(c)
-    Space => Convert
+    // 候補を選んでいる間は、確定してから空白をアプリに渡す
+    Space => if state is Composing(..) { Insert(' ') } else { Exit }
     Enter => Commit
     Backspace => DeleteBack
     Escape => Cancel
@@ -179,16 +176,11 @@ fn Session::press(self : Session, press : @key.Press) -> Array[Effect] {
   })
   let step = handler({
     press,
-    command: command(press),
+    command: command(press, self.state),
     left: self.left,
     right: self.surrounding_texts().1,
     raw: self.state.raw(),
     live: @core.live(self.state, self.engine, self.left),
-    is_composing: self.state is Composing(..),
-    selection: selected(@core.view(self.state)).map(s => {
-      index: s.index,
-      count: s.candidates.length(),
-    }),
   }) catch {
     error =>
       { state: self.state, handled: true, commit: None, error: Some(error), }
@@ -243,16 +235,14 @@ fn Session::update(
       Some({ text: candidates.at(index).text, converted: true, })
   }
   let selected = match view {
-    Composing(_, candidates~, suggestions=[]) if self.always_lists =>
-      match candidates {
-        Some(candidates) => Some({ candidates, index: None, })
-        // 打鍵のたびに一覧が消えないように、変換が追いつくまで前の候補を残す
-        None if error is None => self.selected
-        None => None
-      }
-    Converted(candidates, index~) if self.always_lists =>
-      Some({ candidates, index: Some(index), })
-    _ => selected(view)
+    Hidden => None
+    Composing(_, candidates=Some(candidates)) =>
+      Some({ candidates, index: None, })
+    // 打鍵のたびに一覧が消えないように、変換が追いつくまで前の候補を残す
+    Composing(_, candidates=None) if error is None =>
+      self.selected.map(selected => { ..selected, index: None, })
+    Composing(_, candidates=None) => None
+    Converted(candidates, index~) => Some({ candidates, index: Some(index), })
   }
   let message = match error {
     Some(EngineError(reason)) => Some(reason)
@@ -273,15 +263,4 @@ fn Session::update(
     effects.push(Message(message))
   }
   effects
-}
-
-///|
-fn selected(view : @core.View) -> Selected? {
-  match view {
-    Converted(candidates, index~) if candidates.length() > 1 =>
-      Some({ candidates, index: Some(index), })
-    Composing(_, suggestions=[first, .. rest], ..) =>
-      Some({ candidates: { first, rest: rest.to_owned(), }, index: None, })
-    _ => None
-  }
 }

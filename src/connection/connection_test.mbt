@@ -62,10 +62,11 @@ fn sent(
   let headless = Headless::{ incoming, at: 0, busy, sent: [], }
   @connection.run(headless, open=() => @session.Session::new(Fake::{ }, []))
   headless.sent.map(sent => {
-    let texts = sent.1.map(effect => {
+    let texts = sent.1.filter_map(effect => {
       match effect {
-        Preedit(Some({ text, .. })) => text
-        _ => "?"
+        Preedit(Some({ text, .. })) => Some(text)
+        Candidates(_) => None
+        _ => Some("?")
       }
     })
     "\{sent.0}:\{texts.join(",")}"

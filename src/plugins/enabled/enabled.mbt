@@ -1,10 +1,8 @@
 ///|
 /// 有効にするプラグイン。使わないプラグインは、この配列から外してビルドする。
-/// `is_english` は `@engine.Engine::is_english`。
 /// `before_ligatures` は、記法 (`\alpha`) を記号にした後の打鍵を受け取る位置に加えるプラグイン
 pub fn plugins(
   format : @config.Format,
-  is_english~ : (String) -> Bool,
   before_ligatures~ : Array[&@plugins.Plugin] = [],
 ) -> Array[&@plugins.Plugin] {
   let ime_switch = @ime_switch.ImeSwitch::new()
@@ -21,6 +19,7 @@ pub fn plugins(
       (@key.Char('m').press(control=true), @key_bindings.commit),
       (@key.Down.press(), @key_bindings.next_candidate),
       (@key.Tab.press(), @key_bindings.next_candidate),
+      (@key.Tab.press(shift=true), @key_bindings.previous_candidate),
       (@key.Up.press(), @key_bindings.previous_candidate),
       (@key.F(6).press(), @transliterate.hiragana),
       (@key.F(7).press(), @transliterate.katakana),
@@ -38,8 +37,7 @@ pub fn plugins(
     @memes.memes,
     @letter_styles.letter_styles,
     @symbols.raw_symbols,
-    @english_sentence.insert_space(is_english~),
-    @english_sentence.inside_word,
+    @inside_word.inside_word,
     @slash_command.slash_command,
   ]
   // 変換結果は、配列の後ろのプラグインから加工する

@@ -47,7 +47,7 @@ fn read_incoming(
       Event(id, Surrounding(left~, right~))
     { "id": String(id), "accept": String(text), .. } =>
       Event(id, Command(Accept(text)))
-    { "id": String(id), "convert": True, .. } => Event(id, Command(Convert))
+    { "id": String(id), "expand": True, .. } => Event(id, Command(Expand))
     { "id": String(id), "cancel": True, .. } => Event(id, Command(Cancel))
     { "id": String(id), "closed": True, .. } => Closed(id)
     _ => raise ConnectionError("未知の形式の通知")

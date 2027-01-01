@@ -140,11 +140,6 @@ class KeyboardTest {
         // 候補が消えていれば、確定している
         assertTrue(device.wait(Until.gone(By.desc("候補の一覧")), TIMEOUT))
         focusedText("")
-        kana("きかい")
-        press("スペース")
-        assertTrue(device.wait(Until.hasObject(By.text("機械").selected(true)), TIMEOUT))
-        press("確定")
-        expect("text", "機械")
     }
 
     @Test
@@ -575,6 +570,14 @@ class KeyboardTest {
     }
 
     @Test
+    fun insertsSpaceAfterKana() {
+        kana("きょう")
+        expect("text", "今日")
+        press("スペース")
+        expect("text", "今日 ")
+    }
+
+    @Test
     fun deletes() {
         kana("きょう")
         expect("text", "今日")
@@ -702,7 +705,6 @@ class KeyboardTest {
         waitScript(value, "")
         kana("きかい")
         waitScript(value, "機械")
-        press("スペース")
         device.wait(Until.findObject(By.text("機会")), TIMEOUT).click()
         waitScript(value, "機会")
         press("左")

@@ -110,13 +110,6 @@ pub(all) suberror EngineError {
 pub(open) trait Engine {
   /// 打鍵のたびに呼ばれるライブ変換。
   fn live(Self, Input) -> Live raise EngineError
-  /// 変換キーで呼ばれる。打鍵のままの候補は `core` が、記号の名前などによる候補はプラグインが加える。
+  /// 候補を選び始めたときに呼ばれる。打鍵のままの候補は `core` が、記号の名前などによる候補はプラグインが加える。
   fn convert(Self, Input) -> Candidates raise EngineError
-  /// 空白を含まない ASCII の文字列が、英単語・数字・記号だけか。既定の実装は、すべて英単語とみなす。
-  fn is_english(Self, String) -> Bool = _
-}
-
-///|
-impl Engine with fn is_english(_, _) {
-  true
 }

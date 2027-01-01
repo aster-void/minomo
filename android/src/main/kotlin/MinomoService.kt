@@ -197,7 +197,7 @@ class MinomoService : InputMethodService() {
 
         override fun accept(candidate: Candidate) = Engine.accept(candidate.text)
 
-        override fun convert() = Engine.convert()
+        override fun expand() = Engine.expand()
 
         override fun cancel() = Engine.cancel()
 

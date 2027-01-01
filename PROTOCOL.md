@@ -32,7 +32,7 @@ Minomo は、IBus のエンジンのインターフェースと同じ形のメ�
 | `CommitText` | `v` | 確定する文字列 |
 | `UpdatePreeditText` | `vubu` | 未確定文字列、カーソル、表示するか、`1` (フォーカスが外れたらクライアントが確定する) |
 | `UpdateAuxiliaryText` | `vb` | エラー、表示するか |
-| `UpdateLookupTable` | `vb` | 候補か予測の一覧 (IBusLookupTable。説明のある候補は `— (em dash)` の形)、表示するか。`page_size` 個ずつのページに分け、`cursor_pos` の候補のあるページを表示する。予測を選んでいない間は `cursor_visible` が `false` |
+| `UpdateLookupTable` | `vb` | 候補か予測の一覧 (IBusLookupTable。説明のある候補は `— (em dash)` の形)、表示するか。`page_size` 個ずつのページに分け、`cursor_pos` の候補のあるページを表示する。入力中で、候補を選んでいない間は `cursor_visible` が `false` |
 
 文字列の `v` は IBusText (`(sa{sv}sv)` の 3 番目が本文) です。
 

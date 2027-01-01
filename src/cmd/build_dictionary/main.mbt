@@ -48,9 +48,7 @@ fn main {
     let is_mixed = (word : String) => {
       !word.contains(" ") && !@dictionary.is_like_romaji(word)
     }
-    let plugins = @enabled.plugins(@config.Config::default().format, is_english=_ => {
-      false
-    })
+    let plugins = @enabled.plugins(@config.Config::default().format)
     @unix.write_file(
       out,
       @dictionary.build(

@@ -30,7 +30,7 @@ pub fn Symbol::first_char(self : Symbol) -> Char {
 pub(all) enum Purpose {
   /// `@engine.Engine::live`
   Live
-  /// 変換キーで選ぶ候補。`@engine.Engine::convert`
+  /// 選べる候補。`@engine.Engine::convert`
   Candidates
 }
 

@@ -84,7 +84,7 @@ left_context() {
   settle
   type_text hasi
 }
-pass_key() { type_key_type "kyouha " Left a; }
+pass_key() { type_key_type kyouha Left a; }
 switch_input_method() {
   type_text korehapendesu
   settle
@@ -115,7 +115,7 @@ move_focus() {
 
 case_ "ライブ変換" entry "これはペンです" live
 case_ "左文脈" entry "川にかかる橋" left_context
-case_ "変換後のキーをアプリに渡す順序" entry "今日あは" pass_key
+case_ "確定してからキーをアプリに渡す順序" entry "今日あは" pass_key
 case_ "入力メソッドを切り替えると確定する" entry "これはペンですabc" switch_input_method
 case_ "無変換で確定して直接入力にし、変換で戻す" entry "これはペンですabc これはペンです" ime_switch
 if [ "$DISPLAY_SERVER" = x11 ]; then

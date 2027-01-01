@@ -6,8 +6,6 @@ let event : @plugins.KeyEvent = {
   live: None,
   left: "",
   right: "",
-  selection: None,
-  is_composing: false,
 }
 
 ///|

@@ -23,8 +23,6 @@ fn run(
         }),
         left: "",
         right: "",
-        selection: None,
-        is_composing: false,
       },
       next=event => {
         received = event.command

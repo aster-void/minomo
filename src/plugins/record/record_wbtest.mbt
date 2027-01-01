@@ -38,7 +38,7 @@ fn record(
   for command in commands {
     let key : @key.Key = match command {
       Insert(c) => Char(c)
-      Convert => Space
+      Next => Tab
       Commit => Enter
       DeleteBack => Backspace
       _ => Unknown
@@ -52,8 +52,6 @@ fn record(
         live: None,
         left: "",
         right: "",
-        selection: None,
-        is_composing: false,
       },
       next=event => @core.handle(state, Fake::{ }, "左", event.command),
     )
@@ -66,7 +64,7 @@ fn record(
 ///|
 test "直した入力だけを記録する" {
   assert_eq(record([Insert('a'), Commit]), [])
-  assert_eq(record([Insert('a'), Convert, Commit]), [])
+  assert_eq(record([Insert('a'), Next, Previous, Commit]), [])
   inspect(
     record([Insert('a'), Insert('b'), DeleteBack, Commit]).join(""),
     content=(
@@ -75,16 +73,16 @@ test "直した入力だけを記録する" {
     ),
   )
   inspect(
-    record([Insert('a'), Convert, Convert, Insert('b'), Commit]).join(""),
+    record([Insert('a'), Next, Next, Insert('b'), Commit]).join(""),
     content=(
-      #|{"at":0,"left":"左","keys":[["a",0],["Space",10],["Space",20],["b",30]],"typed":"a","committed":"2a","candidates":["1a","2a","a"],"selected":1}
+      #|{"at":0,"left":"左","keys":[["a",0],["Tab",10],["Tab",20],["b",30]],"typed":"a","committed":"2a","candidates":["a","1a","2a"],"selected":2}
       #|
     ),
   )
   assert_eq(record([Insert('a'), Replace("ア"), Commit]).length(), 1)
   // 確定するまでに時間がかかった
   assert_eq(
-    record([Insert('a'), Convert, Commit], wait=HESITATION_MS).length(),
+    record([Insert('a'), Next, Previous, Commit], wait=HESITATION_MS).length(),
     1,
   )
 }

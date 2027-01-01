@@ -22,10 +22,7 @@ test "通知の JSON を読む" {
     read("{\"id\":\"1\",\"accept\":\"字\"}"),
     Event("1", Command(Accept("字"))),
   )
-  assert_eq(
-    read("{\"id\":\"1\",\"convert\":true}"),
-    Event("1", Command(Convert)),
-  )
+  assert_eq(read("{\"id\":\"1\",\"expand\":true}"), Event("1", Command(Expand)))
   assert_eq(read("{\"id\":\"1\",\"cancel\":true}"), Event("1", Command(Cancel)))
   assert_eq(read("{\"id\":\"1\",\"closed\":true}"), Closed("1"))
   let invalid = try read("{\"id\":\"1\",\"key\":\"ab\"}") catch {

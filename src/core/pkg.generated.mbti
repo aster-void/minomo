@@ -22,7 +22,9 @@ pub fn view(State) -> View
 pub(all) enum Command {
   Insert(Char)
   ReplaceLast(Char)
-  Convert
+  Next
+  Previous
+  Expand
   Commit
   DeleteBack
   Cancel
@@ -64,7 +66,7 @@ pub(all) struct Step {
 #derive(Eq, @debug.Debug)
 pub(all) enum View {
   Hidden
-  Composing(String, candidates~ : @engine.Candidates?, suggestions~ : Array[@engine.Candidate])
+  Composing(String, candidates~ : @engine.Candidates?)
   Converted(@engine.Candidates, index~ : Int32)
 }
 

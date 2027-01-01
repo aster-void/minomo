@@ -17,20 +17,20 @@ cases=(
   $'Git\thubwotukau' 'hub を使う'
   $'Git\twotukau' ' を使う'
   $'I told \tme , ' 'me , '                               # 英語の文の続き
-  $'He told \tme  <Down>' '目'                            # 英語の文の後でも、日本語を候補にする
-  $'printer \tno ' 'の'
+  $'He told \tme<Down>' '目'                              # 英語の文の後でも、日本語を候補にする
+  $'printer \tno' 'の'
   $'I told \tme' 'me'
   $'I told \tme,' 'me,'
   $'API😀\tkana' 'かな'                                   # カーソルの位置が、左文脈の文字数を超える
-  'kyouha <Left>a' '今日は<Left>あ'                       # 確定してからキーをアプリに渡す
+  'kyouha<Left>a' '今日は<Left>あ'                        # 確定してからキーをアプリに渡す
   'kyouha<C-a>' '今日は<C-a>'
   'kyouha<FocusOut>korehapendesu' '今日はこれはペンです'
   'kyouha<BS><BS><BS>a' 'あ'                             # かな 1 つずつ削除する
   'nihonngoha<BS><BS>jinn' '日本人'
   'src/app.tswohiraku' 'src/app.ts を開く'
-  'kyou/asita  ' '今日/明日'                             # 選ばなかった `/` の表記も、候補の上位に残す
-  'origin/main  <Down>' 'origin・main'
-  'main.go  <Down>' 'main。ご'                            # 選ばなかった `.` の解釈
+  'kyou/asita<Tab>' 'kyou/asita'
+  'origin/main<Tab>' 'origin・main'                       # 選ばなかった `/` の解釈
+  'main.go<Tab>' 'main。ご'                               # 選ばなかった `.` の解釈
   'GitHub.' 'GitHub。'
   'kyouu<BS>' '今日'
   'kyouhagoogle<BS><BS>le' '今日は Google'
@@ -42,17 +42,18 @@ cases=(
   'nihongo<S-Esc>abc<Henkan>' '日本語<S-Esc>abc'
   'kana<Zenkaku_Hankaku>abc<Zenkaku_Hankaku>kana' 'かなabc かな'
   'korehapendesu<F7>' 'コレハペンデス'
-  'a <Down><Down><Up>' '亜'                              # あ・亜・ア・在・有・a・飾り文字から選ぶ
-  'ka <Up>' 'ka'
-  'a<Down>' 'あ<Down>'
+  'a<Down><Down><Up>' '亜'                               # あ・亜・ア・在・有・a・飾り文字から選ぶ
+  'a<Tab><Tab><S-Tab>' '亜'
+  'ka<Up>' 'ka'
+  'ka<S-Tab>' 'ka'
+  '<Down><S-Tab>' '<Down><S-Tab>'
   'puzzledesu<F9>' 'puzzle です'
   'korehapendesu<F9>' 'これはぺんです'
   '<F7>a' '<F7>あ'
   './srcwohiraku' './src を開く'
   'I<S-Space>have a pen.' 'I have a pen.'                 # 英単語だけの打鍵は変換しない
   'make<S-Space>it<BS><BS><BS>' '負け'
-  'claude<S-Space>code wotukau <Down>' 'Claude code を使う'      # 英単語の後の Space は空白、ほかの後は変換
-  'googlewotukau <S-Space>it works' 'Google を使う it works'
+  'googlewotukau it works' 'Google を使う it works'
   'printer cable' 'printer cable'
   'claudecode wotukau' 'Claude Code を使う'
   'github actions<BS><BS>nswotukau' 'GitHub Actions を使う'
@@ -61,24 +62,23 @@ cases=(
   'um dont ' 'um dont '                                   # 打ち終えた英単語は、末尾を打ちかけのローマ字とみなさない
   'made-up story' 'made-up story'
   'there is' 'there is'
-  'make it' '負け IT'                                     # 日本語として表示している綴りの後は変換
-  'printer  a' 'printer あ'                               # 空白の後の Space は、空白を除いて変換
-  'printer  <BS> cable' 'printer cable'
-  'Hi, kyouha' 'Hi, 今日は'                               # 英単語と区切りの記号の後の Space は空白
-  'Hi,  ' 'Hi、'
+  'make it' 'make it'
+  'kyouha iitenki' '今日は いい天気'
+  'printer  a' 'printer  a'
+  'kyouha<Tab> a' 'きょうは あ'                           # 候補を選んでいる間は、確定してからアプリに渡す
+  'kana<F7> a' 'カナ あ'
+  ' a' ' あ'
+  'Hi, kyouha' 'Hi, 今日は'
   'Thanks! No, kyouha' 'Thanks! No, 今日は'
   'korehaReact, Vuewotukau' 'これは React, Vue を使う'
   'Node.js,React' 'Node.js、React'
-  'no, ' 'の、'                                           # 日本語として表示している綴りの後は変換
-  'um, ' 'うん、'
-  'kyouha, ' '今日は、'
+  'kyouha, ' '今日は、 '
   'korehats, ' 'これは TS, '
   '<Burst>Hi, kyouha' 'Hi, 今日は'
-  # 打鍵が速くてライブ変換が行われなくても、Space の動作は変わらない
+  # 打鍵が速くてライブ変換が行われなくても、Space と Tab の動作は変わらない
   '<Burst>printer cable' 'printer cable'
   '<Burst>korehaprinter wotukau' 'これは printer を使う'
-  '<Burst>make it' '負け IT'
-  '<Burst>printer  a' 'printer あ'
+  '<Burst>kyouha<Tab>desu' 'きょうはです'
   'yomodachinikarita' '友達に借りた'                      # 打ち間違い
   'cinisitemiru' 'CI にしてみる'
   'comattacoto...' '困ったこと...'
@@ -87,37 +87,37 @@ cases=(
   'か゛っこうへいく、' '学校へ行く、'                       # OS のかな配列の keysym
   'か゛っこう<F7>' 'ガッコウ'
   'か゛<BS>は゜んをたへ゛る' 'パンを食べる'
-  'em-dash  <Up>' '—'                                     # 記号の名前。最後の候補
+  'em-dash<Up>' '—'                                       # 記号の名前。最後の候補
   'korehats' 'これはts'                                   # ライブ変換では、末尾を打っている途中とみなす
-  'korehats ' 'これは TS'
   'puzzledesu' 'puzzle です'                              # 英単語の中の zl を → にしない
-  # 候補の一覧
-  $'a\t- <Candidates>' '[*-|‐ (ハイフン)|– (en dash、二分ダッシュ)|— (em dash、全角ダッシュ)|― (horizontal bar、水平線)|− (マイナス記号)|ー (長音記号)|〜 (波ダッシュ)|⁻ (上付きマイナス)]-'
-  'typ  <Candidates>' '[typ|*type|typo]type'              # 打ちかけの英単語の補完
-  'a  <Candidates>' '[あ|*亜|ア|在|有|a|🅰️|∀|⩜]亜'
-  'a <Down><Candidates>' '[あ|*亜|ア|在|有|a|🅰️|∀|⩜]亜'
-  'a <BS><Candidates>' '[]あ'
-  'a <FocusOut><Candidates>' 'あ[]'
-  'a <Click><Candidates>' '[あ|*亜|ア|在|有|a|🅰️|∀|⩜]亜'
+  # 候補の一覧。入力中は選択中の候補が無い
+  $'a\t-<Candidates>' '[-|‐ (ハイフン)|– (en dash、二分ダッシュ)|— (em dash、全角ダッシュ)|― (horizontal bar、水平線)|− (マイナス記号)|ー (長音記号)|〜 (波ダッシュ)|⁻ (上付きマイナス)]-'
+  'typ<Candidates>' '[typ|type|typo]typ'                    # 打ちかけの英単語の補完
+  'typ<Tab><Tab>' 'typo'
+  'a<Candidates>' '[あ|亜|ア|在|有|a|🅰️|∀|⩜]あ'
+  'a<Tab><Candidates>' '[あ|*亜|ア|在|有|a|🅰️|∀|⩜]亜'
+  'a<Tab><BS><Candidates>' '[あ|亜|ア|在|有|a|🅰️|∀|⩜]あ'
+  'kyouha<Tab>a<Candidates>' 'きょうは[あ|亜|ア|在|有|a|🅰️|∀|⩜]あ'
+  'a<Tab><FocusOut><Candidates>' '亜[]'
+  'printer <Candidates>' '[printer ]printer '
+  'printer <Tab><Candidates>' '[*printer ]printer '          # 候補が 1 つでも、Tab をアプリに渡さない
+  'a<Click><Candidates>' '[あ|*亜|ア|在|有|a|🅰️|∀|⩜]亜'
   # 1 ページは 9 個
-  $'a\t- <Up><Candidates>' '[*₋ (下付き文字 subscript minus)]₋'
-  $'a\t- <Up><Up><Candidates>' '[-|‐ (ハイフン)|– (en dash、二分ダッシュ)|— (em dash、全角ダッシュ)|― (horizontal bar、水平線)|− (マイナス記号)|ー (長音記号)|〜 (波ダッシュ)|*⁻ (上付きマイナス)]⁻'
-  $'a\t[ <Up><Click><Candidates>' '[｛ (全角波括弧 (始め))|*〚 (始め二重角括弧)|〘 (始め二重亀甲括弧)|〝 (始めダブルミニュート)|‹ (単一山形引用符 single left-pointing angle quotation mark)|« (左山括弧)]〚'
-  $'a\t- <NextPage><Down>' '‐'                            # ページを送っても、選択中の候補は変わらない
+  $'a\t-<Up><Candidates>' '[*₋ (下付き文字 subscript minus)]₋'
+  $'a\t-<Up><Up><Candidates>' '[-|‐ (ハイフン)|– (en dash、二分ダッシュ)|— (em dash、全角ダッシュ)|― (horizontal bar、水平線)|− (マイナス記号)|ー (長音記号)|〜 (波ダッシュ)|*⁻ (上付きマイナス)]⁻'
+  $'a\t[<Up><Click><Candidates>' '[｛ (全角波括弧 (始め))|*〚 (始め二重角括弧)|〘 (始め二重亀甲括弧)|〝 (始めダブルミニュート)|‹ (単一山形引用符 single left-pointing angle quotation mark)|« (左山括弧)]〚'
+  $'a\t-<NextPage><Down>' '‐'                            # ページを送っても、Tab と矢印キーで選ぶ候補は変わらない
   # 予測
-  'tanosii\bigcu<Candidates>' '[楽しい⋃ (\bigcup)|楽しい⨃ (\bigcupdot)]楽しい\bigcu'
+  'tanosii\bigcu<Candidates>' '[楽しい⋃ (\bigcup)|楽しい⨃ (\bigcupdot)|tanosii\bigcu]楽しい\bigcu'
   'tanosii\bigcu<Tab><Candidates>' '[*楽しい⋃ (\bigcup)|楽しい⨃ (\bigcupdot)|tanosii\bigcu]楽しい⋃'
-  '\bigcu <Down><Candidates>' '[⋃ (\bigcup)|*⨃ (\bigcupdot)|\bigcu]⨃'
-  '\bigcu<Up><BS><Candidates>' '[⋃ (\bigcup)|⨃ (\bigcupdot)]\bigcu'
+  '\bigcu<Tab><Down><Candidates>' '[⋃ (\bigcup)|*⨃ (\bigcupdot)|\bigcu]⨃'
+  '\bigcu<Up><BS><Candidates>' '[⋃ (\bigcup)|⨃ (\bigcupdot)|\bigcu]\bigcu'
   '\bigcu<Click><Candidates>' '[⋃ (\bigcup)|*⨃ (\bigcupdot)|\bigcu]⨃'
   'tanosii\sax<Tab><Candidates>' '[*楽しい🎷 (\saxophone)|tanosii\sax]楽しい🎷'
   '\sax' '\sax'                                           # 予測を選ばなければ、表示のまま確定する
-  'sakkusu <Down><Down>' '🎷'                             # 絵文字の読み
-  'a<Tab>' 'あ<Tab>'
-  # 行頭の記号の後の Space は空白
+  'sakkusu<Up>' '🎷'                                      # 絵文字の読み
   '- nihongo' '- 日本語'
   '1. nihongo' '1. 日本語'
-  'kyou- nihongo' '今日ー日本語'                           # 行頭でなければ変換
   # スラッシュコマンドは、アプリに渡す
   '/commit' '/commit'
   '/commit-x:y/z.w' '/commit-x:y/z.w'

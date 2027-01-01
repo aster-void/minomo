@@ -150,19 +150,6 @@ fn trailing_letters(typed : String) -> String? {
 }
 
 ///|
-/// 入力中の英字の区間の後の Space で、空白を入れる。
-pub let insert_space : @plugins.KeyRule = KeyRule(event => {
-  if event.command is Convert &&
-    event.is_composing &&
-    event.raw is Some(raw) &&
-    trailing_letters(raw) is Some(_) {
-    Some(Insert(' '))
-  } else {
-    None
-  }
-})
-
-///|
 /// 打鍵の全体が英字の区間なら、打鍵のままの候補を先頭に戻す。打鍵の全体をローマ字の読みとみなして候補の先頭に加えるプラグイン (`enka` → エンカ) より外側に置く。
 /// 内側のプラグインが記号と空白を直した後に、同じ文字列になった候補も 1 つにまとめる。
 pub let typed_first : @plugins.CandidateRule = CandidateRule((request, response) => {

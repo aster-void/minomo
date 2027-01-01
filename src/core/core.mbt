@@ -46,8 +46,12 @@ pub(all) enum Command {
   Insert(Char)
   /// 入力中の打鍵の最後の 1 文字を置き換える。入力中でなければ何もしない。
   ReplaceLast(Char)
-  /// 変換する。打鍵の末尾の空白 1 つは、除いてから変換する。変換中なら、次の候補を選ぶ。
-  Convert
+  /// 次の候補を選ぶ。入力中なら、`open_candidates` の一覧から選んで変換中に進む。
+  Next
+  /// 前の候補を選ぶ。`Next` と同じ
+  Previous
+  /// 表示している候補を選んだまま、`open_candidates` の一覧を出して変換中に進む。
+  Expand
   Commit
   /// 入力中なら打鍵を削除し、変換中なら入力中に戻る。
   DeleteBack
@@ -55,9 +59,9 @@ pub(all) enum Command {
   Cancel
   /// 未確定文字列の表示を置き換える。続く `Commit` などで、この文字列を確定する。
   Replace(String)
-  /// 指定した番号の候補を選ぶ。入力中なら、予測を候補にして変換中に進む。範囲外の番号では何もしない。
+  /// 指定した番号の候補を選ぶ。入力中なら、`open_candidates` の一覧から選んで変換中に進む。表示が打鍵に追いついていないか、範囲外の番号なら、何もしない。
   Select(Int32)
-  /// 表示している候補か予測を確定する。表示が打鍵に追いついていないか、候補に無い文字列なら、何もしない。
+  /// 表示している候補を確定する。表示が打鍵に追いついていないか、候補に無い文字列なら、何もしない。
   Accept(String)
   /// 確定して、押されたキーをアプリに渡す。
   Exit
@@ -75,16 +79,12 @@ pub(all) struct Step {
 }
 
 ///|
-/// UI が描画する内容。`Composing` の `suggestions` は、表示している文字列に対する予測
+/// UI が描画する内容
 #derive(Eq, Debug)
 pub(all) enum View {
   Hidden
-  /// `candidates` は、変換キーを押さずに選べる候補。表示が打鍵に追いついていなければ None
-  Composing(
-    String,
-    candidates~ : @engine.Candidates?,
-    suggestions~ : Array[@engine.Candidate],
-  )
+  /// `candidates` は、表示が打鍵に追いついていなければ None
+  Composing(String, candidates~ : @engine.Candidates?)
   Converted(@engine.Candidates, index~ : Int32)
 }
 
@@ -185,10 +185,14 @@ fn with_raw(
 }
 
 ///|
-/// 打鍵の全体に対する候補
-fn Live::candidates(self : Live) -> @engine.Candidates {
-  let first = @engine.Candidate::plain(self.result.text)
-  with_raw({ first, rest: self.result.others, }, self.source.raw)
+/// 入力中に表示する一覧と、表示している文字列の番号。予測があれば、一覧は予測で、番号は None
+fn Live::candidates(self : Live) -> (@engine.Candidates, Int32?) {
+  let { text, others, suggestions, .. } = self.result
+  let (candidates, index) : (@engine.Candidates, Int32?) = match suggestions {
+    [first, .. rest] => ({ first, rest: rest.to_owned(), }, None)
+    [] => ({ first: @engine.Candidate::plain(text), rest: others, }, Some(0))
+  }
+  (with_raw(candidates, self.source.raw), index)
 }
 
 ///|
@@ -198,14 +202,48 @@ fn up_to_date(live : Live?, raw : String) -> Live? {
 }
 
 ///|
-/// 変換する。失敗したら `state` のままにする。
-fn convert(state : State, engine : &@engine.Engine, source : Source) -> Step {
-  try engine.convert(source.input()) catch {
+/// 選べる候補の一覧と、表示している候補の番号。未確定文字列が無ければ None。
+/// 入力中は、表示している一覧の並びを変えずに、`Engine::convert` の候補のうち一覧に無いものを後ろに加える。予測には加えない。
+fn open_candidates(
+  state : State,
+  engine : &@engine.Engine,
+  left : String,
+) -> (Source, @engine.Candidates, Int32?)? raise @engine.EngineError {
+  match state {
+    Empty => None
+    Converted(source, candidates, index~) =>
+      Some((source, candidates, Some(index)))
+    Replaced(source, _) =>
+      Some((source, with_raw(engine.convert(source.input()), source.raw), None))
+    Composing(raw~, live~) => {
+      let live = fresh_live(engine, { left, raw, }, live)
+      let (shown, index) = live.candidates()
+      guard index is Some(_) else { return Some((live.source, shown, index)) }
+      let { first, rest, } = engine.convert(live.source.input())
+      Some((live.source, shown.append([first, ..rest]), index))
+    }
+  }
+}
+
+///|
+/// `choose` に、候補の数と表示している候補の番号を渡し、返った番号の候補を選ぶ。範囲外の番号では何もしない。
+fn select(
+  state : State,
+  engine : &@engine.Engine,
+  left : String,
+  choose : (Int32, Int32?) -> Int32,
+) -> Step {
+  try open_candidates(state, engine, left) catch {
     error => Step::failed(state, error)
   } noraise {
-    candidates => {
-      let candidates = with_raw(candidates, source.raw)
-      Step::keep(Converted(source, candidates, index=0), handled=true)
+    None => Step::keep(state, handled=false)
+    Some((source, candidates, shown)) => {
+      let index = choose(candidates.length(), shown)
+      if index >= 0 && index < candidates.length() {
+        Step::keep(Converted(source, candidates, index~), handled=true)
+      } else {
+        Step::keep(state, handled=true)
+      }
     }
   }
 }
@@ -222,7 +260,9 @@ pub fn handle(
       Step::keep(Composing(raw=c.to_string(), live=None), handled=true)
     (
       Empty,
-      Convert
+      Next
+      | Previous
+      | Expand
       | Commit
       | DeleteBack
       | Cancel
@@ -243,34 +283,27 @@ pub fn handle(
       Step::keep(Replaced({ left, raw, }, text), handled=true)
     (Converted(source, _, ..) | Replaced(source, _), Replace(text)) =>
       Step::keep(Replaced(source, text), handled=true)
-    (Converted(source, candidates, ..), Select(index)) if index >= 0 &&
-      index < candidates.length() =>
-      Step::keep(Converted(source, candidates, index~), handled=true)
-    (Composing(raw~, live~), Select(index)) if up_to_date(live, raw)
-      is Some({ source, result: { suggestions: [first, .. rest], .. }, }) &&
-      index >= 0 &&
-      index <= rest.length() => {
-      let candidates = with_raw({ first, rest: rest.to_owned(), }, raw)
-      Step::keep(Converted(source, candidates, index~), handled=true)
-    }
+    (_, Next) =>
+      select(state, engine, left, (count, shown) => {
+        shown.map_or(0, i => (i + 1) % count)
+      })
+    (_, Previous) =>
+      select(state, engine, left, (count, shown) => {
+        (shown.unwrap_or(0) + count - 1) % count
+      })
+    (_, Expand) => select(state, engine, left, (_, shown) => shown.unwrap_or(0))
+    (Composing(raw~, live~), Select(index)) if up_to_date(live, raw) is Some(_) =>
+      select(state, engine, left, (_, _) => index)
+    (Converted(_), Select(index)) =>
+      select(state, engine, left, (_, _) => index)
     (Converted(_, candidates, ..), Accept(text)) if candidates.contains(text) =>
       Step::committed(text, Empty, handled=true)
     (Composing(raw~, live~), Accept(text)) if up_to_date(live, raw)
       is Some(live) &&
-      (
-        live.candidates().contains(text) ||
-        live.result.suggestions.any(c => c.text == text)
-      ) => Step::committed(text, Empty, handled=true)
+      live.candidates().0.contains(text) =>
+      Step::committed(text, Empty, handled=true)
     (Composing(..) | Converted(_) | Replaced(_), Select(_) | Accept(_)) =>
       Step::keep(state, handled=true)
-    (Composing(raw~, ..), Convert) => {
-      let raw = match raw.strip_suffix(" ") {
-        Some(rest) if rest != "" => rest.to_owned()
-        _ => raw
-      }
-      convert(state, engine, { left, raw, })
-    }
-    (Replaced(source, _), Convert) => convert(state, engine, source)
     (Composing(raw~, live~), DeleteBack) =>
       Step::keep(delete_last(engine, left, raw, live), handled=true)
     (Composing(..), Cancel) => Step::keep(Empty, handled=true)
@@ -280,11 +313,6 @@ pub fn handle(
         engine,
         left,
         next=Composing(raw=c.to_string(), live=None),
-        handled=true,
-      )
-    (Converted(source, candidates, index~), Convert) =>
-      Step::keep(
-        Converted(source, candidates, index=(index + 1) % candidates.length()),
         handled=true,
       )
     (Converted(source, _, ..) | Replaced(source, _), DeleteBack | Cancel) =>
@@ -340,11 +368,9 @@ pub fn view(state : State) -> View {
             None => live.result.text
           }
       }
-      let live = up_to_date(live, raw)
       Composing(
         text,
-        candidates=live.map(live => live.candidates()),
-        suggestions=live.map_or([], live => live.result.suggestions),
+        candidates=up_to_date(live, raw).map(live => live.candidates().0),
       )
     }
     Converted(_, candidates, index~) => Converted(candidates, index~)

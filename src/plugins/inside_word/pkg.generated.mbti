@@ -1,13 +1,11 @@
 // Generated using `moon info`, DON'T EDIT IT
-package "aster-void/minomo/plugins/english_sentence"
+package "aster-void/minomo/plugins/inside_word"
 
 import {
   "aster-void/minomo/plugins",
 }
 
 // Values
-pub fn insert_space(is_english~ : (String) -> Bool) -> @plugins.KeyRule
-
 pub let inside_word : @plugins.KeyRule
 
 // Errors

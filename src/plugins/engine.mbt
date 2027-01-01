@@ -93,8 +93,3 @@ impl @engine.Engine for Plugged with fn live(self, input) {
 impl @engine.Engine for Plugged with fn convert(self, input) {
   self.run(input, Candidates).candidates
 }
-
-///|
-impl @engine.Engine for Plugged with fn is_english(self, text) {
-  self.engine.is_english(text)
-}

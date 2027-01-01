@@ -1,5 +1,5 @@
 ///|
-/// 合字と日本語の約物にした記号を、打鍵のままにした変換を、変換キーで選ぶ候補の 2 番目に加える (`a->b` → a->b)。
+/// 合字と日本語の約物にした記号を、打鍵のままにした変換を、候補の 2 番目に加える (`a->b` → a->b)。
 /// `。` と `、` は変えない。日本語の文で、`.` と `,` のままにすることはほとんど無い。
 pub let raw_symbols : @plugins.CandidateRule = CandidateRule((request, response) => {
   let { candidates, symbols, .. } = response

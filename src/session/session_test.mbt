@@ -33,8 +33,8 @@ impl @engine.Engine for Fake with fn convert(_, input) {
 }
 
 ///|
-fn session(notice? : String, always_lists~ : Bool = false) -> @session.Session {
-  @session.Session::new(Fake::{ }, [], notice?, always_lists~)
+fn session(notice? : String) -> @session.Session {
+  @session.Session::new(Fake::{ }, [], notice?)
 }
 
 ///|
@@ -49,15 +49,19 @@ test "確定と表示を指示する" {
   assert_eq(press(s, Char('a')), [
     Preedit(Some({ text: "a", converted: false, })),
   ])
-  assert_eq(s.idle(), [Preedit(Some({ text: "<左|a>", converted: false, }))])
-  assert_eq(s.idle(), [])
-  let candidates = @engine.Candidates::plain("1a", ["2a", "a"])
-  assert_eq(press(s, Space), [
-    Candidates(Some({ candidates, index: Some(0), })),
-    Preedit(Some({ text: "1a", converted: true, })),
+  let candidates = @engine.Candidates::plain("<左|a>", ["a"])
+  assert_eq(s.idle(), [
+    Candidates(Some({ candidates, index: None, })),
+    Preedit(Some({ text: "<左|a>", converted: false, })),
   ])
-  assert_eq(s.handle(Command(Select(1))), [
-    Candidates(Some({ candidates, index: Some(1), })),
+  assert_eq(s.idle(), [])
+  let candidates = @engine.Candidates::plain("<左|a>", ["a", "1a", "2a"])
+  assert_eq(s.handle(Command(Expand)), [
+    Candidates(Some({ candidates, index: Some(0), })),
+    Preedit(Some({ text: "<左|a>", converted: true, })),
+  ])
+  assert_eq(s.handle(Command(Select(3))), [
+    Candidates(Some({ candidates, index: Some(3), })),
     Preedit(Some({ text: "2a", converted: true, })),
   ])
   assert_eq(press(s, Unknown), [
@@ -75,7 +79,10 @@ test "予測は、選択中の番号なしで表示する" {
   ignore(press(s, Char('\\')))
   assert_eq(s.idle(), [
     Candidates(
-      Some({ candidates: @engine.Candidates::plain("予測", []), index: None, }),
+      Some({
+        candidates: @engine.Candidates::plain("予測", ["\\"]),
+        index: None,
+      }),
     ),
     Preedit(Some({ text: "<|\\>", converted: false, })),
   ])
@@ -87,6 +94,25 @@ test "予測は、選択中の番号なしで表示する" {
       }),
     ),
     Preedit(Some({ text: "予測", converted: true, })),
+  ])
+}
+
+///|
+test "Space は、入力中なら空白を入れ、ほかは確定してからアプリに渡す" {
+  let s = session()
+  assert_eq(press(s, Space), [PassKey])
+  ignore(press(s, Char('a')))
+  for typed in ["a ", "a  "] {
+    assert_eq(press(s, Space), [
+      Preedit(Some({ text: typed, converted: false, })),
+    ])
+  }
+  ignore(s.handle(Command(Replace("あ"))))
+  assert_eq(press(s, Space), [
+    Commit("あ"),
+    Candidates(None),
+    Preedit(None),
+    PassKey,
   ])
 }
 
@@ -152,7 +178,7 @@ test "パスワード欄では、キーをアプリに渡す" {
 test "フォーカスが外れたら、未確定文字列の表示を変えずに破棄する" {
   let s = session()
   ignore(press(s, Char('a')))
-  ignore(press(s, Space))
+  ignore(s.idle())
   assert_eq(s.handle(Reset), [Candidates(None)])
   assert_eq(press(s, Enter), [PassKey])
 }
@@ -176,8 +202,8 @@ test "起動時の警告は、入力中だけ表示する" {
 }
 
 ///|
-test "always_lists なら、変換キーを押す前から候補を出す" {
-  let s = session(always_lists=true)
+test "候補を選び始める前から、候補を出す" {
+  let s = session()
   let preedit = (text, converted) => {
     @session.Effect::Preedit(Some({ text, converted, }))
   }
@@ -197,6 +223,17 @@ test "always_lists なら、変換キーを押す前から候補を出す" {
     Preedit(None),
   ])
   assert_eq(s.handle(Command(Cancel)), [])
+  // 候補の確定に続く入力では、変換が追いつくまで、選択中の番号なしで残す
+  ignore(press(s, Char('a')))
+  ignore(s.idle())
+  ignore(s.handle(Command(Next)))
+  let candidates = @engine.Candidates::plain("<ab|a>", ["a", "1a", "2a"])
+  assert_eq(press(s, Char('b')), [
+    Commit("a"),
+    Candidates(Some({ candidates, index: None, })),
+    preedit("b", false),
+  ])
+  assert_eq(s.handle(Command(Cancel)), [Candidates(None), Preedit(None)])
   // 変換できなければ、前の候補を消す
   ignore(press(s, Char('a')))
   ignore(s.idle())
@@ -205,13 +242,12 @@ test "always_lists なら、変換キーを押す前から候補を出す" {
 }
 
 ///|
-/// 未確定文字列が無いとき、`x` 以外の文字と Space をアプリに渡す
+/// 未確定文字列が無いとき、`x` 以外の文字をアプリに渡す
 priv struct PassChars {}
 
 ///|
 impl @plugins.Plugin for PassChars with fn on_key(_, event, next~) {
-  let pass = event.raw is None &&
-    ((event.command is Insert(c) && c != 'x') || event.command is Convert)
+  let pass = event.raw is None && event.command is Insert(c) && c != 'x'
   next(if pass { { ..event, command: Exit, } } else { event })
 }
 

@@ -1,0 +1,6 @@
+import {
+  "aster-void/minomo/chars",
+  "aster-void/minomo/plugins",
+}
+
+supported_targets = "+native"

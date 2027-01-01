@@ -14,7 +14,7 @@ sealed interface Effect {
 
     data class Preedit(val text: String?, val converted: Boolean) : Effect
 
-    /** [index] は選択中の候補。変換キーを押す前は null */
+    /** [index] は選択中の候補。選び始める前は null */
     data class Candidates(val list: List<Candidate>, val index: Int?) : Effect
 
     data class Message(val text: String?) : Effect
@@ -76,7 +76,7 @@ object Engine {
     /** 表示している候補を確定する。候補の一覧が打鍵に追いついていなければ、何も起きない */
     fun accept(text: String) = put("accept", text)
 
-    fun convert() = put("convert", true)
+    fun expand() = put("expand", true)
 
     /** 変換をやめて、入力中に戻る */
     fun cancel() = put("cancel", true)

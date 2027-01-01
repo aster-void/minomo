@@ -48,7 +48,7 @@ pub(all) struct Selected {
 type Session
 pub fn Session::handle(Self, Event) -> Array[Effect]
 pub fn Session::idle(Self) -> Array[Effect]
-pub fn Session::new(&@engine.Engine, Array[&@plugins.Plugin], notice? : String, always_lists? : Bool) -> Self
+pub fn Session::new(&@engine.Engine, Array[&@plugins.Plugin], notice? : String) -> Self
 
 // Type aliases
 
