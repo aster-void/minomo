@@ -1,5 +1,5 @@
 import {
-  "aster-void/minomo/ctx",
+  "aster-void/minomo/config",
   "aster-void/minomo/plugins",
   "aster-void/minomo/plugins/emoji",
   "aster-void/minomo/plugins/letter_styles",
@@ -9,7 +9,6 @@ import {
   "aster-void/minomo/plugins/key_bindings",
   "aster-void/minomo/plugins/memes",
   "aster-void/minomo/plugins/notation",
-  "aster-void/minomo/plugins/record",
   "aster-void/minomo/plugins/slash_command",
   "aster-void/minomo/plugins/spacing",
   "aster-void/minomo/plugins/symbol_names",
@@ -18,7 +17,6 @@ import {
 }
 
 import {
-  "aster-void/minomo/config",
   "aster-void/minomo/engine",
   "aster-void/minomo/key",
   "aster-void/minomo/session",

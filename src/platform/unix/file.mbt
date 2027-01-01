@@ -39,12 +39,18 @@ pub fn write_file(path : String, bytes : Bytes) -> Unit raise {
 }
 
 ///|
-fn append_file(path : String, text : String) -> Bool {
+/// 無ければ、本人だけが読めるファイルを作る。成功したかを返す
+pub fn append_file(path : String, text : String) -> Bool {
   let bytes = @utf8.encode(text)
   append_file_ffi(c_string(path), bytes, bytes.length())
 }
 
 ///|
-fn exists(path : String) -> Bool {
-  exists_ffi(c_string(path))
+/// ファイルが無ければ None
+pub fn read_file_if_exists(path : String) -> Bytes? raise {
+  if exists_ffi(c_string(path)) {
+    Some(read_file(path))
+  } else {
+    None
+  }
 }

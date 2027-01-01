@@ -1,18 +1,17 @@
 import {
+  "aster-void/minomo/config",
   "aster-void/minomo/connection",
   "aster-void/minomo/connection/jni",
-  "aster-void/minomo/ctx",
+  "aster-void/minomo/dictionary",
   "aster-void/minomo/engine",
-  "aster-void/minomo/engines",
+  "aster-void/minomo/engine_kurione",
   "aster-void/minomo/plugins",
   "aster-void/minomo/plugins/enabled",
   "aster-void/minomo/plugins/literal_letters",
   "aster-void/minomo/session",
-  "moonbitlang/core/env",
 }
 
 import {
-  "aster-void/minomo/config",
   "aster-void/minomo/key",
 } for "wbtest"
 

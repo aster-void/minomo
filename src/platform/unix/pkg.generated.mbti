@@ -1,14 +1,14 @@
 // Generated using `moon info`, DON'T EDIT IT
 package "aster-void/minomo/platform/unix"
 
-import {
-  "aster-void/minomo/ctx",
-}
-
 // Values
-pub fn platform() -> @ctx.Platform
+pub fn append_file(String, String) -> Bool
 
 pub fn read_file(String) -> Bytes raise
+
+pub fn read_file_if_exists(String) -> Bytes? raise
+
+pub fn required_env(String) -> String raise
 
 pub fn write_file(String, Bytes) -> Unit raise
 

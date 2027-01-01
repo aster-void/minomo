@@ -45,28 +45,26 @@ async fn main {
       ],
     ),
   )
-  let ctx = @ctx.Ctx::load(@unix.platform())
   let config = matches.values.get("config").bind(paths => paths.get(0))
   if matches.flags.get_or_default("regression", false) {
-    regression(engine(configure(ctx, config)).0)
+    regression(engine(format(config)).0)
     return
   }
   let process = if matches.flags.get_or_default("type-chars", false) {
     let client = if matches.flags.get_or_default("fcitx5", false) {
-      Client::connect(Fcitx5, ctx.required_env("DBUS_SESSION_BUS_ADDRESS"))
+      Client::connect(Fcitx5, @unix.required_env("DBUS_SESSION_BUS_ADDRESS"))
     } else {
-      Client::connect(IBus, ctx.required_env("IBUS_ADDRESS"))
+      Client::connect(IBus, @unix.required_env("IBUS_ADDRESS"))
     }
     (left, raw) => client.type_line(left, raw)
   } else if matches.flags.get_or_default("candidates", false) {
-    let ctx = configure(ctx, config)
-    let (engine, plugins) = engine(ctx)
+    let (engine, plugins) = engine(format(config))
     (left, raw) => choices(engine, plugins, left, raw)
   } else if matches.flags.get_or_default("scores", false) {
-    let engine = @engines.load(configure(ctx, config))
+    let engine = kurione(format(config))
     (left, raw) => scores(engine, left, raw)
   } else {
-    let (engine, _) = engine(configure(ctx, config))
+    let (engine, _) = engine(format(config))
     (left, raw) => convert(engine, left, raw)
   }
   let mut failed = false
@@ -195,17 +193,33 @@ async fn regression(engine : &@engine.Engine) -> Unit {
 
 ///|
 /// 利用者の設定によって結果が変わらないように、設定は `--config` で指定したファイルだけから読む。
-fn configure(ctx : @ctx.Ctx, path : String?) -> @ctx.Ctx raise {
-  let config = match path {
-    Some(path) => @config.Config::parse(@utf8.decode(@unix.read_file(path)))
-    None => @config.Config::default()
-  }
-  { ..ctx, config, }
+fn format(path : String?) -> @config.Format raise {
+  guard path is Some(path) else { return @config.Config::default().format }
+  let { format, record, } = @config.Config::parse(
+    @utf8.decode(@unix.read_file(path)),
+  )
+  guard record is None else { fail("--config の record は使えない") }
+  format
 }
 
 ///|
-fn engine(ctx : @ctx.Ctx) -> (&@engine.Engine, Array[&@plugins.Plugin]) raise {
-  let engine : &@engine.Engine = @engines.load(ctx)
-  let plugins = @enabled.plugins(ctx, is_english=text => engine.is_english(text))
+fn kurione(format : @config.Format) -> @engine_kurione.Kurione raise {
+  @engine_kurione.Kurione::load(
+    dictionary=@dictionary.Dictionary::parse(
+      @unix.read_file(@unix.required_env("MINOMO_DICTIONARY")),
+    ),
+    model=@unix.required_env("MINOMO_MODEL"),
+    names=format.names,
+  )
+}
+
+///|
+fn engine(
+  format : @config.Format,
+) -> (&@engine.Engine, Array[&@plugins.Plugin]) raise {
+  let engine : &@engine.Engine = kurione(format)
+  let plugins = @enabled.plugins(format, is_english=text => {
+    engine.is_english(text)
+  })
   (@plugins.plug(engine, plugins), plugins)
 }

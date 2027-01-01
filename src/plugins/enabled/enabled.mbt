@@ -3,11 +3,10 @@
 /// `is_english` は `@engine.Engine::is_english`。
 /// `before_ligatures` は、記法 (`\alpha`) を記号にした後の打鍵を受け取る位置に加えるプラグイン
 pub fn plugins(
-  ctx : @ctx.Ctx,
+  format : @config.Format,
   is_english~ : (String) -> Bool,
   before_ligatures~ : Array[&@plugins.Plugin] = [],
 ) -> Array[&@plugins.Plugin] {
-  let { format, record, } = ctx.config
   let ime_switch = @ime_switch.ImeSwitch::new()
   let plugins : Array[&@plugins.Plugin] = [
     @key_bindings.KeyBindings::new([
@@ -73,15 +72,5 @@ pub fn plugins(
     @symbols.Punctuation::{ },
     @symbols.SoundMark::{ },
   ])
-  // 打ったままのキーを記録するので、キーを置き換えるプラグインより外側に置く
-  match record {
-    Some(path) => {
-      let record = @record.Record::new(
-        append=line => (ctx.platform.append)(path, line),
-        now=ctx.platform.now,
-      )
-      [record, ..plugins]
-    }
-    None => plugins
-  }
+  plugins
 }

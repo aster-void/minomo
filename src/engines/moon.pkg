@@ -1,7 +1,0 @@
-import {
-  "aster-void/minomo/ctx",
-  "aster-void/minomo/dictionary",
-  "aster-void/minomo/engine_kurione",
-}
-
-supported_targets = "+native"

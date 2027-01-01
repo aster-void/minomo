@@ -2,12 +2,12 @@
 package "aster-void/minomo/plugins/enabled"
 
 import {
-  "aster-void/minomo/ctx",
+  "aster-void/minomo/config",
   "aster-void/minomo/plugins",
 }
 
 // Values
-pub fn plugins(@ctx.Ctx, is_english~ : (String) -> Bool, before_ligatures? : Array[&@plugins.Plugin]) -> Array[&@plugins.Plugin]
+pub fn plugins(@config.Format, is_english~ : (String) -> Bool, before_ligatures? : Array[&@plugins.Plugin]) -> Array[&@plugins.Plugin]
 
 // Errors
 

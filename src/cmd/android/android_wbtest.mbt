@@ -24,17 +24,7 @@ impl @engine.Engine for Echo with fn convert(_, input) {
 
 ///|
 fn open_session() -> @session.Session {
-  let ctx : @ctx.Ctx = {
-    platform: {
-      env: _ => None,
-      now: () => 0,
-      read: _ => None,
-      append: (_, _) => false,
-    },
-    config: @config.Config::default(),
-    config_error: None,
-  }
-  let plugins = plugins(ctx, is_english=_ => false)
+  let plugins = plugins(is_english=_ => false)
   @session.Session::new(
     @plugins.plug(Echo::{ }, plugins),
     plugins,

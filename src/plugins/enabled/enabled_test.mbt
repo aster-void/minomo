@@ -1,20 +1,10 @@
 ///|
 fn plugins(
-  config~ : @config.Config = @config.Config::default(),
+  format~ : @config.Format = @config.Config::default().format,
 ) -> Array[&@plugins.Plugin] {
-  @enabled.plugins(
-    {
-      platform: {
-        env: _ => None,
-        now: () => 0,
-        read: _ => None,
-        append: (_, _) => false,
-      },
-      config,
-      config_error: None,
-    },
-    is_english=word => ["I", "am", "a", "pen", "12"].contains(word),
-  )
+  @enabled.plugins(format, is_english=word => {
+    ["I", "am", "a", "pen", "12"].contains(word)
+  })
 }
 
 ///|
@@ -100,7 +90,6 @@ test "Backspace の区切りは、1 つの記号にした打鍵をまとめる" 
 
 ///|
 test "設定で書式を選ぶ" {
-  let config = @config.Config::default()
   let format : @config.Format = {
     space_japanese_english: false,
     space_units: false,
@@ -108,7 +97,7 @@ test "設定で書式を選ぶ" {
     names: true,
     ellipsis: "…",
   }
-  let engine = @plugins.plug(Echo::{ }, plugins(config={ ..config, format, }))
+  let engine = @plugins.plug(Echo::{ }, plugins(format~))
   assert_eq(
     engine.live({ left: "", symbols: "重さ10kg(約)...", }).text,
     "重さ10kg(約)…",

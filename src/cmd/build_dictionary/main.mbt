@@ -91,14 +91,9 @@ fn main {
       }
       dialect_parts.push((dialect, standard))
     }
-    let plugins = @enabled.plugins(
-      {
-        platform: @unix.platform(),
-        config: @config.Config::default(),
-        config_error: None,
-      },
-      is_english=_ => false,
-    )
+    let plugins = @enabled.plugins(@config.Config::default().format, is_english=_ => {
+      false
+    })
     @unix.write_file(
       out,
       @dictionary.build(

@@ -1,5 +1,4 @@
 import {
-  "aster-void/minomo/ctx",
   "moonbitlang/core/encoding/utf8",
   "moonbitlang/core/env",
 }
