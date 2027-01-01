@@ -216,10 +216,7 @@ fn Table::longest_match(
 }
 
 ///|
-const MAX_SUGGESTIONS : Int32 = 9
-
-///|
-/// `typed` から予測する綴りと記号と、`typed` で始まる、より長い綴りがあるか。
+/// `typed` から予測する綴りと記号と、`typed` で始まる、より長い綴りがあるか。件数では切らない。
 /// キーワードは多くの絵文字に共通するので (`face`)、`typed` で始まる綴りより後ろに置く。
 fn Table::suggest(self : Table, typed : String) -> (Array[Name], Bool) {
   let exact = []
@@ -254,9 +251,6 @@ fn Table::suggest(self : Table, typed : String) -> (Array[Name], Bool) {
     entry in [
       ..exact, ..prefix, ..keyword_exact, ..keyword_prefix, ..word, ..partial,
     ] {
-    if found.length() == MAX_SUGGESTIONS {
-      break
-    }
     if seen.insert_and_check(entry.text) {
       found.push(entry)
     }

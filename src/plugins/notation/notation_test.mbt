@@ -199,3 +199,27 @@ test "区切りは、綴りの途中なら 1 文字ずつ、終わっていれ�
   assert_eq(ends("ka\\sax"), [2, 3, 4, 5, 6])
   assert_eq(ends("ka\\alpha"), [2, 8])
 }
+
+///|
+test "予測は件数で切らない" {
+  let commands = @notation.Commands::new(emoji=() => {
+    Array::makei(12, i => {
+      @notation.Emoji::{
+        text: "E\{i}",
+        names: ["many\{i}"],
+        keywords: [],
+      }
+    })
+  })
+  let { suggestions, .. } = @plugins.Plugin::on_convert(
+    commands,
+    { left: "", symbols: @plugins.typed_symbols("\\many"), purpose: Live, },
+    next=request => {
+      symbols: request.symbols,
+      candidates: @engine.Candidates::plain("", []),
+      suggestions: [],
+      ends: [],
+    },
+  )
+  assert_eq(suggestions.length(), 12)
+}
