@@ -1,21 +1,15 @@
 package io.github.aster_void.minomo
 
 import android.content.ClipData
-import android.content.ContentProvider
 import android.content.ContentResolver
-import android.content.ContentValues
 import android.content.Context
 import android.content.SharedPreferences
-import android.database.MatrixCursor
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.Handler
 import android.os.Looper
-import android.os.ParcelFileDescriptor
-import android.provider.OpenableColumns
 import java.io.File
-import java.io.FileNotFoundException
 import java.nio.ByteBuffer
 import java.security.MessageDigest
 import java.util.UUID
@@ -25,7 +19,7 @@ import kotlin.math.max
 private const val MAX_COUNT = 20
 private const val LIFETIME = 60 * 60 * 1000L
 
-/** 貼り付けたか、文字を入力したか、消した内容の [Clip.copiedAt] */
+/** 貼り付けたか、文字を入力したか、消した内容の、クリップボードに入った時刻 */
 private const val DISMISSED_AT = "dismissed_at"
 
 /** 画像の写し 1 件の上限 */
@@ -72,8 +66,8 @@ object Clips {
     var listener: (() -> Unit)? = null
     private val main = Handler(Looper.getMainLooper())
 
-    /** 写しのファイルの操作は、すべてこのスレッドで行う */
-    private val loader = Executors.newSingleThreadExecutor()
+    /** 写しのファイルの操作は、すべてこのスレッドで行う。テストは、このスレッドを止めて、写している間の状態を作る */
+    internal val loader = Executors.newSingleThreadExecutor()
     private val expirer = Runnable(::expire)
 
     private lateinit var preferences: SharedPreferences
@@ -82,8 +76,11 @@ object Clips {
         get() = preferences.getLong(DISMISSED_AT, 0)
         set(value) = preferences.edit().putLong(DISMISSED_AT, value).apply()
 
-    /** 最後に受け取った [Clip.copiedAt]。表から消した内容を、同じクリップボードから受け取り直さない */
+    /** 最後に受け取った内容の、クリップボードに入った時刻。表から消した内容を、同じクリップボードから受け取り直さない */
     private var received = 0L
+
+    /** [clear] を呼んだ回数。[clear] より前に写し始めた画像を、[history] に入れない */
+    private var clearCount = 0
 
     /** プロセスの起動時に、ほかの関数より前に呼ぶ */
     fun initialize(context: Context) {
@@ -115,9 +112,16 @@ object Clips {
         val uri = item.uri
         // file: の URI は、このアプリの権限で読むことになるので受け付けない
         if (!isSensitive && uri?.scheme == ContentResolver.SCHEME_CONTENT) {
+            val countAtStart = clearCount
             loader.execute {
                 val image = copy(context.applicationContext, uri, copiedAt) ?: return@execute
-                main.post { update(history + image, if (copiedAt == received) image else latest) }
+                main.post {
+                    if (clearCount == countAtStart) {
+                        update(history + image, if (copiedAt == received && copiedAt != dismissedAt) image else latest)
+                    } else {
+                        delete(image)
+                    }
+                }
             }
         }
     }
@@ -127,10 +131,10 @@ object Clips {
         if (clip.key == latest?.key) dismissLatest()
     }
 
-    /** [latest] は、コピーした直後だけ表示する。文字を入力したら、履歴だけに残す */
+    /** [latest] は、コピーした直後だけ表示する。文字を入力したら、写している途中の画像も、履歴だけに残す */
     fun dismissLatest() {
-        val latest = latest ?: return
-        dismissedAt = latest.copiedAt
+        if (received == dismissedAt) return
+        dismissedAt = received
         update(history, null)
     }
 
@@ -140,7 +144,8 @@ object Clips {
     }
 
     fun clear() {
-        latest?.let { dismissedAt = it.copiedAt }
+        dismissedAt = received
+        clearCount++
         update(emptyList(), null)
     }
 
@@ -156,12 +161,14 @@ object Clips {
             .filter { now - it.copiedAt < LIFETIME }.take(MAX_COUNT)
         history = next
         for (clip in (old + clips).distinct() - next.toSet()) {
-            if (clip is Clip.Image) loader.execute { clip.file.delete() }
+            if (clip is Clip.Image) delete(clip)
         }
         main.removeCallbacks(expirer)
         (next + listOfNotNull(latest)).minOfOrNull { it.copiedAt }?.let { main.postDelayed(expirer, it + LIFETIME - now) }
         if (next != old || latest != oldLatest) listener?.invoke()
     }
+
+    private fun delete(image: Clip.Image) = loader.execute { image.file.delete() }
 
     /** クリップボードの URI の読み取り権限は、クリップボードの内容が変わると失効する。画像でないか、読めなければ null */
     private fun copy(context: Context, uri: Uri, copiedAt: Long): Clip.Image? {
@@ -196,46 +203,4 @@ object Clips {
     }
 
     private fun directory(context: Context) = File(context.cacheDir, "clips")
-}
-
-/** 履歴にある画像を、貼り付け先のアプリに渡す */
-class ClipProvider : ContentProvider() {
-    override fun onCreate(): Boolean {
-        Clips.initialize(context!!)
-        return true
-    }
-
-    private fun find(uri: Uri) =
-        Clips.history.firstNotNullOfOrNull { clip -> (clip as? Clip.Image)?.takeIf { it.file.name == uri.lastPathSegment } }
-
-    override fun getType(uri: Uri) = find(uri)?.type
-
-    override fun openFile(uri: Uri, mode: String): ParcelFileDescriptor {
-        val image = find(uri) ?: throw FileNotFoundException()
-        return ParcelFileDescriptor.open(image.file, ParcelFileDescriptor.MODE_READ_ONLY)
-    }
-
-    override fun query(
-        uri: Uri,
-        projection: Array<String>?,
-        selection: String?,
-        selectionArgs: Array<String>?,
-        sortOrder: String?,
-    ): MatrixCursor? {
-        val image = find(uri) ?: return null
-        val values = mapOf(
-            OpenableColumns.DISPLAY_NAME to "image.${image.type.substringAfter('/')}",
-            OpenableColumns.SIZE to image.file.length(),
-        )
-        val columns = projection ?: values.keys.toTypedArray()
-        return MatrixCursor(columns).apply { addRow(columns.map(values::get)) }
-    }
-
-    override fun insert(uri: Uri, values: ContentValues?) = throw UnsupportedOperationException()
-
-    override fun update(uri: Uri, values: ContentValues?, selection: String?, selectionArgs: Array<String>?) =
-        throw UnsupportedOperationException()
-
-    override fun delete(uri: Uri, selection: String?, selectionArgs: Array<String>?) =
-        throw UnsupportedOperationException()
 }

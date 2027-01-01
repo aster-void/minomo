@@ -27,6 +27,7 @@ import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -463,6 +464,49 @@ class KeyboardTest {
         press("クリップボードの履歴")
         press("すべて消す")
         waitUntil { copies.list()!!.isEmpty() }
+    }
+
+    @Test
+    fun hidesImageAfterTypingWhileCopying() {
+        clearHistory()
+        val source = insertImage()
+        val resume = suspendImageCopy()
+        copy(ClipData.newUri(activity.contentResolver, "", source))
+        type("a")
+        press("確定")
+        resume()
+        waitUntil { has("クリップボードの履歴") }
+        assertEquals(1, Clips.history.size)
+        assertEquals(null, Clips.latest)
+        activity.contentResolver.delete(source, null, null)
+    }
+
+    @Test
+    fun clearsImageWhileCopying() {
+        clearHistory()
+        val source = insertImage()
+        copy(ClipData.newPlainText("", "前の内容"))
+        press("クリップボードの履歴")
+        val resume = suspendImageCopy()
+        copy(ClipData.newUri(activity.contentResolver, "", source))
+        press("すべて消す")
+        resume()
+        assertEquals(emptyList<Clip>(), Clips.history)
+        assertEquals(null, Clips.latest)
+        val copies = activity.cacheDir.resolve("clips")
+        waitUntil { copies.list().orEmpty().isEmpty() }
+        activity.contentResolver.delete(source, null, null)
+    }
+
+    /** 画像を写す作業を止める。返す関数は、写し終わって、メインスレッドが受け取るまで待つ */
+    private fun suspendImageCopy(): () -> Unit {
+        val latch = CountDownLatch(1)
+        Clips.loader.execute(latch::await)
+        return {
+            latch.countDown()
+            Clips.loader.submit {}.get()
+            instrumentation.runOnMainSync {}
+        }
     }
 
     @Test
