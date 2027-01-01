@@ -47,6 +47,10 @@ struct DBus {
 }
 
 ///|
+/// RequestName の番号。1 は Hello が使う
+const REQUEST_NAME_SERIAL : Int32 = 2
+
+///|
 pub fn DBus::connect(
   bus : Bus,
   address~ : String,
@@ -62,7 +66,7 @@ pub fn DBus::connect(
     clients: Map([]),
     page_starts: Map([]),
     created: 0,
-    serial: 2,
+    serial: REQUEST_NAME_SERIAL + 1,
     call: None,
   }
   // D-Bus が Minomo を起動したときは、応答の前に CreateEngine が届くことがある。応答は receive で確認する
@@ -77,7 +81,7 @@ pub fn DBus::connect(
       "RequestName",
       e.finish(),
       "su",
-      self.next_serial(),
+      REQUEST_NAME_SERIAL,
     ),
   )
   self
@@ -189,6 +193,7 @@ fn DBus::read(
   guard @moondbus.parse_message(raw) is Some(message) else {
     raise ConnectionError("D-Bus メッセージが壊れている")
   }
+  let fields = @moondbus.parse_header_fields(raw)
   match message.msg_type {
     // METHOD_CALL
     1 => ()
@@ -201,10 +206,16 @@ fn DBus::read(
       }
       return None
     }
+    // ERROR。送ったシグナルに対するものも届く
+    3 => {
+      guard fields.reply_serial != Some(REQUEST_NAME_SERIAL) else {
+        raise ConnectionError("\{self.bus.name()} を使えない")
+      }
+      return None
+    }
     // NameAcquired など
     _ => return None
   }
-  let fields = @moondbus.parse_header_fields(raw)
   let sender = fields.sender.unwrap_or("")
   let iface = fields.interface.unwrap_or("")
   let name = fields.member.unwrap_or("")
