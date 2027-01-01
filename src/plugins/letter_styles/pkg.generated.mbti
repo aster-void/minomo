@@ -1,0 +1,20 @@
+// Generated using `moon info`, DON'T EDIT IT
+package "aster-void/minomo/plugins/letter_styles"
+
+import {
+  "aster-void/minomo/engine",
+  "aster-void/minomo/plugins",
+}
+
+// Values
+
+// Errors
+
+// Types and methods
+type LetterStyles
+pub fn LetterStyles::new() -> Self
+pub impl @plugins.Plugin for LetterStyles
+
+// Type aliases
+
+// Traits

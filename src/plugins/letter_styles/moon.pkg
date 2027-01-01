@@ -1,0 +1,16 @@
+import {
+  "aster-void/minomo/engine",
+  "aster-void/minomo/plugins",
+}
+
+supported_targets = "+native"
+
+options(
+  "pre-build": [
+    {
+      "input": "gyaru.tsv",
+      "output": "gyaru_tsv.mbt",
+      "command": ":embed -i $input -o $output --name gyaru_tsv --text",
+    },
+  ],
+)

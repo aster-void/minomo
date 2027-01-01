@@ -37,6 +37,7 @@ pub fn plugins(
     @symbol_names.SymbolNames::new(),
     // 書式の設定によらず表記どおりに出すので、書式のプラグインより外側に置く
     @memes.Memes::new(),
+    @letter_styles.LetterStyles::new(),
     @symbols.RawSymbols::{ },
     @english_sentence.insert_space(is_english~),
     @english_sentence.inside_word,

@@ -1,0 +1,37 @@
+///|
+fn candidates(typed : String, purpose~ : @plugins.Purpose = Candidates) -> Array[String] raise {
+  let { candidates, .. } = @plugins.Plugin::on_convert(
+    @letter_styles.LetterStyles::new(),
+    { left: "", symbols: @plugins.typed_symbols(typed), purpose, },
+    next=request => {
+      symbols: request.symbols,
+      candidates: @engine.Candidates::plain("変換結果", ["❤️"]),
+      suggestions: [],
+      ends: [],
+    },
+  )
+  assert_eq(candidates.first.text, "変換結果")
+  candidates.rest.map(c => c.text)
+}
+
+///|
+test "英字1文字にギャル文字とスタイルド英字の候補を加える" {
+  let a = candidates("A")
+  for expected in ["🅰️", "∀", "⩜", "å", "𝑨", "𝓐"] {
+    assert_true(a.contains(expected))
+  }
+  let c = candidates("C")
+  for expected in ["€", "⊂"] {
+    assert_true(c.contains(expected))
+  }
+  let e = candidates("E")
+  for expected in ["∃", "ξ", "ℯ", "⟒"] {
+    assert_true(e.contains(expected))
+  }
+  let o = candidates("O")
+  for expected in ["0", "〇", "Ω", "Θ"] {
+    assert_true(o.contains(expected))
+  }
+  assert_true(candidates("a").contains("𝒶"))
+  assert_eq(candidates("ab").filter(text => text == "𝐚𝐛"), [])
+}

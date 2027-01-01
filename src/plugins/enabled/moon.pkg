@@ -2,6 +2,7 @@ import {
   "aster-void/minomo/ctx",
   "aster-void/minomo/plugins",
   "aster-void/minomo/plugins/emoji",
+  "aster-void/minomo/plugins/letter_styles",
   "aster-void/minomo/plugins/english_sentence",
   "aster-void/minomo/plugins/ime_switch",
   "aster-void/minomo/plugins/kana_modifier",
