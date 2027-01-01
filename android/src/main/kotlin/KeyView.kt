@@ -19,13 +19,16 @@ private const val REPEAT_INTERVAL = 50L
 /** フリックとみなす移動の距離 (dp) */
 private const val FLICK_DISTANCE = 18
 
-/** 触れたときに入力するキー。[repeat] なら、触れている間は入力を繰り返す */
+/** 触れたときに入力するキー。[canRepeat] があれば、触れている間、[canRepeat] が true を返すたびに入力を繰り返す */
 @SuppressLint("ViewConstructor", "AppCompatCustomView")
-open class KeyView(context: Context, private val repeat: Boolean, private val onPress: () -> Unit) : TextView(context) {
+open class KeyView(
+    context: Context,
+    private val canRepeat: (() -> Boolean)?,
+    private val onPress: () -> Unit,
+) : TextView(context) {
     private val repeater = object : Runnable {
         override fun run() {
-            // 指を離した後まで削除やカーソルの移動が続かないように、処理が追いつくのを待つ
-            if (!Engine.hasPending()) onPress()
+            if (canRepeat?.invoke() == true) onPress()
             postDelayed(this, REPEAT_INTERVAL)
         }
     }
@@ -45,7 +48,7 @@ open class KeyView(context: Context, private val repeat: Boolean, private val on
                 // 2 本の指が重なる速い打鍵で、順序が入れ替わらないようにする
                 CharacterKey.finishTouched()
                 onPress()
-                if (repeat) postDelayed(repeater, REPEAT_DELAY)
+                if (canRepeat != null) postDelayed(repeater, REPEAT_DELAY)
             }
             MotionEvent.ACTION_UP, MotionEvent.ACTION_CANCEL -> {
                 isPressed = false
@@ -75,12 +78,12 @@ open class KeyView(context: Context, private val repeat: Boolean, private val on
 }
 
 /** 文字以外のキー */
-fun functionKey(context: Context, repeat: Boolean = false, onPress: () -> Unit) =
-    KeyView(context, repeat, onPress).apply { style(R.drawable.function_key, 15f) }
+fun functionKey(context: Context, canRepeat: (() -> Boolean)? = null, onPress: () -> Unit) =
+    KeyView(context, canRepeat, onPress).apply { style(R.drawable.function_key, 15f) }
 
 /** 文字を入力するキー。どの方向へのフリックかが決まるように、指を離すか、ほかのキーに触れたときに入力する */
 @SuppressLint("ViewConstructor")
-class CharacterKey(context: Context, private val onType: (Char) -> Unit) : KeyView(context, false, {}) {
+class CharacterKey(context: Context, private val onType: (Char) -> Unit) : KeyView(context, null, {}) {
     /** 中央・左・上・右・下の順に並べた文字。無い方向は、空白にするか省く */
     var characters = ""
         set(value) {

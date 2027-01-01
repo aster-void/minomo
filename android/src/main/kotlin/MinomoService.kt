@@ -43,7 +43,7 @@ class MinomoService : InputMethodService() {
     }
 
     override fun onCreateInputView(): View =
-        KeyboardView(this, ::paste).also { keyboard = it }
+        KeyboardView(this, ::press, ::canRepeat, ::paste).also { keyboard = it }
 
     override fun onEvaluateFullscreenMode() = false
 
@@ -98,11 +98,11 @@ class MinomoService : InputMethodService() {
         keyboard?.showMessage(null)
         keyboard?.isComposing = false
         Engine.reset()
-        if (currentInputEditorInfo.acceptsJapanese()) sendSurrounding() else Engine.passKeys()
+        sendSurrounding()
     }
 
     private fun sendSurrounding() {
-        if (!currentInputEditorInfo.acceptsJapanese()) return
+        if (!acceptsJapanese()) return
         val connection = currentInputConnection ?: return
         val left = connection.getTextBeforeCursor(LEFT_LENGTH, 0) ?: return
         // 英単語の途中かどうかの判定に使うのは、右の 1 文字だけ
@@ -138,6 +138,19 @@ class MinomoService : InputMethodService() {
         val last = effects.lastOrNull()
         if (last is Effect.PassKey) passKey(last.key)
     }
+
+    /** 変換しない欄では、エンジンの読み込み中でも入力できるように、エンジンを経由せずにアプリに渡す */
+    private fun press(key: Char) {
+        if (acceptsJapanese()) Engine.key(key) else passKey(key)
+        // 文字キーだけで、空白と、制御文字で表すキーは含まない
+        if (key > ' ') Clips.dismissLatest()
+    }
+
+    /** 指を離した後まで削除やカーソルの移動が続かないように、エンジンの処理が追いつくのを待つ */
+    private fun canRepeat() = !acceptsJapanese() || !Engine.hasPending()
+
+    /** 入力欄が無くなった後も、押し続けているキーから呼ぶ */
+    private fun acceptsJapanese() = currentInputEditorInfo?.acceptsJapanese() == true
 
     private fun passKey(key: Char) {
         when (key) {

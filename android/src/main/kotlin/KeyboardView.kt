@@ -28,7 +28,12 @@ private enum class Overlay { CANDIDATES, HISTORY }
 
 /** 候補の一覧とキー。候補の一覧は、キーを押すまで 1 行だけ表示する */
 @SuppressLint("ViewConstructor")
-class KeyboardView(context: Context, private val onPaste: (Clip) -> Unit) : LinearLayout(context) {
+class KeyboardView(
+    context: Context,
+    onKey: (Char) -> Unit,
+    canRepeat: () -> Boolean,
+    private val onPaste: (Clip) -> Unit,
+) : LinearLayout(context) {
     private var overlay: Overlay? = null
 
     /** [Clips.latest] */
@@ -78,7 +83,7 @@ class KeyboardView(context: Context, private val onPaste: (Clip) -> Unit) : Line
         addView(list)
     }
 
-    private val keys = Keys(context)
+    private val keys = Keys(context, onKey, canRepeat)
 
     init {
         orientation = VERTICAL

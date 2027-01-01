@@ -67,9 +67,6 @@ object Engine {
         session++
     }
 
-    /** 以後、[reset] までのキーをすべてアプリに渡す */
-    fun passKeys() = put("secret", true)
-
     /** カーソルの左右の文章。UTF-16 の長さで切った文章は、端がサロゲートペアの片方になることがある */
     fun surrounding(left: CharSequence, right: CharSequence) =
         put(JSONObject().put("left", withoutUnpairedSurrogates(left)).put("right", withoutUnpairedSurrogates(right)))

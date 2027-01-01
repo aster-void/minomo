@@ -45,7 +45,6 @@ fn read_incoming(
       Event(id, Key({ key: read_key(key), modifiers: @key.no_modifiers, }))
     { "id": String(id), "left": String(left), "right": String(right), .. } =>
       Event(id, Surrounding(left~, right~))
-    { "id": String(id), "secret": True, .. } => Event(id, Secret(true))
     { "id": String(id), "accept": String(text), .. } =>
       Event(id, Command(Accept(text)))
     { "id": String(id), "convert": True, .. } => Event(id, Command(Convert))

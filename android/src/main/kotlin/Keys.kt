@@ -1,5 +1,6 @@
 package io.github.aster_void.minomo
 
+import android.annotation.SuppressLint
 import android.content.Context
 import android.os.SystemClock
 import android.view.View
@@ -29,8 +30,13 @@ private fun Panel.characters() = when (this) {
 
 private const val PREFERS_KANA = "prefers_kana"
 
-/** 文字の種類ごとの画面を切り替えるキー */
-class Keys(context: Context) : FrameLayout(context) {
+/** 文字の種類ごとの画面を切り替えるキー。[canRepeat] は、押し続けているキーを、もう一度 [onKey] に渡してよいかを返す */
+@SuppressLint("ViewConstructor")
+class Keys(
+    context: Context,
+    private val onKey: (Char) -> Unit,
+    private val canRepeat: () -> Boolean,
+) : FrameLayout(context) {
     private val preferences = context.getSharedPreferences("keyboard", Context.MODE_PRIVATE)
     private var panel = Panel.LETTERS
 
@@ -150,8 +156,7 @@ class Keys(context: Context) : FrameLayout(context) {
         keys.map { character(it).apply { showsHint = true } to 1.2f }.toTypedArray()
 
     private fun character(characters: String) = CharacterKey(context) {
-        Engine.key(it)
-        Clips.dismissLatest()
+        onKey(it)
         if (panel == Panel.SHIFTED) show(Panel.LETTERS)
     }.apply {
         this.characters = characters
@@ -162,24 +167,24 @@ class Keys(context: Context) : FrameLayout(context) {
     private fun punctuation(character: String, flick: String) =
         character("$character $flick").apply { showsHint = true }
 
-    private fun kanaModifier() = CharacterKey(context, Engine::key).apply {
+    private fun kanaModifier() = CharacterKey(context, onKey).apply {
         characters = "${Engine.KANA_MODIFIER}  ${Engine.KANA_SEMIVOICED}"
         fixedName = "゛゜小"
         style(R.drawable.function_key, 15f)
     }
 
-    private fun space(label: String? = null) = KeyView(context, false) { Engine.key(' ') }.apply {
+    private fun space(label: String? = null) = KeyView(context, null) { onKey(' ') }.apply {
         style(R.drawable.key, 15f)
         if (label != null) text = label
         contentDescription = "スペース"
     }
 
     private fun backspace() =
-        functionKey(context, repeat = true) { Engine.key(Engine.BACKSPACE) }.apply { icon(R.drawable.backspace, "削除") }
+        functionKey(context, canRepeat) { onKey(Engine.BACKSPACE) }.apply { icon(R.drawable.backspace, "削除") }
 
-    private fun enter() = functionKey(context) { Engine.key(Engine.ENTER) }.apply { icon(R.drawable.enter, "確定") }
+    private fun enter() = functionKey(context) { onKey(Engine.ENTER) }.apply { icon(R.drawable.enter, "確定") }
 
-    private fun left() = functionKey(context, repeat = true) { Engine.key(Engine.LEFT) }.apply { icon(R.drawable.left, "左") }
+    private fun left() = functionKey(context, canRepeat) { onKey(Engine.LEFT) }.apply { icon(R.drawable.left, "左") }
 
-    private fun right() = functionKey(context, repeat = true) { Engine.key(Engine.RIGHT) }.apply { icon(R.drawable.right, "右") }
+    private fun right() = functionKey(context, canRepeat) { onKey(Engine.RIGHT) }.apply { icon(R.drawable.right, "右") }
 }
