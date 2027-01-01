@@ -18,7 +18,7 @@ if [ ! -e "$MINOMO_DICTIONARY" ]; then
   mv "$dictionary" "$MINOMO_DICTIONARY"
   find _build -maxdepth 1 -name 'dictionary-*' ! -name "dictionary-$key" -delete
 fi
-if [ "${1:-}" != --type-chars ]; then
+if [[ " $* " != *" --type-chars "* ]]; then
   exec "$bin/dev/dev.exe" "$@"
 fi
 
@@ -27,7 +27,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 export HOME=$tmp XDG_RUNTIME_DIR=$tmp XDG_CONFIG_HOME=$tmp/config XDG_CACHE_HOME=$tmp/cache XDG_DATA_HOME=$tmp/data
 unset DISPLAY WAYLAND_DISPLAY IBUS_ADDRESS
-if [ "${2:-}" = --fcitx5 ]; then
+if [[ " $* " = *" --fcitx5 "* ]]; then
   cmake -S src/fcitx5 -B _build/fcitx5 -DCMAKE_BUILD_TYPE=Release -DCMAKE_INSTALL_LIBDIR=lib -DCMAKE_INSTALL_DATADIR=data >/dev/null
   cmake --build _build/fcitx5 >/dev/null
   cmake --install _build/fcitx5 --prefix "$tmp" >/dev/null

@@ -34,7 +34,8 @@ async fn main {
       options=[
         OptionArg(
           "config",
-          about="--convert と --regression で使う config.toml。指定しなければ、既定の設定を使う",
+          about="--type-chars 以外で使う config.toml。指定しなければ、既定の設定を使う",
+          conflicts_with=["type-chars"],
         ),
       ],
       groups=[
