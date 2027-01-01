@@ -51,7 +51,7 @@ Source11: https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-edict2/%{edict2
 Source12: https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-place-names/%{place_names}/mozcdic-ut-place-names.txt.bz2
 Source13: https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-sudachidict/%{sudachidict}/mozcdic-ut-sudachidict.txt.bz2
 Source14: https://raw.githubusercontent.com/utuhiro78/mozcdic-ut-neologd/%{neologd}/mozcdic-ut-neologd.txt.bz2
-Source15: https://downloads.sourceforge.net/wordlist/scowl-%{scowl}.tar.gz
+Source15: https://downloads.sourceforge.net/wordlist/scowl-%{scowl}.tar.gz#/scowl.tar.gz
 Source16: https://github.com/Patchethium/e2k/releases/download/%{e2k}/katakana_dict.jsonl#/e2k.jsonl
 Source17: https://raw.githubusercontent.com/simple-icons/simple-icons/%{simple_icons}/data/simple-icons.json
 Source18: https://codeload.github.com/NixOS/nixpkgs/tar.gz/%{nixpkgs}#/nixpkgs.tar.gz
@@ -121,12 +121,8 @@ a485c95c9c916dc957341041cb29e5eb1988d4f08c13c93d064be8087ba7381f  %{SOURCE17}
 EOF
 %setup -q -a 1
 grep -qx 'version = "%{version}"' moon.mod
-mkdir moonbit mozc meltype
-tar xf %{SOURCE5} -C mozc --strip-components=1 mozc-%{mozc}/LICENSE mozc-%{mozc}/src/data/dictionary_oss
-tar xf %{SOURCE10} -C meltype --strip-components=1 Meltype-%{meltype}/THIRD-PARTY-NOTICES.md Meltype-%{meltype}/dictionaries/words
-dictionary/scripts/mozc-ut.sh %{SOURCE11} %{SOURCE12} %{SOURCE13} %{SOURCE14} > mozc-ut.txt
-dictionary/scripts/scowl.sh %{SOURCE15} > scowl.txt
-dictionary/scripts/names.sh %{SOURCE17} %{SOURCE18} > names.txt
+mkdir moonbit
+dictionary/scripts/sources.sh %{_sourcedir} sources
 tar xf %{SOURCE3} -C moonbit
 tar xf %{SOURCE4} -C moonbit/lib
 # アーカイブの中のファイルには実行権限が無い
@@ -160,24 +156,14 @@ export CPATH=$PWD/llama.cpp-%{llama}/include:$PWD/llama.cpp-%{llama}/ggml/includ
 export LIBRARY_PATH=$PWD/llama/bin
 export LD_RUN_PATH=%{_libexecdir}/minomo
 export MINOMO_MODEL=%{SOURCE2}
-export MINOMO_MOZC=$PWD/mozc/src/data/dictionary_oss
-export MINOMO_MELTYPE=$PWD/meltype/dictionaries/words
-export MINOMO_MOZC_UT=$PWD/mozc-ut.txt
-export MINOMO_SCOWL=$PWD/scowl.txt
-export MINOMO_E2K=%{SOURCE16}
-export MINOMO_NAMES=$PWD/names.txt
+export MINOMO_SOURCES=$PWD/sources
 DESTDIR=%{buildroot} ./install.sh %{_prefix}
 DESTDIR=%{buildroot} cmake --install fcitx5-build
 cp -a llama/bin/lib*.so* %{buildroot}%{_libexecdir}/minomo/
 cp llama.cpp-%{llama}/LICENSE LICENSE.llama.cpp
-cp mozc/LICENSE LICENSE.mozc
 cp third_party/toml/LICENSE LICENSE.toml
-cp mozc/src/data/dictionary_oss/README.txt LICENSE.mozc-dictionary
-cp meltype/THIRD-PARTY-NOTICES.md LICENSE.meltype-notices
-# 出典とライセンスは、辞書のファイルごとに先頭のコメントにある
-(cd meltype/dictionaries/words && awk 'FNR == 1 { header = 1; print "== " FILENAME } !/^#/ { header = 0 } header' *.txt) > LICENSE.meltype-dictionary
+cp sources/LICENSE.* .
 cp packaging/LICENSE.{e2k,edict2,emoji,julia,memes,neologd,nixpkgs,sudachidict,symbols,unicode,whatwg} .
-tar -xzOf %{SOURCE15} scowl-%{scowl}/Copyright > LICENSE.scowl
 cp shaderc/LICENSE LICENSE.shaderc
 cp shaderc/third_party/glslang/LICENSE.txt LICENSE.glslang
 cp shaderc/third_party/spirv-tools/LICENSE LICENSE.spirv-tools

@@ -18,49 +18,46 @@ const SYMBOL_COST : Int32 = 11000
 ///|
 /// 書式と印の意味は、Meltype の src/Meltype.Core/Libraries/Lexicon/WordDictionary.cs と dictionaries/words/AGENTS.md にある。
 ///
-/// 同じ語が複数のファイルにあれば、コストの低いほうを使う。大文字と小文字だけが違う英単語 (`UNIX`・`Unix`) は、先にあるほうを使う。
+/// 同じ語が複数あれば、コストの低いほうを使う。大文字と小文字だけが違う英単語 (`UNIX`・`Unix`) は、先にあるほうを使う。
 /// 知らない品詞・印はエラーにする。
 pub fn parse(
-  files : Array[String],
+  text : String,
   parts : Map[String, @dictionary.PartOfSpeech],
 ) -> Words raise {
   let words : Map[(String, String), @dictionary.Word] = Map([])
   let english : Map[String, String] = Map([])
-  for file in files {
-    for line in file.split("\n") {
-      // 表記が `#` で始まる語がある
-      if line == "" || line == "#" || line.has_prefix("# ") {
+  for line in text.split("\n") {
+    // 表記が `#` で始まる語がある
+    if line == "" || line == "#" || line.has_prefix("# ") {
+      continue
+    }
+    let { surface, class, spelling, variant, readings, } = entry(line)
+    if spelling is Some(spelling) &&
+      is_english(spelling, surface, readings) &&
+      !english.contains(spelling.text) {
+      english[spelling.text] = surface
+    }
+    guard part_name(class) is Some(name) && !variant else { continue }
+    guard parts.get(name) is Some(part) else { fail("無い品詞: \{name}") }
+    for reading in readings {
+      // 表記と違う内容の読みは、打鍵と対応しない文字列を確定させる
+      if reading.shortened || reading.misspelled {
         continue
       }
-      let { surface, class, spelling, variant, readings, } = entry(line)
-      if spelling is Some(spelling) &&
-        is_english(spelling, surface, readings) &&
-        !english.contains(spelling.text) {
-        english[spelling.text] = surface
+      let cost = if class == "SYMBOL" {
+        SYMBOL_COST
+      } else if reading.rare || surface.iter().any(c => c.is_ascii_alphabetic()) {
+        RARE_COST
+      } else {
+        COST
       }
-      guard part_name(class) is Some(name) && !variant else { continue }
-      guard parts.get(name) is Some(part) else { fail("無い品詞: \{name}") }
-      for reading in readings {
-        // 表記と違う内容の読みは、打鍵と対応しない文字列を確定させる
-        if reading.shortened || reading.misspelled {
-          continue
-        }
-        let cost = if class == "SYMBOL" {
-          SYMBOL_COST
-        } else if reading.rare ||
-          surface.iter().any(c => c.is_ascii_alphabetic()) {
-          RARE_COST
-        } else {
-          COST
-        }
-        let key = (reading.text, surface)
-        if words.get(key) is Some(other) && other.token.cost <= cost {
-          continue
-        }
-        words[key] = {
-          reading: reading.text,
-          token: { left: part, right: part, cost, surface, },
-        }
+      let key = (reading.text, surface)
+      if words.get(key) is Some(other) && other.token.cost <= cost {
+        continue
+      }
+      words[key] = {
+        reading: reading.text,
+        token: { left: part, right: part, cost, surface, },
       }
     }
   }

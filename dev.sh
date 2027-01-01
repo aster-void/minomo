@@ -7,14 +7,13 @@ if [ -z "${MINOMO_MODEL:-}" ]; then
 fi
 PATH=$PATH:$HOME/.moon/bin moon build -q --release --target native src/cmd/minomo src/cmd/dev src/cmd/build_dictionary >/dev/null
 bin=$PWD/_build/native/release/build/aster-void/minomo/cmd
-sources=("$MINOMO_MOZC" "$MINOMO_MOZC_UT" "$MINOMO_SCOWL" "$MINOMO_NAMES" "$MINOMO_E2K" dictionary "$MINOMO_MELTYPE"/*.txt)
 # 辞書を作るのに 5 秒かかるので、材料が同じなら作り直さない。/nix/store の材料は、パスが内容ごとに違う
-key=$( (echo "${sources[@]}"; find dictionary "$bin/build_dictionary/build_dictionary.exe" -type f -exec sha256sum {} + | sort) | sha256sum | cut -c1-16)
+key=$( (echo "$MINOMO_SOURCES"; find dictionary "$bin/build_dictionary/build_dictionary.exe" -type f -exec sha256sum {} + | sort) | sha256sum | cut -c1-16)
 export MINOMO_DICTIONARY=$PWD/_build/dictionary-$key
 if [ ! -e "$MINOMO_DICTIONARY" ]; then
   # 並列に実行した dev.sh が、書きかけの辞書を読まないようにする
   dictionary=$(mktemp _build/dictionary.XXXXXX)
-  "$bin/build_dictionary/build_dictionary.exe" "${sources[@]:0:6}" "$dictionary" "${sources[@]:6}"
+  "$bin/build_dictionary/build_dictionary.exe" "$MINOMO_SOURCES" dictionary "$dictionary"
   mv "$dictionary" "$MINOMO_DICTIONARY"
   find _build -maxdepth 1 -name 'dictionary-*' ! -name "dictionary-$key" -delete
 fi

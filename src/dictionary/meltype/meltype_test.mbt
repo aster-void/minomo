@@ -5,8 +5,8 @@ let parts : Map[String, @dictionary.PartOfSpeech] = {
 }
 
 ///|
-fn parse(files : Array[String]) -> (Array[String], Array[String]) raise {
-  let { words, english, } = @meltype.parse(files, parts)
+fn parse(text : String) -> (Array[String], Array[String]) raise {
+  let { words, english, } = @meltype.parse(text, parts)
   (
     words.map(w => {
       "\{w.reading} \{w.token.surface} \{w.token.left.0} \{w.token.cost}"
@@ -17,7 +17,7 @@ fn parse(files : Array[String]) -> (Array[String], Array[String]) raise {
 
 ///|
 test "語の辞書を読む" {
-  let (words, english) = parse([
+  let (words, english) = parse(
     (
       #|# 注釈
       #|#
@@ -39,9 +39,9 @@ test "語の辞書を読む" {
       #|TMZ	CLASS NOUN	SPELLING tmz	READING てもぞろみど RARE
       #|Arch Linux	CLASS PROPER_NOUN	SPELLING arch
       #|The Who	CLASS PROPER_NOUN	SPELLING the who RARE
+      #|裏垢	CLASS NOUN	READING うらあか RARE
     ),
-    "裏垢\tCLASS NOUN\tREADING うらあか RARE\n",
-  ])
+  )
   assert_eq(words, [
     "うらあか 裏垢 1 5000", "ごうどえき 神土駅 2 7000", "かねきけん 金木研 2 5000",
     "べーた β 1 11000", "しゃーぷ #⃣ 1 11000", "ぎっとらぶ GitLab 2 7000",
@@ -57,7 +57,7 @@ test "知らない品詞・印を拒否する" {
       "語\tCLASS PARTICLE\tREADING ご", "語\tCLASS NOUN\tREADING ご OLD", "語\tREADING ご",
       "語\tCLASS NOUN\tNOTE ご",
     ] {
-    let rejected = try parse([line]) catch {
+    let rejected = try parse(line) catch {
       _ => true
     } noraise {
       _ => false

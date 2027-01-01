@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Mozc-UT の辞書 (mozcdic-ut-*.txt.bz2) から、取り込む語の「読み<TAB>表記」を標準出力に書く。flake.nix と rpm の両方から使う。
+# Mozc-UT の辞書 (mozcdic-ut-*.txt.bz2) から、取り込む語の「読み<TAB>表記」を標準出力に書く。sources.sh から使う。
 #   dictionary/scripts/mozc-ut.sh <edict2> <place-names> <sudachidict> <neologd>
 # jawiki は使わない。sudachidict と neologd に無い 47 万組は、ほとんどが作品名や施設名などの長い題名。
 set -euo pipefail

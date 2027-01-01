@@ -2,28 +2,23 @@
 /// Mozc・Meltype・Mozc-UT・SCOWL・simple-icons・nixpkgs・e2k の辞書と dictionary/ の一覧から、Minomo が実行時に読む辞書を作る。
 fn main {
   try {
-    guard @env.args()
-      is [_, mozc, mozc_ut, scowl, names, e2k, lists, out, .. meltype] &&
-      meltype is [_, ..] else {
+    guard @env.args() is [_, sources, lists, out] else {
       fail(
-        "usage: build_dictionary <Mozc の data/dictionary_oss> <dictionary/scripts/mozc-ut.sh の出力> <dictionary/scripts/scowl.sh の出力> <dictionary/scripts/names.sh の出力> <e2k の katakana_dict.jsonl> <dictionary> <出力> <Meltype の dictionaries/words/*.txt>",
+        "usage: build_dictionary <dictionary/scripts/sources.sh の出力> <dictionary> <出力>",
       )
     }
-    let parts = @mozc.parts(text("\{mozc}/id.def"))
+    let parts = @mozc.parts(text("\{sources}/mozc/id.def"))
     let words = []
     for i in 0..<10 {
-      words.append(@mozc.words(text("\{mozc}/dictionary0\{i}.txt")))
+      words.append(@mozc.words(text("\{sources}/mozc/dictionary0\{i}.txt")))
     }
-    let files = []
-    for path in meltype {
-      files.push(text(path))
-    }
-    let meltype = @meltype.parse(files, parts)
+    let meltype = @meltype.parse(text("\{sources}/meltype.txt"), parts)
     // 同じ語が複数の辞書にあれば、先の辞書のコストを使う
     let known = Set::from_iter(
       words.iter().map(w => (w.reading, w.token.surface)),
     )
-    for source in [meltype.words, @mozc_ut.words(text(mozc_ut), parts)] {
+    let mozc_ut = @mozc_ut.words(text("\{sources}/mozc-ut.txt"), parts)
+    for source in [meltype.words, mozc_ut] {
       for word in source {
         if known.insert_and_check((word.reading, word.token.surface)) {
           words.push(word)
@@ -61,8 +56,8 @@ fn main {
         Some(_) => fail("Meltype の辞書にある英単語: \{word}")
       }
     }
-    let scowl = list(text(scowl))
-    let names = list(text(names))
+    let scowl = list(text("\{sources}/scowl.txt"))
+    let names = list(text("\{sources}/names.txt"))
     let informal = list(text("\{lists}/english/informal.txt"))
     // 普通の英単語だけの名前 (`Open Access`) は、語の並びと区別できないので、使う名前を dictionary/english/names.txt で選ぶ
     let lowercase = Set::from_iter(scowl.iter())
@@ -100,7 +95,7 @@ fn main {
         {
           words,
           connections: @mozc.connections(
-            text("\{mozc}/connection_single_column.txt"),
+            text("\{sources}/mozc/connection_single_column.txt"),
           ),
           parts,
           english,
@@ -114,7 +109,7 @@ fn main {
           ],
           phrases,
           lowercase_english: [..scowl, ..informal],
-          loanwords: @e2k.loanwords(text(e2k)),
+          loanwords: @e2k.loanwords(text("\{sources}/e2k.jsonl")),
           excluded,
           dialect_parts,
         },
