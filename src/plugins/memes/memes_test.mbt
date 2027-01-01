@@ -48,6 +48,7 @@ test "末尾の記号は打鍵のまま、途中の読点は省ける" {
   assert_eq(convert(Live, "oxtu、soudana。"), [
     "おっ、そうだな。", "演歌",
   ])
+  assert_eq(convert(Live, "oo、"), ["おお、", "演歌"])
 }
 
 ///|

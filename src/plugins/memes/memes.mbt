@@ -9,7 +9,7 @@ pub let memes : @plugins.CandidateRule = CandidateRule((request, response) => {
   let { candidates, .. } = response
   guard at_start(request.left) else { return candidates }
   let kana = response.kana()
-  let reading = kana.trim_end(chars="！？。").to_owned()
+  let reading = kana.trim_end(chars="！？。、").to_owned()
   let marks = kana[reading.length():]
   let found = table
     .force()
