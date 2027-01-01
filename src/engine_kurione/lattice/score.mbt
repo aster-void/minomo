@@ -4,6 +4,11 @@
 pub const TYPO_PENALTY : Double = 14
 
 ///|
+/// 濁点・半濁点・小書きの付け忘れを補った語の減点。ラティスのコストだけでは、打鍵どおりのかな (`足さない`) より、よく使う漢字 (`出さない`) が勝つ。
+/// 2 では `たさないの` が `出さないの` に負け、2.5〜6 で回帰が変わらないので 3 にする。
+const MODIFIED_PENALTY : Double = 3
+
+///|
 /// 英単語 1 語への加点。zenz は、英字で書いた語の確率を低く見積もる。
 /// 2.5〜4 では正解が変わらない。下げると `radio` がラヂオに、上げるとペンが `pen` になる。計算誤差で順位が変わらないように、両端から離す。
 const ENGLISH_BONUS : Double = 3
@@ -30,7 +35,8 @@ pub fn Edge::bonus(self : Edge) -> Double {
   }
   let penalty = match self.correction {
     Corrected => TYPO_PENALTY
-    Typed | Modified => 0
+    Modified => MODIFIED_PENALTY
+    Typed => 0
   }
   bonus - penalty
 }
