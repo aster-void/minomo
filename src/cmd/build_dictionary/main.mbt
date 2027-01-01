@@ -75,6 +75,9 @@ fn main {
             text("\{lists}/dialect-parts.tsv"),
             parts,
           ),
+          collocations: @lists.collocations(
+            text("\{lists}/collocations.txt"),
+          ),
         },
         symbols => try! @plugins.preprocess(plugins, symbols),
       ),

@@ -23,6 +23,7 @@ pub(all) struct Connections {
 type Dictionary
 pub fn Dictionary::advance(Self, Prefix, Char) -> Prefix?
 pub fn Dictionary::advance_all(Self, Prefix, Iter[Char]) -> Prefix?
+pub fn Dictionary::collocation(Self, String, String, String) -> Int32
 pub fn Dictionary::common_english(Self) -> Prefix?
 pub fn Dictionary::completions(Self, Prefix, Int32, max_cost? : Int32) -> Array[String]
 pub fn Dictionary::connection(Self, PartOfSpeech, PartOfSpeech) -> Int32
@@ -61,6 +62,7 @@ pub(all) struct Sources {
   loanwords : Array[(String, Array[String])]
   excluded : Array[(String, String)]
   dialect_parts : Array[(PartOfSpeech, PartOfSpeech)]
+  collocations : Array[(String, String, String, Int32)]
 }
 
 pub(all) struct Token {

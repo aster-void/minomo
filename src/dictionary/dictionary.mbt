@@ -228,6 +228,53 @@ pub fn Dictionary::loanword(self : Dictionary, word : String) -> String? {
 }
 
 ///|
+/// 共起する語の組の見出しの先頭に付ける文字
+const COLLOCATION : Char = '\u{6}'
+
+///|
+/// 共起する語の組の、前の語と次の語の間の文字
+const COLLOCATION_SEPARATOR : Char = '\u{1F}'
+
+///|
+/// `Sources` の `collocations` の組のうち、前の語の読みと表記が `reading`・`surface`、次の語の表記が `after` で始まるものの、引くコストの最大。
+/// 組が無ければ 0。
+pub fn Dictionary::collocation(
+  self : Dictionary,
+  reading : String,
+  surface : String,
+  after : String,
+) -> Int32 {
+  let mut prefix = match self.advance(self.japanese(), COLLOCATION) {
+    Some(prefix) => prefix
+    None => return 0
+  }
+  guard self.advance_all(prefix, reading.iter()) is Some(next) else {
+    return 0
+  }
+  prefix = next
+  guard self.advance(prefix, COLLOCATION_SEPARATOR) is Some(next) else {
+    return 0
+  }
+  guard self.advance_all(next, surface.iter()) is Some(next) else {
+    return 0
+  }
+  prefix = next
+  guard self.advance(prefix, COLLOCATION_SEPARATOR) is Some(next) else {
+    return 0
+  }
+  prefix = next
+  let mut bonus = 0
+  for c in after {
+    guard self.advance(prefix, c) is Some(next) else { break }
+    prefix = next
+    for token in self.tokens(prefix) {
+      bonus = @cmp.maximum(bonus, token.cost)
+    }
+  }
+  bonus
+}
+
+///|
 /// `Sources` の `names` の語の見出しの先頭に付ける文字
 const NAME : Char = '\u{5}'
 

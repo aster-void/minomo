@@ -49,6 +49,7 @@ fn sources(words : Array[@dictionary.Word]) -> @dictionary.Sources {
     ],
     excluded: [("ぜん", "前")],
     dialect_parts: [],
+    collocations: [],
   }
 }
 
@@ -375,4 +376,18 @@ test "方言の品詞の連接コストは、標準語の品詞を上限にす�
   assert_eq([cost(before, 1, 5), cost(before, 5, 1)], [9000, 9000])
   assert_eq([cost(after, 1, 5), cost(after, 5, 1)], [1200, 300])
   assert_eq(cost(after, 1, 6), 200)
+}
+
+///|
+test "共起する語の組を、次の語の表記の先頭で引く" {
+  let sources = {
+    ..sources([word("あめ", 1, 1, 100, "雨"), word("ふ", 1, 1, 100, "降"), word("ふ", 1, 1, 200, "譜")]),
+    collocations: [("あめ", "雨", "降", 3000), ("し", "紙", "書", 3000)],
+  }
+  let dictionary = @dictionary.Dictionary::parse(build(sources))
+  assert_eq(dictionary.collocation("あめ", "雨", "降る"), 3000)
+  assert_eq(dictionary.collocation("あめ", "雨", "降った"), 3000)
+  assert_eq(dictionary.collocation("あめ", "雨", "譜"), 0)
+  assert_eq(dictionary.collocation("かみ", "紙", "書く"), 0)
+  assert_eq(dictionary.collocation("し", "紙", "書く"), 3000)
 }

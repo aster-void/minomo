@@ -18,7 +18,10 @@ fn word(
 }
 
 ///|
-fn dictionary(words : Array[@dictionary.Word]) -> @dictionary.Dictionary raise {
+fn dictionary(
+  words : Array[@dictionary.Word],
+  collocations~ : Array[(String, String, String, Int32)] = [],
+) -> @dictionary.Dictionary raise {
   @dictionary.Dictionary::parse(
     @dictionary.build(
       {
@@ -42,6 +45,7 @@ fn dictionary(words : Array[@dictionary.Word]) -> @dictionary.Dictionary raise {
         loanwords: [],
         excluded: [],
         dialect_parts: [],
+        collocations,
       },
       symbols => symbols.replace(old="zl", new="→"),
     ),
@@ -591,4 +595,20 @@ test "左文脈の英単語の続きの終わり" {
   assert_eq(ends("ru", "sta"), [])
   assert_eq(ends("r", "ustta"), [3])
   assert_eq(ends("ope", "no"), [])
+}
+
+///|
+test "共起する語の組に当たる語のパスコストを下げる" {
+  let dictionary = dictionary(
+    [
+      word("くさ", 500, "草"),
+      word("を", 0, "を"),
+      word("かっ", 3000, "買っ"),
+      word("かっ", 5000, "刈っ"),
+      word("た", 0, "た"),
+    ],
+    collocations=[("くさ", "草", "刈", 3000)],
+  )
+  let paths = Lattice::new(dictionary, "くさをかった".to_array()).paths(2)
+  assert_eq(paths[0].text, "草を刈った")
 }

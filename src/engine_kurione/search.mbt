@@ -175,8 +175,10 @@ fn Lattice::join(
       is_typed_before(self.symbols, at, edge.end)
     for path in before {
       let is_repeated = may_repeat && path.words.contains(edge.reading, surface)
+      let bonus = path.collocation_bonus(self.dictionary, surface)
       let cost = path.cost +
         cost -
+        bonus -
         (if is_repeated { REPEATED_COST } else { 0 })
       if !may_repeat &&
         group.length() == PATHS_PER_PART &&

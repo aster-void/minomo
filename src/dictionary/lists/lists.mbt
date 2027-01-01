@@ -96,3 +96,14 @@ pub fn dialect_parts(
     (dialect, standard)
   })
 }
+
+///|
+/// collocations.txt の、前の語の読み・表記・次の語の表記の先頭・引くコスト
+pub fn collocations(text : String) -> Array[(String, String, String, Int32)] raise {
+  @tsv.rows(text).map(row => {
+    guard row is [reading, surface, after, cost] else {
+      fail("collocations.txt: \{Repr(row)}")
+    }
+    (reading, surface, after, @string.parse_int(cost))
+  })
+}

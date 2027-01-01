@@ -6,6 +6,8 @@ import {
 }
 
 // Values
+pub fn collocations(String) -> Array[(String, String, String, Int32)] raise
+
 pub fn dialect_parts(String, Map[String, @dictionary.PartOfSpeech]) -> Array[(@dictionary.PartOfSpeech, @dictionary.PartOfSpeech)] raise
 
 pub fn excluded(String) -> Array[(String, String)] raise

@@ -64,6 +64,27 @@ fn Words::contains(self : Words, reading : String, surface : String) -> Bool {
 }
 
 ///|
+/// 最後の 3 語までのうち、`surface` と共起する語の組の、引くコストの最大
+fn Path::collocation_bonus(
+  self : Path,
+  dictionary : @dictionary.Dictionary,
+  surface : String,
+) -> Int32 {
+  let mut bonus = 0
+  let mut rest = self.words
+  let mut count = 0
+  while count < 3 && rest is Word(edge, previous~) {
+    bonus = @cmp.maximum(
+      bonus,
+      dictionary.collocation(edge.reading, edge.token.surface, surface),
+    )
+    rest = previous
+    count += 1
+  }
+  bonus
+}
+
+///|
 fn Path::append_word(
   self : Path,
   dictionary : @dictionary.Dictionary,
@@ -72,8 +93,9 @@ fn Path::append_word(
   let { left, right, cost, surface, } = word.token
   let is_modified = word.correction is Modified
   let before = if is_modified { self.before_modified() } else { self }
+  let bonus = self.collocation_bonus(dictionary, surface)
   {
-    cost: before.cost + dictionary.connection(self.right, left) + cost,
+    cost: before.cost + dictionary.connection(self.right, left) + cost - bonus,
     right,
     text: self.text + surface,
     words: Word(word, previous=self.words),

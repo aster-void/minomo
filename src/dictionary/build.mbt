@@ -28,6 +28,8 @@ pub(all) struct Sources {
   excluded : Array[(String, String)]
   /// 方言の品詞と、同じ働きの標準語の品詞
   dialect_parts : Array[(PartOfSpeech, PartOfSpeech)]
+  /// 前の語の読み・表記・次の語の表記の先頭・引くコスト
+  collocations : Array[(String, String, String, Int32)]
 }
 
 ///|
@@ -336,6 +338,16 @@ pub fn build(sources : Sources, preprocess : (String) -> String) -> Bytes raise 
       !is_same_spelling(word, katakana) {
       rows.push(("\{LOANWORD}\{word}", noun, noun, 0, katakana))
     }
+  }
+  for collocation in sources.collocations {
+    let (reading, surface, after, bonus) = collocation
+    rows.push((
+      "\{COLLOCATION}\{reading}\{COLLOCATION_SEPARATOR}\{surface}\{COLLOCATION_SEPARATOR}\{after}",
+      boundary.0,
+      boundary.0,
+      bonus,
+      "",
+    ))
   }
   rows.sort_by((a, b) => {
     // `Dictionary::advance` が引く順序。`compare` は長さを先に比べる
