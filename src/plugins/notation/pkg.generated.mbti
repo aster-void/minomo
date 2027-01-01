@@ -7,6 +7,7 @@ import {
 }
 
 // Values
+pub let html : @plugins.SymbolRule
 
 // Errors
 
@@ -20,10 +21,6 @@ pub(all) struct Emoji {
   names : Array[String]
   keywords : Array[String]
 }
-
-type Html
-pub fn Html::new() -> Self
-pub impl @plugins.Plugin for Html
 
 // Type aliases
 

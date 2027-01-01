@@ -12,7 +12,7 @@ extern "C" fn fatal(reason : String) -> Unit = "minomo_jni_fatal"
 fn plugins(is_english~ : (String) -> Bool) -> Array[&@plugins.Plugin] {
   [
     @literal_letters.insert_space,
-    @literal_letters.TypedFirst::{ },
+    @literal_letters.typed_first,
     ..@enabled.plugins(@config.Config::default().format, is_english~, before_ligatures=[
       @literal_letters.LiteralLetters::new(),
     ]),

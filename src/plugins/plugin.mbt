@@ -37,12 +37,12 @@ pub(all) struct KeyEvent {
   right : String
   /// 未確定文字列の打鍵。未確定文字列が無ければ None
   raw : String?
-  /// 入力中なら、ライブ変換の結果を返す。表示が打鍵に追いついていなければ、エンジンを呼ぶので、使うときだけ呼び出す。
-  live : (() -> String raise @engine.EngineError)?
+  /// 打鍵のライブ変換の結果を返す。表示が打鍵に追いついていなければ、エンジンを呼ぶので、使うときだけ呼び出す。未確定文字列が無ければ None
+  live : (() -> @engine.Live raise @engine.EngineError)?
+  /// 入力中か。変換中と、プラグインが未確定文字列を置き換えた後は false
+  is_composing : Bool
   /// 選べる候補も予測も無ければ None
   selection : Selection?
-  /// 打鍵を、日本語はかな、英単語は英字のままにして読む。エンジンを呼ぶので、使うときだけ呼び出す。
-  reading : (String) -> String raise @engine.EngineError
 }
 
 ///|

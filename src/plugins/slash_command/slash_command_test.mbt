@@ -9,7 +9,7 @@ fn press(left : String, c : Char, raw~ : String? = None) -> @core.Command raise 
     raw,
     live: None,
     selection: None,
-    reading: raw => raw,
+    is_composing: false,
   }
   let mut received : @core.Command = Exit
   ignore(

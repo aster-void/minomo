@@ -118,19 +118,12 @@ pub impl @plugins.Plugin for Commands with fn on_convert(self, request, next~) {
     at += 1
   }
   let replaced = { ..request, symbols: out, }
-  guard purpose is (Live | Candidates) && unfinished is Some((start, head)) else {
-    return next(replaced)
-  }
+  guard unfinished is Some((start, head)) else { return next(replaced) }
   let name = String::from_array(chars[start + 1:])
   let (suggested, continues) = table.suggest(name)
   guard !(suggested is []) else { return next(replaced) }
-  let before : @plugins.Response = if head == 0 {
-    {
-      symbols: [],
-      candidates: @engine.Candidates::plain("", []),
-      suggestions: [],
-      ends: [],
-    }
+  let before = if head == 0 {
+    @plugins.Response::new([], @engine.Candidates::plain("", []))
   } else {
     next({ ..request, symbols: out[:head].to_owned(), })
   }
@@ -152,15 +145,8 @@ pub impl @plugins.Plugin for Commands with fn on_convert(self, request, next~) {
   if purpose is Live {
     return { ..shown, suggestions: candidates, }
   }
-  let { first, rest, } = shown.candidates
-  let ordered = if is_followed {
-    [first, ..candidates, ..rest]
-  } else {
-    [..candidates, first, ..rest]
-  }
-  let seen = Set([])
-  let unique = ordered.filter(c => seen.insert_and_check(c.text))
-  { ..shown, candidates: { first: unique[0], rest: unique[1:].to_owned(), }, }
+  let position = if is_followed { 1 } else { 0 }
+  { ..shown, candidates: shown.candidates.insert(position, candidates), }
 }
 
 ///|

@@ -53,15 +53,8 @@ let ligatures : Array[(String, String)] = [
 
 ///|
 /// 記号列を 1 つの記号にする。
-pub(all) struct Ligature {}
-
-///|
-pub impl @plugins.Plugin for Ligature with fn on_convert(_, request, next~) {
-  let { symbols, .. } = request
-  let is_path = @path.literals(
-    symbols.map(s => s.first_char()),
-    left=request.left,
-  )
+pub let ligature : @plugins.SymbolRule = SymbolRule((left, symbols) => {
+  let is_path = @path.literals(symbols.map(s => s.first_char()), left~)
   let is_z = i => symbols.get(i) is Some({ text: "z", .. }) && !is_path[i]
   // 子音に続く `z` は、英単語の一部 (`Franzl`)。`n` は 1 つなら英単語、2 つなら ん とみなす
   let is_consonant = i => {
@@ -94,8 +87,8 @@ pub impl @plugins.Plugin for Ligature with fn on_convert(_, request, next~) {
     start = at
   }
   out.append(replace_ligatures(symbols[start:]))
-  next({ ..request, symbols: out, })
-}
+  out
+})
 
 ///|
 fn replace_ligatures(

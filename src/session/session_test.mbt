@@ -10,16 +10,12 @@ fn check(input : @engine.Input) -> Unit raise @engine.EngineError {
 }
 
 ///|
-impl @engine.Engine for Fake with fn reading(_, input) {
-  input.symbols
-}
-
-///|
 impl @engine.Engine for Fake with fn live(_, input) {
   check(input)
   let length = input.symbols.length()
   {
     text: "<\{input.left}|\{input.symbols}>",
+    reading: input.symbols,
     ends: Array::makei(length, i => i + 1),
     others: [],
     suggestions: if input.symbols == "\\" {

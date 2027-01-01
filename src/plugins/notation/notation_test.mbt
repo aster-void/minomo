@@ -4,7 +4,7 @@ fn preprocess(
   plugins : Array[&@plugins.Plugin],
   typed : String,
 ) -> String raise {
-  @plugins.preprocess(plugins, typed).unwrap()
+  @plugins.preprocess(plugins, typed)
 }
 
 ///|
@@ -14,7 +14,7 @@ fn latex(symbols : String) -> String raise {
 
 ///|
 fn html(symbols : String) -> String raise {
-  preprocess([@notation.Html::new()], symbols)
+  preprocess([@notation.html], symbols)
 }
 
 ///|
@@ -94,12 +94,10 @@ fn convert(
       let text = request.symbols.map(s => s.text).join("")
       calls.push(text)
       let rest = if purpose is Candidates { ["2\{text}"] } else { [] }
-      {
-        symbols: request.symbols,
-        candidates: @engine.Candidates::plain("<\{text}>", rest),
-        suggestions: [],
-        ends: [],
-      }
+      @plugins.Response::new(
+        request.symbols,
+        @engine.Candidates::plain("<\{text}>", rest),
+      )
     },
   )
   assert_eq(symbols.map(s => s.typed).join(""), typed)
@@ -188,9 +186,10 @@ test "区切りは、綴りの途中なら 1 文字ずつ、終わっていれ�
       commands(),
       { left: "", symbols: @plugins.typed_symbols(typed), purpose: Live, },
       next=request => {
-        symbols: request.symbols,
-        candidates: @engine.Candidates::plain("", []),
-        suggestions: [],
+        ..@plugins.Response::new(
+          request.symbols,
+          @engine.Candidates::plain("", []),
+        ),
         ends: [2],
       },
     )
@@ -213,10 +212,7 @@ test "予測は件数で切らない" {
     commands,
     { left: "", symbols: @plugins.typed_symbols("\\many"), purpose: Live, },
     next=request => {
-      symbols: request.symbols,
-      candidates: @engine.Candidates::plain("", []),
-      suggestions: [],
-      ends: [],
+      @plugins.Response::new(request.symbols, @engine.Candidates::plain("", []))
     },
   )
   assert_eq(suggestions.length(), 12)

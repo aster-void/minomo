@@ -1,11 +1,11 @@
 ///|
 fn preprocess(typed : String) -> String raise {
   let plugins : Array[&@plugins.Plugin] = [
-    @symbols.Ligature::{ },
+    @symbols.ligature,
     @symbols.Punctuation::{ },
-    @symbols.SoundMark::{ },
+    @symbols.sound_mark,
   ]
-  @plugins.preprocess(plugins, typed).unwrap()
+  @plugins.preprocess(plugins, typed)
 }
 
 ///|
@@ -17,10 +17,7 @@ fn postprocess(
   typed~ : String = "",
 ) -> String raise {
   let mut convert : @plugins.Convert = request => {
-    symbols: request.symbols,
-    candidates: @engine.Candidates::plain(text, []),
-    suggestions: [],
-    ends: [],
+    @plugins.Response::new(request.symbols, @engine.Candidates::plain(text, []))
   }
   for plugin in plugins.rev() {
     let next = convert
@@ -166,20 +163,18 @@ test "濁点と半濁点" {
 test "記号を打鍵のままにした候補" {
   let candidates = (typed : String, purpose : @plugins.Purpose) => {
     let plugins : Array[&@plugins.Plugin] = [
-      @symbols.RawSymbols::{ },
-      @symbols.Ligature::{ },
+      @symbols.raw_symbols,
+      @symbols.ligature,
       @symbols.Punctuation::{ },
     ]
     let mut convert : @plugins.Convert = request => {
       // エンジンは、`/` を `・` にすることがある
       let text = request.symbols.map(s => s.text).join("")
       let text = text.replace_all(old="/", new="・")
-      {
-        symbols: request.symbols,
-        candidates: @engine.Candidates::plain(text, ["別の候補"]),
-        suggestions: [],
-        ends: [],
-      }
+      @plugins.Response::new(
+        request.symbols,
+        @engine.Candidates::plain(text, ["別の候補"]),
+      )
     }
     for plugin in plugins.rev() {
       let next = convert
@@ -220,12 +215,10 @@ test "行頭の拡張子の . は変えない" {
         { left, symbols: @plugins.typed_symbols(typed), purpose: Live, },
         next=request => {
           received = request.symbols.map(s => s.text).join("")
-          {
-            symbols: request.symbols,
-            candidates: @engine.Candidates::plain("", []),
-            suggestions: [],
-            ends: [],
-          }
+          @plugins.Response::new(
+            request.symbols,
+            @engine.Candidates::plain("", []),
+          )
         },
       ),
     )

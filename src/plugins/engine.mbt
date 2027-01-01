@@ -28,31 +28,16 @@ fn text(symbols : Array[Symbol]) -> String {
 }
 
 ///|
-/// 打鍵から作った、エンジンに渡す記号列。変換しない打鍵なら None
+/// 打鍵から作った、エンジンに渡す記号列
 pub fn preprocess(
   plugins : Array[&Plugin],
   typed : String,
-) -> String? raise @engine.EngineError {
-  let mut received = false
+) -> String raise @engine.EngineError {
   let convert = wrap(plugins, request => {
-    received = true
-    {
-      symbols: request.symbols,
-      candidates: @engine.Candidates::plain("", []),
-      suggestions: [],
-      ends: [],
-    }
+    Response::new(request.symbols, @engine.Candidates::plain("", []))
   })
-  let { symbols, .. } = convert({
-    left: "",
-    symbols: typed_symbols(typed),
-    purpose: Reading,
-  })
-  if received {
-    Some(text(symbols))
-  } else {
-    None
-  }
+  let request = { left: "", symbols: typed_symbols(typed), purpose: Live, }
+  text(convert(request).symbols)
 }
 
 ///|
@@ -78,46 +63,30 @@ fn Plugged::run(
   let convert = wrap(self.plugins, request => {
     let { left, symbols, purpose, } = request
     let input : @engine.Input = { left, symbols: text(symbols), }
-    let plain = text => @engine.Candidates::plain(text, [])
     match purpose {
       Live => {
-        let { text, ends, others, suggestions, } = self.engine.live(input)
-        let first = @engine.Candidate::plain(text)
+        let { text, ends, others, suggestions, reading, } = self.engine.live(
+          input,
+        )
         {
           symbols,
-          candidates: { first, rest: others, },
+          candidates: { first: @engine.Candidate::plain(text), rest: others, },
           suggestions,
           ends: typed_ends(symbols, ends),
+          reading,
         }
       }
-      Candidates =>
-        {
-          symbols,
-          candidates: self.engine.convert(input),
-          suggestions: [],
-          ends: [],
-        }
-      Reading =>
-        {
-          symbols,
-          candidates: plain(self.engine.reading(input)),
-          suggestions: [],
-          ends: [],
-        }
+      Candidates => Response::new(symbols, self.engine.convert(input))
     }
   })
   convert({ left: input.left, symbols: typed_symbols(input.symbols), purpose, })
 }
 
 ///|
-impl @engine.Engine for Plugged with fn reading(self, input) {
-  self.run(input, Reading).candidates.first.text
-}
-
-///|
 impl @engine.Engine for Plugged with fn live(self, input) {
-  let { candidates, suggestions, ends, .. } = self.run(input, Live)
-  { text: candidates.first.text, ends, others: candidates.rest, suggestions, }
+  let { candidates, suggestions, ends, reading, .. } = self.run(input, Live)
+  let { first, rest: others, } = candidates
+  { text: first.text, ends, others, suggestions, reading, }
 }
 
 ///|

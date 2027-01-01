@@ -5,13 +5,13 @@ fn candidates(
   purpose~ : @plugins.Purpose = Candidates,
 ) -> Array[String] raise {
   let { candidates, .. } = @plugins.Plugin::on_convert(
-    @emoji.Emoji::new(),
+    @emoji.emoji,
     { left: "", symbols: @plugins.typed_symbols(typed), purpose, },
     next=request => {
-      symbols: request.symbols,
-      candidates: @engine.Candidates::plain("変換結果", ["❤️"]),
-      suggestions: [],
-      ends: [],
+      @plugins.Response::new(
+        request.symbols,
+        @engine.Candidates::plain("変換結果", ["❤️"]),
+      )
     },
   )
   assert_eq(candidates.first.text, "変換結果")
@@ -71,17 +71,17 @@ test "人を指差している手" {
 ///|
 test "読みと完全に一致した絵文字は、ほかの候補より前に出す" {
   let { candidates, .. } = @plugins.Plugin::on_convert(
-    @emoji.Emoji::new(),
+    @emoji.emoji,
     {
       left: "",
       symbols: @plugins.typed_symbols("kirakira"),
       purpose: Candidates,
     },
     next=request => {
-      symbols: request.symbols,
-      candidates: @engine.Candidates::plain("甲", ["乙", "丙", "丁", "✨"]),
-      suggestions: [],
-      ends: [],
+      @plugins.Response::new(
+        request.symbols,
+        @engine.Candidates::plain("甲", ["乙", "丙", "丁", "✨"]),
+      )
     },
   )
   assert_eq(candidates.rest[:6].to_owned().map(c => c.text), [

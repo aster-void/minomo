@@ -1,37 +1,24 @@
 ///|
+/// 読みごとの表記。初めて変換するときに作る
+let table : Lazy[Map[String, Array[String]]] = Lazy(() => parse(memes_tsv))
+
+///|
 /// 入力全体がネットミームの読みなら、その表記を候補の先頭に加える (`enka` → エンカ)。
 /// 文の途中に打った語は、普通の語 (`演歌`) のことが多いので対象にしない。
-struct Memes {
-  /// 読みごとの表記。初めて変換するときに作る
-  table : Lazy[Map[String, Array[String]]]
-}
-
-///|
-pub fn Memes::new() -> Memes {
-  { table: Lazy(() => parse(memes)), }
-}
-
-///|
-pub impl @plugins.Plugin for Memes with fn on_convert(self, request, next~) {
-  let response = next(request)
-  guard request.purpose is (Live | Candidates) && at_start(request.left) else {
-    return response
-  }
+pub let memes : @plugins.CandidateRule = CandidateRule((request, response) => {
+  let { candidates, .. } = response
+  guard at_start(request.left) else { return candidates }
   let kana = response.kana()
   let reading = kana.trim_end(chars="！？。").to_owned()
   let marks = kana[reading.length():]
-  let found = self.table
+  let found = table
     .force()
     .get_or_default(reading.replace_all(old="、", new=""), [])
-    .map(text => @engine.Candidate::plain("\{text}\{marks}"))
-  guard found is [first, .. others] else { return response }
-  let known = [response.candidates.first, ..response.candidates.rest]
-  let rest = [
-    ..others,
-    ..known.filter(c => found.iter().all(f => f.text != c.text)),
-  ]
-  { ..response, candidates: { first, rest, }, }
-}
+  candidates.insert(
+    0,
+    found.map(text => @engine.Candidate::plain("\{text}\{marks}")),
+  )
+})
 
 ///|
 /// 左文脈の続きではなく、新しい文を打っているか

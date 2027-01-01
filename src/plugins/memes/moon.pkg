@@ -10,7 +10,7 @@ options(
     {
       "input": "memes.tsv",
       "output": "memes_tsv.mbt",
-      "command": ":embed -i $input -o $output --name memes --text",
+      "command": ":embed -i $input -o $output --name memes_tsv --text",
     },
   ],
 )

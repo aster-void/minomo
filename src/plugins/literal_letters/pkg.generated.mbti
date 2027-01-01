@@ -9,16 +9,14 @@ import {
 // Values
 pub let insert_space : @plugins.KeyRule
 
+pub let typed_first : @plugins.CandidateRule
+
 // Errors
 
 // Types and methods
 type LiteralLetters
 pub fn LiteralLetters::new() -> Self
 pub impl @plugins.Plugin for LiteralLetters
-
-pub(all) struct TypedFirst {
-}
-pub impl @plugins.Plugin for TypedFirst
 
 // Type aliases
 

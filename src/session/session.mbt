@@ -184,11 +184,11 @@ fn Session::press(self : Session, press : @key.Press) -> Array[Effect] {
     right: self.surrounding_texts().1,
     raw: self.state.raw(),
     live: @core.live(self.state, self.engine, self.left),
+    is_composing: self.state is Composing(..),
     selection: selected(@core.view(self.state)).map(s => {
       index: s.index,
       count: s.candidates.length(),
     }),
-    reading: symbols => self.engine.reading({ left: self.left, symbols, }),
   }) catch {
     error =>
       { state: self.state, handled: true, commit: None, error: Some(error), }

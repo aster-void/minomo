@@ -18,3 +18,23 @@ pub impl Plugin for KeyRule with fn on_key(self, event, next~) {
     None => next(event)
   }
 }
+
+///|
+/// 打鍵の加工。左文脈と、打鍵から作った記号の列から、エンジンに渡す記号の列を作る。
+pub(all) struct SymbolRule((String, Array[Symbol]) -> Array[Symbol])
+
+///|
+pub impl Plugin for SymbolRule with fn on_convert(self, request, next~) {
+  let symbols = (self.0)(request.left, request.symbols)
+  next({ ..request, symbols, })
+}
+
+///|
+/// 候補の追加と並べ替え。内側の層の結果から、候補を作る。
+pub(all) struct CandidateRule((Request, Response) -> @engine.Candidates)
+
+///|
+pub impl Plugin for CandidateRule with fn on_convert(self, request, next~) {
+  let response = next(request)
+  { ..response, candidates: (self.0)(request, response), }
+}

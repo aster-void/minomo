@@ -2,20 +2,17 @@
 package "aster-void/minomo/plugins/emoji"
 
 import {
-  "aster-void/minomo/engine",
   "aster-void/minomo/plugins",
 }
 
 // Values
+pub let emoji : @plugins.CandidateRule
+
 pub fn entries() -> Array[Entry]
 
 // Errors
 
 // Types and methods
-type Emoji
-pub fn Emoji::new() -> Self
-pub impl @plugins.Plugin for Emoji
-
 pub struct Entry {
   text : String
   description : String

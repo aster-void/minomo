@@ -1,7 +1,7 @@
 ///|
 fn read_kana(raw : String) -> String raise @engine.EngineError {
-  let symbols = @plugins.preprocess([@symbols.SoundMark::{ }], raw)
-  @romaji.to_kana(symbols.unwrap().to_array())
+  let symbols = @plugins.preprocess([@symbols.sound_mark], raw)
+  @romaji.to_kana(symbols.to_array())
 }
 
 ///|
@@ -25,10 +25,8 @@ pub let half_width_katakana : @plugins.KeyRule = KeyRule(event => {
 ///|
 /// 英単語を残したかな。英単語の区別はエンジンが行う。
 pub let reading : @plugins.KeyRule = KeyRule(event => {
-  match event.raw {
-    Some(raw) => Some(Replace((event.reading)(raw)))
-    None => None
-  }
+  guard event.live is Some(live) else { return None }
+  Some(Replace(live().reading))
 })
 
 ///|

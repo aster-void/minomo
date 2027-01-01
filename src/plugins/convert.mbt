@@ -32,8 +32,6 @@ pub(all) enum Purpose {
   Live
   /// 変換キーで選ぶ候補。`@engine.Engine::convert`
   Candidates
-  /// `@engine.Engine::reading`
-  Reading
 }
 
 ///|
@@ -53,12 +51,23 @@ pub fn Request::typed(self : Request) -> String {
 pub(all) struct Response {
   /// エンジンが受け取った記号の列。内側のプラグインによる加工を含む
   symbols : Array[Symbol]
-  /// 用途が `Live` なら、`rest` は `@engine.Live` の `others`。`Reading` なら 1 つだけ
+  /// 用途が `Live` なら、`rest` は `@engine.Live` の `others`
   candidates : @engine.Candidates
   /// `@engine.Live` の `suggestions`。用途が `Live` 以外なら空
   suggestions : Array[@engine.Candidate]
   /// 打鍵を、Backspace で削除する単位に区切る位置 (打鍵の文字数)。用途が `Live` 以外なら空
   ends : Array[Int32]
+  /// `@engine.Live` の `reading`。用途が `Live` 以外なら空
+  reading : String
+}
+
+///|
+/// 候補だけの結果
+pub fn Response::new(
+  symbols : Array[Symbol],
+  candidates : @engine.Candidates,
+) -> Response {
+  { symbols, candidates, suggestions: [], ends: [], reading: "", }
 }
 
 ///|
@@ -68,7 +77,7 @@ pub fn Response::kana(self : Response) -> String {
 }
 
 ///|
-/// 候補の文字列を加工する。説明は変えない。
+/// 候補・予測・読みの文字列を加工する。説明は変えない。
 pub fn Response::map_text(self : Response, f : (String) -> String) -> Response {
   let apply = (c : @engine.Candidate) => { ..c, text: f(c.text), }
   let { first, rest, } = self.candidates
@@ -76,6 +85,7 @@ pub fn Response::map_text(self : Response, f : (String) -> String) -> Response {
     ..self,
     candidates: { first: apply(first), rest: rest.map(apply), },
     suggestions: self.suggestions.map(apply),
+    reading: f(self.reading),
   }
 }
 

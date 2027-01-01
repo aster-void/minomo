@@ -297,14 +297,18 @@ pub fn handle(
 }
 
 ///|
-/// 入力中なら、打鍵の全体に対するライブ変換の結果を返す関数
+/// 打鍵の全体に対するライブ変換の結果を返す関数。未確定文字列が無ければ None
 pub fn live(
   state : State,
   engine : &@engine.Engine,
   left : String,
-) -> (() -> String raise @engine.EngineError)? {
-  guard state is Composing(raw~, live~) else { return None }
-  Some(() => fresh_live(engine, { left, raw, }, live).result.text)
+) -> (() -> @engine.Live raise @engine.EngineError)? {
+  let (source, live) = match state {
+    Empty => return None
+    Composing(raw~, live~) => ({ left, raw, }, live)
+    Converted(source, _, ..) | Replaced(source, _) => (source, None)
+  }
+  Some(() => fresh_live(engine, source, live).result)
 }
 
 ///|

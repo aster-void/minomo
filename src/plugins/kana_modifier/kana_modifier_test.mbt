@@ -9,7 +9,7 @@ test "直前のかなを替える" {
       raw,
       live: None,
       selection: None,
-      reading: raw => raw,
+      is_composing: false,
     }
     let mut received : @core.Command = event.command
     ignore(
@@ -46,7 +46,7 @@ test "直前のかなを半濁音にする" {
       raw: Some(raw),
       live: None,
       selection: None,
-      reading: raw => raw,
+      is_composing: false,
     }
     let mut received : @core.Command = event.command
     ignore(

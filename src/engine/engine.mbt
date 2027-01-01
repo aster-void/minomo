@@ -42,6 +42,35 @@ pub fn Candidates::length(self : Candidates) -> Int32 {
 }
 
 ///|
+/// 位置 `at` (0 が先頭。候補の数より大きければ末尾) に加える。
+/// 同じ文字列の候補は、最も前のものだけを残し、説明が無ければ後ろのものの説明を付ける。
+pub fn Candidates::insert(
+  self : Candidates,
+  at : Int32,
+  added : ArrayView[Candidate],
+) -> Candidates {
+  let known = [self.first, ..self.rest]
+  let at = @cmp.minimum(at, known.length())
+  let unique : Map[String, Candidate] = Map([])
+  for candidate in [..known[:at], ..added, ..known[at:]] {
+    if unique.get(candidate.text) is (None | Some({ description: None, .. })) {
+      unique[candidate.text] = candidate
+    }
+  }
+  let candidates = unique.values().to_array()
+  { first: candidates[0], rest: candidates[1:].to_owned(), }
+}
+
+///|
+/// 末尾に加える。同じ文字列の候補の扱いは `insert` と同じ
+pub fn Candidates::append(
+  self : Candidates,
+  added : ArrayView[Candidate],
+) -> Candidates {
+  self.insert(self.length(), added)
+}
+
+///|
 pub fn Candidates::contains(self : Candidates, text : String) -> Bool {
   self.first.text == text || self.rest.any(c => c.text == text)
 }
@@ -61,6 +90,8 @@ pub fn Candidates::at(self : Candidates, index : Int32) -> Candidate {
 #derive(Eq, Debug)
 pub(all) struct Live {
   text : String
+  /// 日本語をかな、英単語を英字のままにした `text` の読み
+  reading : String
   /// `symbols` を、かな 1 つ (`kyo`・`nn`)・英字 1 文字・記号 1 つの単位に区切る位置 (文字数)。昇順で、最後は `symbols` の長さ。
   ends : Array[Int32]
   /// `text` のほかの変換。`convert` の候補のうち、`text` を選ぶまでに求めたもの。良い順に並ぶ
@@ -77,8 +108,6 @@ pub(all) suberror EngineError {
 
 ///|
 pub(open) trait Engine {
-  /// 日本語をかなのまま、英単語を英字のままにした読み。英単語の区別は、`live` の結果と一致する。
-  fn reading(Self, Input) -> String raise EngineError
   /// 打鍵のたびに呼ばれるライブ変換。
   fn live(Self, Input) -> Live raise EngineError
   /// 変換キーで呼ばれる。打鍵のままの候補は `core` が、記号の名前などによる候補はプラグインが加える。

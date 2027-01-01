@@ -23,22 +23,21 @@ fn continues_sentence(left : String) -> Bool {
 }
 
 ///|
-pub impl @engine.Engine for Kurione with fn reading(self, input) {
-  self.rank(input, unfinished=true).ranked
-  .best()
-  .map_or("", path => path.reading())
-}
-
-///|
 pub impl @engine.Engine for Kurione with fn live(self, input) {
   let interpreted = self.rank(input, unfinished=true)
   guard interpreted.ranked.best() is Some(best) else {
-    return { text: "", ends: [], others: [], suggestions: [], }
+    return { text: "", reading: "", ends: [], others: [], suggestions: [], }
   }
   let scored = interpreted.ranked.scored.map(r => r.1.text)
   let texts = interpreted.list(best, scored, [])
   let others = texts[1:].iter().map(@engine.Candidate::plain).to_array()
-  { text: best.text, ends: best.ends(), others, suggestions: [], }
+  {
+    text: best.text,
+    reading: best.reading(),
+    ends: best.ends(),
+    others,
+    suggestions: [],
+  }
 }
 
 ///|

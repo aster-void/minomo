@@ -63,11 +63,11 @@ fn as_typed(symbols : ArrayView[@plugins.Symbol]) -> @plugins.Response {
     ends.push(at)
   }
   let text = symbols.map(s => s.text).join("")
+  let candidates = @engine.Candidates::plain(text, [])
   {
-    symbols: symbols.to_owned(),
-    candidates: @engine.Candidates::plain(text, []),
-    suggestions: [],
+    ..@plugins.Response::new(symbols.to_owned(), candidates),
     ends,
+    reading: text,
   }
 }
 
@@ -113,9 +113,6 @@ pub impl @plugins.Plugin for LiteralLetters with fn on_convert(
   self.converted = converted
   let whole = next(request)
   let first = @engine.Candidate::plain(text)
-  if request.purpose is Reading {
-    return { ..whole, candidates: { first, rest: [], }, }
-  }
   let rest = [whole.candidates.first]
   let texts = responses.map(r => r.candidates.first.text)
   for i, response in responses {
@@ -126,14 +123,11 @@ pub impl @plugins.Plugin for LiteralLetters with fn on_convert(
     }
   }
   rest.append(whole.candidates.rest)
-  {
-    ..whole,
-    candidates: { first, rest, },
-    ends: if request.purpose is Live {
-      ends
-    } else {
-      []
-    },
+  let converted = { ..whole, candidates: { first, rest, }, }
+  match request.purpose {
+    Live =>
+      { ..converted, ends, reading: responses.map(r => r.reading).join(""), }
+    Candidates => converted
   }
 }
 
@@ -159,7 +153,7 @@ fn trailing_letters(typed : String) -> String? {
 /// 入力中の英字の区間の後の Space で、空白を入れる。
 pub let insert_space : @plugins.KeyRule = KeyRule(event => {
   if event.command is Convert &&
-    event.live is Some(_) &&
+    event.is_composing &&
     event.raw is Some(raw) &&
     trailing_letters(raw) is Some(_) {
     Some(Insert(' '))
@@ -170,22 +164,18 @@ pub let insert_space : @plugins.KeyRule = KeyRule(event => {
 
 ///|
 /// 打鍵の全体が英字の区間なら、打鍵のままの候補を先頭に戻す。打鍵の全体をローマ字の読みとみなして候補の先頭に加えるプラグイン (`enka` → エンカ) より外側に置く。
-/// 同じ文字列の候補も、1 つにまとめる。内側のプラグインが記号と空白を直した後に、同じ文字列になることがある。
-pub(all) struct TypedFirst {}
-
-///|
-pub impl @plugins.Plugin for TypedFirst with fn on_convert(_, request, next~) {
-  let response = next(request)
+/// 内側のプラグインが記号と空白を直した後に、同じ文字列になった候補も 1 つにまとめる。
+pub let typed_first : @plugins.CandidateRule = CandidateRule((request, response) => {
   let typed = request.typed()
-  let { first, rest, } = response.candidates
-  let first = if trailing_letters(typed) == Some(typed) {
-    rest.iter().find_first(c => c.text == typed).unwrap_or(first)
-  } else {
-    first
-  }
-  let seen = Set::from_array([first.text])
-  let rest = [response.candidates.first, ..rest].filter(c => {
-    seen.insert_and_check(c.text)
-  })
-  { ..response, candidates: { first, rest, }, }
-}
+  let { candidates, .. } = response
+  let is_first = trailing_letters(typed) == Some(typed) &&
+    candidates.contains(typed)
+  candidates.insert(
+    0,
+    if is_first {
+      [@engine.Candidate::plain(typed)]
+    } else {
+      []
+    },
+  )
+})

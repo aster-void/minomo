@@ -42,8 +42,8 @@
 
 - すべてを疎結合でpluggableにする
 - コアは最小、基本的にすべてのFeatureはプラグインで実装する
-- プラグインは、足りる中で最も狭い拡張ポイントで作る: 変換結果の表記だけを直すなら `@plugins.TextRule`、押されたキーの動作だけを置き換えるなら `@plugins.KeyRule`。打鍵や候補の加工・`next` の結果を使う処理は `@plugins.Plugin` を実装する
-- 変換のルールは探索と採点の本体に書かない: 語を出すルールは `src/engine_kurione/sources` の `EdgeSource`、隣り合う語の種類で決まるコストは `src/engine_kurione/lattice/border.mbt` の表、語の種類で決まる加点は `lattice/score.mbt`
+- プラグインは、足りる中で最も狭い拡張ポイントで作る: 変換結果の表記だけを直すなら `@plugins.TextRule`、候補を加えるか並べ替えるなら `@plugins.CandidateRule`、打鍵を記号に置き換えるなら `@plugins.SymbolRule`、押されたキーの動作だけを置き換えるなら `@plugins.KeyRule`。打鍵と変換結果の両方を加工するなら `@plugins.Plugin` を実装する
+- 変換のルールは探索と採点の本体に書かない: 語を出すルールは `src/engine_kurione/sources` の `EdgeSource`、隣り合う語の種類で決まるコストは `src/engine_kurione/lattice/border.mbt` の表、語の種類で決まる加点は `lattice/score.mbt`、1 位の変換の全体を書き換えた候補は `candidates.mbt` の `rewrites`
 - write good code
 
 ## What we do

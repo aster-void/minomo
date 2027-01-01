@@ -83,9 +83,10 @@ pub fn insert_space(is_english~ : (String) -> Bool) -> @plugins.KeyRule {
         event.press.modifiers.shift ||
         (is_list_marker(raw) && is_line_start(event.left)) ||
         (
+          event.is_composing &&
           event.live is Some(live) &&
           !raw.has_suffix(" ") &&
-          ends_with_english(is_english, event.left, raw, live())
+          ends_with_english(is_english, event.left, raw, live().text)
         )
       )
     if is_space {

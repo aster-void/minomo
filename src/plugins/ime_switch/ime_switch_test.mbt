@@ -7,7 +7,7 @@ let event : @plugins.KeyEvent = {
   left: "",
   right: "",
   selection: None,
-  reading: raw => raw,
+  is_composing: false,
 }
 
 ///|

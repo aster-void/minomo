@@ -14,11 +14,6 @@ fn Fake::call(self : Fake, name : String) -> Unit raise @engine.EngineError {
 }
 
 ///|
-impl @engine.Engine for Fake with fn reading(_, input) {
-  input.symbols
-}
-
-///|
 impl @engine.Engine for Fake with fn live(self, input) {
   self.call("live \{input.left}|\{input.symbols}")
   let length = input.symbols.length()
@@ -30,7 +25,13 @@ impl @engine.Engine for Fake with fn live(self, input) {
     []
   }
   let others = [@engine.Candidate::plain("他\{input.symbols}")]
-  { text: "<\{input.symbols}>", ends, others, suggestions, }
+  {
+    text: "<\{input.symbols}>",
+    reading: input.symbols,
+    ends,
+    others,
+    suggestions,
+  }
 }
 
 ///|
@@ -146,7 +147,7 @@ test "Convert は打鍵の末尾の空白 1 つを除く" {
 ///|
 test "live は、表示が最新ならエンジンを呼ばない" {
   let s = Session::new()
-  let live = () => @core.live(s.state, s.engine, "L").map(live => live())
+  let live = () => @core.live(s.state, s.engine, "L").map(live => live().text)
   assert_eq(live(), None)
   s.type_("ka")
   s.idle()
@@ -156,7 +157,7 @@ test "live は、表示が最新ならエンジンを呼ばない" {
   assert_eq(live(), Some("<kak>"))
   assert_eq(s.engine.calls, ["live L|ka", "live L|kak"])
   ignore(s.press(Convert))
-  assert_eq(live(), None)
+  assert_eq(live(), Some("<kak>"))
 }
 
 ///|

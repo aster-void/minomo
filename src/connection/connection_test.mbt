@@ -3,15 +3,11 @@
 priv struct Fake {}
 
 ///|
-impl @engine.Engine for Fake with fn reading(_, input) {
-  input.symbols
-}
-
-///|
 impl @engine.Engine for Fake with fn live(_, input) {
   let length = input.symbols.length()
   {
     text: "<\{input.symbols}>",
+    reading: input.symbols,
     ends: Array::makei(length, i => i + 1),
     others: [],
     suggestions: [],

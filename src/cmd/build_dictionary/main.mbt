@@ -113,9 +113,7 @@ fn main {
           excluded,
           dialect_parts,
         },
-        symbols => {
-          (try! @plugins.preprocess(plugins, symbols)).unwrap_or(symbols)
-        },
+        symbols => try! @plugins.preprocess(plugins, symbols),
       ),
     )
   } catch {

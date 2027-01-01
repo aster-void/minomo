@@ -7,10 +7,7 @@ fn postprocess(
   typed~ : String = "",
 ) -> String raise {
   let mut convert : @plugins.Convert = request => {
-    symbols: request.symbols,
-    candidates: @engine.Candidates::plain(text, []),
-    suggestions: [],
-    ends: [],
+    @plugins.Response::new(request.symbols, @engine.Candidates::plain(text, []))
   }
   for plugin in plugins.rev() {
     let next = convert

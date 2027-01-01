@@ -7,13 +7,13 @@ fn candidates(typed : String) -> Array[String] raise {
     purpose: Candidates,
   }
   let engine : @plugins.Convert = request => {
-    symbols: request.symbols,
-    candidates: @engine.Candidates::plain("変換結果", []),
-    suggestions: [],
-    ends: [],
+    @plugins.Response::new(
+      request.symbols,
+      @engine.Candidates::plain("変換結果", []),
+    )
   }
   let response = @plugins.Plugin::on_convert(
-    @symbol_names.SymbolNames::new(),
+    @symbol_names.symbol_names,
     request,
     next=engine,
   )
@@ -63,13 +63,13 @@ test "全角と半角の両方がある記号は、説明で区別する" {
 /// エンジンの候補が 甲・乙・丙・丁 のとき、`typed` の候補の並び
 fn ranked(typed : String) -> Array[String] raise {
   let { candidates, .. } = @plugins.Plugin::on_convert(
-    @symbol_names.SymbolNames::new(),
+    @symbol_names.symbol_names,
     { left: "", symbols: @plugins.typed_symbols(typed), purpose: Candidates, },
     next=request => {
-      symbols: request.symbols,
-      candidates: @engine.Candidates::plain("甲", ["乙", "丙", "丁"]),
-      suggestions: [],
-      ends: [],
+      @plugins.Response::new(
+        request.symbols,
+        @engine.Candidates::plain("甲", ["乙", "丙", "丁"]),
+      )
     },
   )
   [candidates.first, ..candidates.rest].map(c => c.text)

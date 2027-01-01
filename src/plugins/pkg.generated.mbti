@@ -11,22 +11,25 @@ import {
 // Values
 pub fn plug(&@engine.Engine, Array[&Plugin]) -> &@engine.Engine
 
-pub fn preprocess(Array[&Plugin], String) -> String? raise @engine.EngineError
+pub fn preprocess(Array[&Plugin], String) -> String raise @engine.EngineError
 
 pub fn typed_symbols(String) -> Array[Symbol]
 
 // Errors
 
 // Types and methods
+pub(all) struct CandidateRule((Request, Response) -> @engine.Candidates)
+pub impl Plugin for CandidateRule
+
 pub(all) struct KeyEvent {
   press : @key.Press
   command : @core.Command
   left : String
   right : String
   raw : String?
-  live : (() -> String raise @engine.EngineError)?
+  live : (() -> @engine.Live raise @engine.EngineError)?
+  is_composing : Bool
   selection : Selection?
-  reading : (String) -> String raise @engine.EngineError
 }
 
 pub(all) struct KeyRule((KeyEvent) -> @core.Command? raise @engine.EngineError)
@@ -36,7 +39,6 @@ pub impl Plugin for KeyRule
 pub(all) enum Purpose {
   Live
   Candidates
-  Reading
 }
 
 #derive(Eq, @debug.Debug)
@@ -52,9 +54,11 @@ pub(all) struct Response {
   candidates : @engine.Candidates
   suggestions : Array[@engine.Candidate]
   ends : Array[Int32]
+  reading : String
 }
 pub fn Response::kana(Self) -> String
 pub fn Response::map_text(Self, (String) -> String) -> Self
+pub fn Response::new(Array[Symbol], @engine.Candidates) -> Self
 
 pub(all) struct Selection {
   index : Int32?
@@ -68,6 +72,9 @@ pub(all) struct Symbol {
 }
 pub fn Symbol::first_char(Self) -> Char
 pub fn Symbol::merge(ArrayView[Self], String) -> Self
+
+pub(all) struct SymbolRule((String, Array[Symbol]) -> Array[Symbol])
+pub impl Plugin for SymbolRule
 
 pub(all) struct TextRule((String, String) -> String)
 pub impl Plugin for TextRule

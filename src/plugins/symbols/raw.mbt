@@ -1,27 +1,20 @@
 ///|
 /// 合字と日本語の約物にした記号を、打鍵のままにした変換を、変換キーで選ぶ候補の 2 番目に加える (`a->b` → a->b)。
 /// `。` と `、` は変えない。日本語の文で、`.` と `,` のままにすることはほとんど無い。
-pub(all) struct RawSymbols {}
-
-///|
-pub impl @plugins.Plugin for RawSymbols with fn on_convert(_, request, next~) {
-  let response = next(request)
-  let { first, rest, } = response.candidates
+pub let raw_symbols : @plugins.CandidateRule = CandidateRule((request, response) => {
+  let { candidates, symbols, .. } = response
   guard request.purpose is Candidates &&
     with_typed_symbols(
-      first.text,
-      response.symbols,
+      candidates.first.text,
+      symbols,
       is_replaced=typed => !(typed is ("." | "," | "...")),
       is_target=(_, _, _) => true,
     )
-    is Some(text) &&
-    text != first.text else {
-    return response
+    is Some(text) else {
+    return candidates
   }
-  let candidate = @engine.Candidate::plain(text)
-  let rest = [candidate, ..rest.iter().filter(c => c.text != text)]
-  { ..response, candidates: { first, rest, }, }
-}
+  candidates.insert(1, [@engine.Candidate::plain(text)])
+})
 
 ///|
 /// `text` の記号のうち、打鍵が `is_replaced` を、`text` の中の範囲が `is_target` を満たすものを、`symbols` の打鍵に戻す。

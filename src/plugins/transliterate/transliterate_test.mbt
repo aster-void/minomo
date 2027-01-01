@@ -12,11 +12,19 @@ fn run(
         press: { key: Unknown, modifiers: @key.no_modifiers, },
         command: Exit,
         raw,
-        live: None,
+        live: raw.map(raw => {
+          () => {
+            text: raw,
+            reading: "<\{raw}>",
+            ends: [],
+            others: [],
+            suggestions: [],
+          }
+        }),
         left: "",
         right: "",
         selection: None,
-        reading: raw => "<\{raw}>",
+        is_composing: false,
       },
       next=event => {
         received = event.command

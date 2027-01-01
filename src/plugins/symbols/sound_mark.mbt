@@ -1,11 +1,8 @@
 ///|
 /// かな入力の `゛`・`゜` を、直前のかなとまとめる (`か゛` → が)。
-pub(all) struct SoundMark {}
-
-///|
-pub impl @plugins.Plugin for SoundMark with fn on_convert(_, request, next~) {
+pub let sound_mark : @plugins.SymbolRule = SymbolRule((_, symbols) => {
   let out : Array[@plugins.Symbol] = []
-  for symbol in request.symbols {
+  for symbol in symbols {
     match (out.last(), symbol.first_char()) {
       (Some(base), '゛' | '゜' as mark) if marked(base.first_char(), mark)
         is Some(kana) =>
@@ -16,8 +13,8 @@ pub impl @plugins.Plugin for SoundMark with fn on_convert(_, request, next~) {
       _ => out.push(symbol)
     }
   }
-  next({ ..request, symbols: out, })
-}
+  out
+})
 
 ///|
 /// `base` に `mark` を付けたかな。清音の次に濁音、その次に半濁音の文字コードが並ぶ。

@@ -1,13 +1,6 @@
 ///|
-/// 英字だけの打鍵に、ギャル文字 (1 文字) とスタイルド英字の候補を加える。
-struct LetterStyles {
-  gyaru : Lazy[Map[Char, Array[String]]]
-}
-
-///|
-pub fn LetterStyles::new() -> LetterStyles {
-  { gyaru: Lazy(() => parse_gyaru(gyaru_tsv)), }
-}
+/// 初めて変換するときに作る
+let gyaru : Lazy[Map[Char, Array[String]]] = Lazy(() => parse_gyaru(gyaru_tsv))
 
 ///|
 fn parse_gyaru(text : String) -> Map[Char, Array[String]] {
@@ -88,53 +81,25 @@ fn styled_letter(c : Char, style : Int32) -> Char? {
 }
 
 ///|
-fn styled_word(word : String, style : Int32) -> String? {
-  let out = StringBuilder()
-  for c in word {
-    guard styled_letter(c, style) is Some(styled) else { return None }
-    out.write_char(styled)
-  }
-  Some(out.to_string())
-}
-
-///|
-pub impl @plugins.Plugin for LetterStyles with fn on_convert(
-  self,
+/// 英字 1 文字だけの打鍵に、ギャル文字とスタイルド英字の候補を加える。
+/// かなとしても読める打鍵 (`a`) では、日本語の候補の後ろに加える。
+pub let letter_styles : @plugins.CandidateRule = CandidateRule((
   request,
-  next~,
-) {
-  let response = next(request)
-  let typed = request.typed()
-  guard request.purpose is (Live | Candidates) &&
-    typed.char_length() == 1 &&
-    typed.iter().all(c => c is ('A'..<='Z' | 'a'..<='z')) else {
-    return response
-  }
-  let added = []
-  if typed.char_length() == 1 {
-    let c = typed.get_char(0).unwrap()
-    let key = if c is ('a'..<='z') {
-      (c.to_int() - 'a'.to_int() + 'A'.to_int()).unsafe_to_char()
-    } else {
-      c
-    }
-    if self.gyaru.force().get(key) is Some(variants) {
-      added.append(variants)
-    }
-  }
+  response,
+) => {
+  let { candidates, .. } = response
+  let typed = request.typed().to_array()
+  guard typed is ['A'..<='Z' | 'a'..<='z' as c] else { return candidates }
+  let styles = gyaru.force().get_or_default(c.to_ascii_uppercase(), []).copy()
   for style in 0..<STYLE_COUNT {
-    if styled_word(typed, style) is Some(word) {
-      added.push(word)
+    if styled_letter(c, style) is Some(styled) {
+      styles.push(styled.to_string())
     }
   }
-  let known = Set::from_array(
-    [
-      response.candidates.first.text,
-      ..response.candidates.rest.map(c => c.text),
-    ],
-  )
-  let unique = added.filter(text => known.insert_and_check(text))
-  let { first, rest, } = response.candidates
-  let candidates = unique.map(@engine.Candidate::plain)
-  { ..response, candidates: { first, rest: [..candidates, ..rest], }, }
-}
+  let styles = styles.map(@engine.Candidate::plain)
+  if @romaji.is_kana(typed) {
+    candidates.append(styles)
+  } else {
+    candidates.insert(1, styles)
+  }
+})

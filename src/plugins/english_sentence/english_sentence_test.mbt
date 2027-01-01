@@ -7,9 +7,15 @@ fn space(left : String, raw : String) -> @core.Command raise {
     left,
     right: "",
     raw: Some(raw),
-    live: Some(() => raw),
+    live: Some(() => {
+      text: raw,
+      reading: raw,
+      ends: [],
+      others: [],
+      suggestions: [],
+    }),
     selection: None,
-    reading: raw => raw,
+    is_composing: true,
   }
   let mut received : @core.Command = Exit
   ignore(

@@ -7,6 +7,12 @@ import {
 }
 
 // Values
+pub let ligature : @plugins.SymbolRule
+
+pub let raw_symbols : @plugins.CandidateRule
+
+pub let sound_mark : @plugins.SymbolRule
+
 pub fn spelling(old~ : String, new~ : String) -> @plugins.TextRule
 
 // Errors
@@ -16,21 +22,9 @@ pub(all) struct EnglishSymbols {
 }
 pub impl @plugins.Plugin for EnglishSymbols
 
-pub(all) struct Ligature {
-}
-pub impl @plugins.Plugin for Ligature
-
 pub(all) struct Punctuation {
 }
 pub impl @plugins.Plugin for Punctuation
-
-pub(all) struct RawSymbols {
-}
-pub impl @plugins.Plugin for RawSymbols
-
-pub(all) struct SoundMark {
-}
-pub impl @plugins.Plugin for SoundMark
 
 // Type aliases
 

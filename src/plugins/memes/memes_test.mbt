@@ -5,20 +5,20 @@ fn convert(
   left~ : String = "",
 ) -> Array[String] raise {
   let engine : @plugins.Convert = request => {
-    symbols: request.symbols,
-    candidates: @engine.Candidates::plain(
-      "演歌",
-      if purpose is Candidates {
-        ["エンカ", "塩化"]
-      } else {
-        []
-      },
-    ),
-    suggestions: [],
-    ends: [],
+    @plugins.Response::new(
+      request.symbols,
+      @engine.Candidates::plain(
+        "演歌",
+        if purpose is Candidates {
+          ["エンカ", "塩化"]
+        } else {
+          []
+        },
+      ),
+    )
   }
   let { candidates, .. } = @plugins.Plugin::on_convert(
-    @memes.Memes::new(),
+    @memes.memes,
     { left, symbols: @plugins.typed_symbols(typed), purpose, },
     next=engine,
   )
@@ -31,7 +31,6 @@ test "入力全体が一致すれば先頭に出す" {
   assert_eq(convert(Candidates, "enka"), ["エンカ", "演歌", "塩化"])
   assert_eq(convert(Candidates, "ga"), ["演歌", "エンカ", "塩化"])
   assert_eq(convert(Live, "enkawokiku"), ["演歌"])
-  assert_eq(convert(Reading, "enka"), ["演歌"])
 }
 
 ///|

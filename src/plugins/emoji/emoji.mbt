@@ -1,20 +1,11 @@
 ///|
-/// 入力全体が絵文字の読みの一部なら、その絵文字を候補に加える (`nekodesu` には加えない)。
-/// 読みと完全に一致した絵文字は `EXACT_POSITION` から `MAX_EXACT` 個、ほかは候補の後ろに加える。
-struct Emoji {
-  /// 初めて変換するときに作る
-  readings : Lazy[Array[Reading]]
-}
+/// 初めて変換するときに作る
+let all_readings : Lazy[Array[Reading]] = Lazy(readings)
 
 ///|
 priv struct Reading {
   kana : String
   candidate : @engine.Candidate
-}
-
-///|
-pub fn Emoji::new() -> Emoji {
-  { readings: Lazy(readings), }
 }
 
 ///|
@@ -51,39 +42,24 @@ fn readings() -> Array[Reading] {
 const MAX_CANDIDATES : Int32 = 8
 
 ///|
-/// 完全に一致した絵文字を挿入する、`rest` の中の位置。スマートフォンの幅で、スクロールせずに見える位置
-const EXACT_POSITION : Int32 = 1
+/// 完全に一致した絵文字の、候補の中の位置。スマートフォンの幅で、スクロールせずに見える位置
+const EXACT_POSITION : Int32 = 2
 
 ///|
 const MAX_EXACT : Int32 = 3
 
 ///|
-pub impl @plugins.Plugin for Emoji with fn on_convert(self, request, next~) {
-  let response = next(request)
-  guard request.purpose is Candidates else { return response }
+/// 入力全体が絵文字の読みの一部なら、その絵文字を候補に加える (`nekodesu` には加えない)。
+/// 読みと完全に一致した絵文字は `EXACT_POSITION` から `MAX_EXACT` 個、ほかは候補の後ろに加える。
+pub let emoji : @plugins.CandidateRule = CandidateRule((request, response) => {
+  let { candidates, .. } = response
   let typed = response.kana()
   // 絵文字の読みは、すべて 2 文字以上
-  guard typed.char_length() >= 2 else { return response }
-  let { first, rest, } = response.candidates
-  let front = rest[:@cmp.minimum(EXACT_POSITION, rest.length())]
-  let known = Set::from_iter([first, ..front].iter().map(c => c.text))
-  let exact = []
-  for reading in self.readings.force() {
-    if exact.length() == MAX_EXACT {
-      break
-    }
-    if reading.kana == typed && known.insert_and_check(reading.candidate.text) {
-      exact.push(reading.candidate)
-    }
+  guard request.purpose is Candidates && typed.char_length() >= 2 else {
+    return candidates
   }
-  let others = rest[front.length():]
-    .iter()
-    .filter(c => exact.iter().all(e => e.text != c.text))
-    .to_array()
-  for candidate in others {
-    known.insert(candidate.text)
-  }
-  let added = []
+  let found = []
+  let seen = Set([])
   for
     matches in [
       (kana : String) => kana == typed,
@@ -91,17 +67,20 @@ pub impl @plugins.Plugin for Emoji with fn on_convert(self, request, next~) {
       // 2 文字では、語の境目をまたいで一致するものが多い (`すし` と「ばす|しょうめん」)
       kana => typed.char_length() >= 3 && kana.contains(typed),
     ] {
-    for reading in self.readings.force() {
-      if exact.length() + added.length() == MAX_CANDIDATES {
+    for reading in all_readings.force() {
+      if found.length() == MAX_CANDIDATES {
         break
       }
-      if matches(reading.kana) && known.insert_and_check(reading.candidate.text) {
-        added.push(reading.candidate)
+      if matches(reading.kana) && seen.insert_and_check(reading.candidate.text) {
+        found.push(reading)
       }
     }
   }
-  {
-    ..response,
-    candidates: { first, rest: [..front, ..exact, ..others, ..added], },
-  }
-}
+  let exact = found
+    .iter()
+    .take(MAX_EXACT)
+    .take_while(reading => reading.kana == typed)
+    .count()
+  let found = found.map(reading => reading.candidate)
+  candidates.append(found[exact:]).insert(EXACT_POSITION, found[:exact])
+})

@@ -26,8 +26,10 @@ pub(all) struct Candidates {
   first : Candidate
   rest : Array[Candidate]
 }
+pub fn Candidates::append(Self, ArrayView[Candidate]) -> Self
 pub fn Candidates::at(Self, Int32) -> Candidate
 pub fn Candidates::contains(Self, String) -> Bool
+pub fn Candidates::insert(Self, Int32, ArrayView[Candidate]) -> Self
 pub fn Candidates::length(Self) -> Int32
 pub fn Candidates::plain(String, Array[String]) -> Self
 
@@ -40,6 +42,7 @@ pub(all) struct Input {
 #derive(Eq, @debug.Debug)
 pub(all) struct Live {
   text : String
+  reading : String
   ends : Array[Int32]
   others : Array[Candidate]
   suggestions : Array[Candidate]
@@ -49,7 +52,6 @@ pub(all) struct Live {
 
 // Traits
 pub(open) trait Engine {
-  fn reading(Self, Input) -> String raise EngineError
   fn live(Self, Input) -> Live raise EngineError
   fn convert(Self, Input) -> Candidates raise EngineError
   fn is_english(Self, String) -> Bool = _

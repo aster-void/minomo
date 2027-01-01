@@ -11,10 +11,9 @@ fn convert(
     next=request => {
       let text = request.symbols.map(s => s.text).join("")
       calls.push((request.left, text))
+      let candidates = @engine.Candidates::plain("<\{text}>", ["<\{text}2>"])
       {
-        symbols: request.symbols,
-        candidates: @engine.Candidates::plain("<\{text}>", ["<\{text}2>"]),
-        suggestions: [],
+        ..@plugins.Response::new(request.symbols, candidates),
         // 2 文字ずつ区切る
         ends: Array::makei(text.char_length() / 2, i => i * 2 + 2),
       }
@@ -37,7 +36,6 @@ test "英字だけの打鍵は、打鍵のままを 1 番目にし、変換結�
   assert_eq(convert(literal(), "kyou", purpose=Candidates).1, [
     "kyou", "<kyou>", "<kyou2>",
   ])
-  assert_eq(convert(literal(), "kyou", purpose=Reading).1, ["kyou"])
 }
 
 ///|
@@ -99,13 +97,9 @@ fn space(raw : String, composing~ : Bool = true) -> @core.Command raise {
         left: "",
         right: "",
         raw: Some(raw),
-        live: if composing {
-          Some(() => raise @engine.EngineError("変換しない"))
-        } else {
-          None
-        },
+        live: Some(() => raise @engine.EngineError("変換しない")),
         selection: None,
-        reading: raw => raw,
+        is_composing: composing,
       },
       next=event => {
         received = event.command
@@ -132,13 +126,13 @@ test "英字の区間の後の Space は空白" {
 test "打鍵の全体が英字の区間なら、打鍵のままの候補を先頭に戻し、重複した候補を除く" {
   let first = (typed : String) => {
     let { candidates: { first, rest, }, .. } = @plugins.Plugin::on_convert(
-      @literal_letters.TypedFirst::{ },
+      @literal_letters.typed_first,
       { left: "", symbols: @plugins.typed_symbols(typed), purpose: Live, },
       next=request => {
-        symbols: request.symbols,
-        candidates: @engine.Candidates::plain("1", ["2", typed, "3", "1"]),
-        suggestions: [],
-        ends: [],
+        @plugins.Response::new(
+          request.symbols,
+          @engine.Candidates::plain("1", ["2", typed, "3", "1"]),
+        )
       },
     )
     [first, ..rest].map(c => c.text)

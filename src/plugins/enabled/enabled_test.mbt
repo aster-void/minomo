@@ -12,15 +12,11 @@ fn plugins(
 priv struct Echo {}
 
 ///|
-impl @engine.Engine for Echo with fn reading(_, input) {
-  input.symbols
-}
-
-///|
 impl @engine.Engine for Echo with fn live(_, input) {
   let length = input.symbols.length()
   {
     text: input.symbols,
+    reading: input.symbols,
     ends: Array::makei(length, i => i + 1),
     others: [],
     suggestions: [],
@@ -37,10 +33,10 @@ test "エンジンの入力と変換結果を、有効なプラグインで加�
   let echo = Echo::{ }
   let engine = @plugins.plug(echo, plugins())
   let input : @engine.Input = { left: "API", symbols: "重さ/=10kg,", }
-  assert_eq(engine.reading(input), " 重さ≠10 kg、")
   // `/=` は 1 つの記号になるので、まとめて削除する
   assert_eq(engine.live(input), {
     text: " 重さ≠10 kg、",
+    reading: " 重さ≠10 kg、",
     ends: [1, 2, 4, 5, 6, 7, 8, 9],
     others: [],
     suggestions: [],
@@ -111,6 +107,7 @@ test "空白で区切った区間に日本語が無ければ、記号を打鍵�
   let input = (symbols : String) => @engine.Input::{ left: "", symbols, }
   assert_eq(engine.live(input("pen a->b, a")), {
     text: "pen a->b, a",
+    reading: "pen a->b, a",
     ends: [1, 2, 3, 4, 5, 7, 8, 9, 10, 11],
     others: [],
     suggestions: [],

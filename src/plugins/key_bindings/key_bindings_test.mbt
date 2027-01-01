@@ -20,7 +20,7 @@ fn press(
         raw: None,
         live: None,
         selection,
-        reading: raw => raw,
+        is_composing: false,
       },
       next=event => {
         received = event.command

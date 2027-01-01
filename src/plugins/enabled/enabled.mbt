@@ -31,13 +31,13 @@ pub fn plugins(
       ("KanaSemivoiced", @kana_modifier.semivoice),
     ]),
     ime_switch,
-    // 記号の候補の後ろに加えるので、`SymbolNames` より外側に置く
-    @emoji.Emoji::new(),
-    @symbol_names.SymbolNames::new(),
+    // 記号の候補の後ろに加えるので、`symbol_names` より外側に置く
+    @emoji.emoji,
+    @symbol_names.symbol_names,
     // 書式の設定によらず表記どおりに出すので、書式のプラグインより外側に置く
-    @memes.Memes::new(),
-    @letter_styles.LetterStyles::new(),
-    @symbols.RawSymbols::{ },
+    @memes.memes,
+    @letter_styles.letter_styles,
+    @symbols.raw_symbols,
     @english_sentence.insert_space(is_english~),
     @english_sentence.inside_word,
     @slash_command.slash_command,
@@ -56,21 +56,21 @@ pub fn plugins(
     @symbols.spelling(old="…", new=format.ellipsis),
     // 変換結果を空白で区切るので、空白を足す書式のプラグインより内側に置く
     @symbols.EnglishSymbols::{ },
-    // 打鍵は、配列の先頭のプラグインから加工する。Ligature は、綴りの一部 (`zh`) も置き換えるので、記法を先に適用する
+    // 打鍵は、配列の先頭のプラグインから加工する。ligature は、綴りの一部 (`zh`) も置き換えるので、記法を先に適用する
     @notation.Commands::new(emoji=() => {
       @emoji.entries().map(entry => {
         let { text, names, keywords, .. } = entry
         { text, names, keywords, }
       })
     }),
-    @notation.Html::new(),
+    @notation.html,
   ])
   plugins.append(before_ligatures)
   plugins.append([
-    // Punctuation は `/=` の `/` なども置き換えるので、Ligature を先に適用する
-    @symbols.Ligature::{ },
+    // Punctuation は `/=` の `/` なども置き換えるので、ligature を先に適用する
+    @symbols.ligature,
     @symbols.Punctuation::{ },
-    @symbols.SoundMark::{ },
+    @symbols.sound_mark,
   ])
   plugins
 }

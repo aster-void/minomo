@@ -3,14 +3,10 @@
 priv struct Echo {}
 
 ///|
-impl @engine.Engine for Echo with fn reading(_, input) {
-  input.symbols
-}
-
-///|
 impl @engine.Engine for Echo with fn live(_, input) {
   {
     text: "\{input.symbols}ア",
+    reading: input.symbols,
     ends: Array::makei(input.symbols.char_length(), i => i + 1),
     others: [@engine.Candidate::plain("\{input.symbols}イ")],
     suggestions: [],
