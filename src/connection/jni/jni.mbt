@@ -37,7 +37,6 @@ pub impl @connection.Connection for Jni with fn has_pending(_) {
 }
 
 ///|
-/// 入力欄は最初の通知で作られるので、`Opened` は届かない。
 fn read_incoming(
   json : Json,
 ) -> @connection.Incoming raise @connection.ConnectionError {

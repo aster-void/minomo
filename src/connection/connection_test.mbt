@@ -86,8 +86,8 @@ test "未処理の通知が無いときに、ライブ変換する" {
 ///|
 test "入力欄の破棄は、その入力欄のライブ変換だけをやめる" {
   let incoming = id => {
-    [@connection.Opened("a"), Opened("b"), press("b", 'i'), Closed(id)]
+    [press("a", 'i'), press("b", 'i'), @connection.Closed(id)]
   }
-  assert_eq(sent(incoming("a"), busy=true), ["b:i", "b:<i>"])
-  assert_eq(sent(incoming("b"), busy=true), ["b:i"])
+  assert_eq(sent(incoming("a"), busy=true), ["a:i", "b:i", "b:<i>"])
+  assert_eq(sent(incoming("b"), busy=true), ["a:i", "b:i"])
 }

@@ -281,7 +281,7 @@ fn DBus::dispatch(
     self.created += 1
     let path = "/\{self.bus.interface_prefix().replace_all(old=".", new="/")}/Engine/\{self.created}"
     self.clients[path] = sender
-    return Notify(Value("o", e => e.string(path)), Opened(path))
+    return Reply(Value("o", e => e.string(path)))
   }
   guard self.clients.contains(path) else { return unknown }
   match (iface, name) {

@@ -11,7 +11,6 @@ pub type ContextId = String
 ///|
 #derive(Eq, Debug)
 pub(all) enum Incoming {
-  Opened(ContextId)
   Closed(ContextId)
   Event(ContextId, @session.Event)
   /// 接続が切れた。以後は受信しない
@@ -30,7 +29,7 @@ pub(open) trait Connection {
 }
 
 ///|
-/// 接続が切れるまで、通知を処理する。`open` は、入力欄ごとの `Session` を作る。
+/// 接続が切れるまで、通知を処理する。`open` は、入力欄の最初の `Event` が届いたときに、その入力欄の `Session` を作る。
 pub fn run(
   connection : &Connection,
   open~ : () -> @session.Session,
@@ -48,7 +47,6 @@ pub fn run(
       continue
     }
     match connection.receive() {
-      Opened(id) => sessions[id] = open()
       Closed(id) => sessions.remove(id)
       Event(id, event) => {
         let session = sessions.get_or_init(id, open)
