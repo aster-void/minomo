@@ -40,6 +40,9 @@ object Engine {
     /** 「゛゜小」の右フリック。直前のかなを半濁音にする */
     const val KANA_SEMIVOICED = '\u001f'
 
+    /** 正規表現は、対になったサロゲートを 1 文字として読む */
+    private val UNPAIRED_SURROGATE = Regex("\\p{Cs}")
+
     private class Event(val session: Int, val json: String, val key: Char?)
 
     private val events = LinkedBlockingQueue<Event>()
@@ -67,8 +70,9 @@ object Engine {
     /** 以後、[reset] までのキーをすべてアプリに渡す */
     fun passKeys() = put("secret", true)
 
-    /** カーソルの左右の文章 */
-    fun surrounding(left: String, right: String) = put(JSONObject().put("left", left).put("right", right))
+    /** カーソルの左右の文章。UTF-16 の長さで切った文章は、端がサロゲートペアの片方になることがある */
+    fun surrounding(left: CharSequence, right: CharSequence) =
+        put(JSONObject().put("left", withoutUnpairedSurrogates(left)).put("right", withoutUnpairedSurrogates(right)))
 
     fun key(key: Char) = put("key", key.toString(), key)
 
@@ -79,6 +83,9 @@ object Engine {
 
     /** 変換をやめて、入力中に戻る */
     fun cancel() = put("cancel", true)
+
+    /** MoonBit の `@utf8.encode` は、対になっていないサロゲートがあると panic する */
+    private fun withoutUnpairedSurrogates(text: CharSequence) = text.replace(UNPAIRED_SURROGATE, "")
 
     private fun put(name: String, value: Any, key: Char? = null) = put(JSONObject().put(name, value), key)
 

@@ -14,8 +14,11 @@ import android.view.inputmethod.EditorInfo
 import android.view.inputmethod.InputConnection
 import android.view.inputmethod.InputContentInfo
 
-/** エンジンに渡す左文脈の長さ。src/zenz の `LEFT_LENGTH` は、記号を除いた 40 文字 */
-private const val LEFT_LENGTH = 64
+/**
+ * エンジンに渡す左文脈の、UTF-16 の長さ。エンジンで最も長い文脈を使う src/english の `LEFT_LENGTH` (100 文字) が、
+ * すべてサロゲートペアでも足りる長さにする
+ */
+private const val LEFT_LENGTH = 200
 
 class MinomoService : InputMethodService() {
     /** 入力欄に表示している未確定文字列 */
@@ -104,7 +107,7 @@ class MinomoService : InputMethodService() {
         val left = connection.getTextBeforeCursor(LEFT_LENGTH, 0) ?: return
         // 英単語の途中かどうかの判定に使うのは、右の 1 文字だけ
         val right = connection.getTextAfterCursor(1, 0) ?: ""
-        Engine.surrounding(left.toString(), right.toString())
+        Engine.surrounding(left, right)
     }
 
     private fun apply(effects: List<Effect>) {

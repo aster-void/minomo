@@ -510,6 +510,17 @@ class KeyboardTest {
         expect("text", "fixes を")
     }
 
+    /** 絵文字の途中で切った左文脈や、アプリの壊れた文字列を渡しても、変換する */
+    @Test
+    fun convertsAfterUnpairedSurrogate() {
+        for (left in listOf("\uDE00", "\uD83D", "😀".repeat(200) + "→")) {
+            focusedText(left)
+            kana("きかい")
+            expect("text", left + "機械")
+            press("確定")
+        }
+    }
+
     @Test
     fun insertsSpaceAfterLetters() {
         type("kyou")
