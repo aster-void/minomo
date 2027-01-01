@@ -90,7 +90,7 @@ fn Path::unscored_cost(
   let mut cost = self.cost +
     dictionary.connection(self.right, @dictionary.boundary)
   for rest = self.words; rest is Word(word, previous~); rest = previous {
-    if word.kind is (Corrected | CorrectedEnglish) {
+    if word.correction is Corrected {
       cost += corrected_cost
     }
   }
@@ -144,10 +144,10 @@ fn respelled(
 ) -> Array[Edge] {
   let edges = []
   let last = words[words.length() - 1]
-  if words.iter().all(word => word.kind is (Japanese | Modified | Corrected)) {
+  if words.iter().all(word => word.kind is (Japanese | Symbol)) {
     let typed = symbols[at:last.end]
     // 打ち間違いを直した語は、打鍵のとおりのかな (`すっごい`) にする
-    let kana = if words.iter().any(word => word.kind is Corrected) &&
+    let kana = if words.iter().any(word => word.correction is Corrected) &&
       @romaji.is_kana(typed) {
       @romaji.to_kana(typed)
     } else {

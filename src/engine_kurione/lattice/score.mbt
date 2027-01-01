@@ -16,19 +16,21 @@ pub fn Edge::spoken(self : Edge, dictionary : @dictionary.Dictionary) -> String 
   let { surface, .. } = self.token
   match self.kind {
     Pending => ""
-    English | CorrectedEnglish =>
-      dictionary.loanword(surface).unwrap_or(surface)
-    Japanese | Modified | Corrected | Letter | Space => surface
+    English => dictionary.loanword(surface).unwrap_or(surface)
+    Japanese | Symbol | Letter | Space => surface
   }
 }
 
 ///|
 /// zenz の対数確率に足す、語の点
 pub fn Edge::bonus(self : Edge) -> Double {
-  match self.kind {
+  let bonus = match self.kind {
     English => ENGLISH_BONUS
-    Corrected => -TYPO_PENALTY
-    CorrectedEnglish => ENGLISH_BONUS - TYPO_PENALTY
-    Japanese | Modified | Pending | Letter | Space => 0
+    Japanese | Symbol | Pending | Letter | Space => 0
   }
+  let penalty = match self.correction {
+    Corrected => TYPO_PENALTY
+    Typed | Modified => 0
+  }
+  bonus - penalty
 }

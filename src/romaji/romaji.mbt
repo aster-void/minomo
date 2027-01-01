@@ -249,7 +249,7 @@ pub struct Kana {
 
 ///|
 /// `units` が、`at` から読む記号の数の最大
-pub const LOOKAHEAD : Int32 = 4
+const LOOKAHEAD : Int32 = 4
 
 ///|
 /// 記号列の `at` 文字目から始まるかなの解釈すべて。長いものから並ぶ。ローマ字として解釈できなければ空。

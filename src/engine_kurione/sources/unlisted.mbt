@@ -1,5 +1,5 @@
 ///|
-using @lattice {type Edge, english, is_letter, literal}
+using @lattice {type Edge, type Kind, english, is_letter, literal}
 
 ///|
 /// 辞書に無い文字のコスト。小文字の英字は、ほとんどがローマ字の打ち間違いか打ちかけなので、ほかの解釈があれば負けるようにする。
@@ -17,31 +17,33 @@ pub const UNLISTED_SYMBOL_COST : Int32 = 3000
 pub let unlisted : @lattice.EdgeSource = EdgeSource(position => {
   let { dictionary, symbols, at, .. } = position
   let parts = dictionary.unlisted()
-  let edge = (length, surface, part, cost) => Edge::{
+  let edge = (length, surface, part, cost, kind) => Edge::{
     end: at + length,
     token: { left: part, right: part, cost, surface, },
     reading: surface,
-    kind: Japanese,
+    kind,
+    correction: Typed,
     ends: [at + length],
   }
   let c = symbols[at]
-  let edges = @romaji.units(symbols, at).map(unit => {
+  let kana = @romaji.units(symbols, at).map(unit => {
     let cost = UNLISTED_KANA_COST + @lattice.spelling_cost(unit)
-    edge(unit.length, unit.kana, parts.noun, cost)
+    edge(unit.length, unit.kana, parts.noun, cost, Kind::Japanese)
   })
+  let edges = kana.filter(edge => !position.is_path_part(edge.end))
+  let symbol = part => {
+    edge(1, c.to_string(), part, UNLISTED_SYMBOL_COST, Symbol)
+  }
   match c {
-    'a'..<='z' =>
-      edges.push({
-        ..edge(1, c.to_string(), parts.noun, UNLISTED_LOWERCASE_COST),
-        kind: Letter,
-      })
-    'A'..<='Z' =>
-      edges.push(edge(1, c.to_string(), parts.letter, UNLISTED_SYMBOL_COST))
-    '0'..<='9' =>
-      edges.push(edge(1, c.to_string(), parts.number, UNLISTED_SYMBOL_COST))
+    'a'..<='z' => {
+      let noun = parts.noun
+      edges.push(edge(1, c.to_string(), noun, UNLISTED_LOWERCASE_COST, Letter))
+    }
+    'A'..<='Z' => edges.push(symbol(parts.letter))
+    '0'..<='9' => edges.push(symbol(parts.number))
     // かなで届いた打鍵は、ローマ字の打鍵と同じく `units` だけで読む
     'ぁ'..<='ゖ' | 'ァ'..<='ヺ' | 'ー' => ()
-    _ => edges.push(edge(1, c.to_string(), parts.symbol, UNLISTED_SYMBOL_COST))
+    _ => edges.push(symbol(parts.symbol))
   }
   if @romaji.is_pending(symbols, at) {
     // 打ちかけのローマ字の有無で、その前の変換が変わらないように、文末と同じ扱いにする
@@ -51,12 +53,10 @@ pub let unlisted : @lattice.EdgeSource = EdgeSource(position => {
         String::from_array(symbols[at:]),
         @dictionary.boundary,
         UNLISTED_LOWERCASE_COST,
+        Pending,
       ),
-      kind: Pending,
       ends: Array::makei(symbols.length() - at, i => at + i + 1),
     })
   }
-  edges.filter(edge => {
-    !(edge.kind is Japanese && position.is_path_part(edge.end))
-  })
+  edges
 })

@@ -276,7 +276,7 @@ fn Chunk::english_edges(
         part,
         @sources.UNLISTED_SYMBOL_COST,
       )
-      return [{ ..edge, kind: Japanese, }]
+      return [{ ..edge, kind: Symbol, }]
     }
   }
   let typed = symbols[at:word.end]

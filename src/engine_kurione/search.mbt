@@ -157,7 +157,7 @@ fn Lattice::join(
   )
   for edge in edges {
     let { left, right, cost, surface, } = edge.token
-    let is_modified = edge.kind is Modified
+    let is_modified = edge.correction is Modified
     let limit = limits(edge.end)
     if paths is [] || lowest + cost >= limit {
       continue

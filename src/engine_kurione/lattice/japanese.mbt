@@ -33,14 +33,20 @@ fn Japanese::look_up(
 ) -> Japanese {
   let edges = []
   let mut lowest = @int.MAX_VALUE
-  // 最後の 2 つは、綴りと補った濁点・半濁点・小書きのコスト・それを補ったかどうか
-  let stack = [(at, dictionary.japanese(), "", [], 0, false)]
+  // 最後の 2 つは、綴りと補った濁点・半濁点・小書きのコスト・打鍵の直し方
+  let stack = [(at, dictionary.japanese(), "", [], 0, Typed)]
   while stack.pop()
-        is Some((position, prefix, reading, ends, spelling, is_modified)) {
+        is Some((position, prefix, reading, ends, spelling, correction)) {
     for token in dictionary.tokens(prefix) {
       let token = { ..token, cost: token.cost + spelling, }
-      let kind = if is_modified { Modified } else { Japanese }
-      edges.push({ end: position, token, reading, kind, ends, })
+      edges.push({
+        end: position,
+        token,
+        reading,
+        kind: Japanese,
+        correction,
+        ends,
+      })
     }
     if position > at &&
       (position == symbols.length() || @romaji.is_pending(symbols, position)) &&
@@ -48,23 +54,23 @@ fn Japanese::look_up(
       lowest = @cmp.minimum(lowest, cost + spelling)
     }
     if position < symbols.length() {
-      let push = (length, kana : String, cost, is_modified) => {
+      let push = (length, kana : String, cost, correction) => {
         if dictionary.advance_all(prefix, kana.iter()) is Some(next) {
           let end = position + length
           let spelling = spelling + cost
           let ends = [..ends, end]
-          stack.push((end, next, reading + kana, ends, spelling, is_modified))
+          stack.push((end, next, reading + kana, ends, spelling, correction))
         }
       }
       for unit in @romaji.units(symbols, position) {
-        push(unit.length, unit.kana, spelling_cost(unit), is_modified)
+        push(unit.length, unit.kana, spelling_cost(unit), correction)
       }
       for kana in @romaji.modified(symbols[position]) {
-        push(1, kana.to_string(), MODIFIED_COST, true)
+        push(1, kana.to_string(), MODIFIED_COST, Modified)
       }
       // 名前の中の区切り (`ミ＝ゴ`)。`a=b` を日本語として読めるとみなさないように、`units` には含めない
       if symbols[position] == '=' {
-        push(1, "=", 0, is_modified)
+        push(1, "=", 0, correction)
       }
     }
   }

@@ -2,18 +2,26 @@
 pub(all) enum Kind {
   Japanese
   English
+  /// 辞書に無い大文字・数字・記号と、拡張子
+  Symbol
   /// 末尾の、打ちかけのローマ字
   Pending
-  /// 濁点・半濁点・小書きの付け忘れを補った、日本語の語
-  Modified
-  /// 打ち間違いを 1 か所直した、日本語の語
-  Corrected
-  /// 打ち間違いを 1 か所直した英単語
-  CorrectedEnglish
   /// ほかに解釈が無い、小文字 1 文字
   Letter
   /// 打鍵の空白
   Space
+}
+
+///|
+/// 打鍵の直し方
+#derive(Eq, Hash)
+pub(all) enum Correction {
+  /// 打鍵のとおり
+  Typed
+  /// 濁点・半濁点・小書きの付け忘れを補った
+  Modified
+  /// 打ち間違いを 1 か所直した
+  Corrected
 }
 
 ///|
@@ -24,6 +32,7 @@ pub(all) struct Edge {
   /// 日本語の語はかな、英単語は `token.surface` と同じ表記
   reading : String
   kind : Kind
+  correction : Correction
   /// 語の中を、かな 1 つか英字 1 文字に区切る位置。最後は `end`
   ends : Array[Int32]
 }
@@ -51,6 +60,7 @@ pub fn english(
     token: { left: part, right: part, cost, surface, },
     reading: surface,
     kind: English,
+    correction: Typed,
     ends: Array::makei(end - at, i => at + i + 1),
   }
 }

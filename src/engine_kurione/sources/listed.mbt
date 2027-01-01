@@ -85,10 +85,7 @@ pub let suffix : @lattice.EdgeSource = EdgeSource(position => {
     return []
   }
   // 英単語とみなすと、前の英単語と区切れなくなる
-  let suffix = end => {
-    ..literal(dictionary, symbols, at, end),
-    kind: Japanese,
-  }
+  let suffix = end => { ..literal(dictionary, symbols, at, end), kind: Symbol, }
   [
     suffix(end),
     ..listed_edges(dictionary, symbols, at + 1, names=false)

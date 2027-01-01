@@ -165,7 +165,8 @@ fn corrected_japanese(
             end: position,
             token: { ..token, cost, },
             reading,
-            kind: Corrected,
+            kind: Japanese,
+            correction: Corrected,
             ends,
           })
         }
@@ -334,7 +335,7 @@ fn corrected_english(
           found.get(key).map_or(true, known => cost < known.token.cost) {
           found[key] = {
             ..english(at, position, surface, token.left, cost),
-            kind: CorrectedEnglish,
+            correction: Corrected,
           }
         }
       }

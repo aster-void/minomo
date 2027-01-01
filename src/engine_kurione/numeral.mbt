@@ -45,7 +45,6 @@ fn Path::with_arabic_numerals(
 ) -> Path? {
   let words = self.words.to_array()
   let numerals = words.map(word => {
-    guard word.kind is (Japanese | Corrected) else { None }
     dictionary.numeral(word.reading, word.token.surface)
   })
   let mut is_changed = false

@@ -60,6 +60,7 @@ fn prefer_left(
 ) -> Edge {
   let surface = edge.token.surface
   let is_same = edge.kind is Japanese &&
+    edge.correction is Typed &&
     (if dictionary.is_proper_noun(edge.token) {
       contains_name(left, surface)
     } else {

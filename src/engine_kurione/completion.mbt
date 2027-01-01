@@ -44,7 +44,7 @@ fn Lattice::completions(self : Lattice, best : Path) -> Array[String] {
       is Some(prefix) {
       if words[i:]
         .iter()
-        .all(word => word.kind is (Japanese | Corrected | Pending)) {
+        .all(word => word.kind is (Japanese | Symbol | Pending)) {
         return []
       }
       let left = text(words[:i])

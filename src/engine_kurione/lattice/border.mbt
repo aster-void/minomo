@@ -4,8 +4,9 @@
 pub(all) enum Right {
   /// 語が無いか、空白
   Empty
+  /// 日本語の語か記号
   Japanese
-  /// 英字で終わる、日本語の語 (`T` のような大文字 1 文字を含む)
+  /// 英字で終わる、日本語の語か記号 (`T` のような大文字 1 文字を含む)
   JapaneseLetter
   Corrected
   /// 打ち間違いを直した、英字で終わる語
@@ -21,8 +22,9 @@ pub(all) enum Right {
 /// 語の始まりの種類。`border_cost` の列。英単語の大文字と小文字は、打鍵のとおり
 #derive(Eq, Hash)
 pub(all) enum Left {
+  /// 日本語の語か記号
   Japanese
-  /// 英字で始まる、日本語の語
+  /// 英字で始まる、日本語の語か記号
   JapaneseLetter
   Corrected
   /// 打ち間違いを直した、英字で始まる語
@@ -129,15 +131,16 @@ const SHORT_ENGLISH : Int32 = 2
 pub fn Edge::right(self : Edge) -> Right {
   let surface = self.token.surface
   let ends_in_letter = is_letter(surface.get_char(surface.length() - 1))
+  if self.correction is Corrected {
+    return if ends_in_letter { CorrectedLetter } else { Corrected }
+  }
   match self.kind {
     Space => Empty
     Letter => Letter
     English if surface.length() <= SHORT_ENGLISH => ShortEnglish
     English => LongEnglish
-    Corrected | CorrectedEnglish if ends_in_letter => CorrectedLetter
-    Corrected | CorrectedEnglish => Corrected
-    Japanese | Modified | Pending if ends_in_letter => JapaneseLetter
-    Japanese | Modified | Pending => Japanese
+    Japanese | Symbol | Pending if ends_in_letter => JapaneseLetter
+    Japanese | Symbol | Pending => Japanese
   }
 }
 
@@ -151,6 +154,9 @@ pub fn Edge::left(
 ) -> Left {
   let surface = self.token.surface
   let starts_in_letter = is_letter(surface.get_char(0))
+  if self.correction is Corrected {
+    return if starts_in_letter { CorrectedLetter } else { Corrected }
+  }
   match self.kind {
     Letter => if symbols[at] == 's' { PluralLetter } else { Letter }
     English => {
@@ -170,9 +176,7 @@ pub fn Edge::left(
         }
       }
     }
-    Corrected | CorrectedEnglish if starts_in_letter => CorrectedLetter
-    Corrected | CorrectedEnglish => Corrected
-    Japanese | Modified | Pending | Space if starts_in_letter => JapaneseLetter
-    Japanese | Modified | Pending | Space => Japanese
+    Japanese | Symbol | Pending | Space if starts_in_letter => JapaneseLetter
+    Japanese | Symbol | Pending | Space => Japanese
   }
 }

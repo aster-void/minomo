@@ -70,7 +70,7 @@ fn Path::append_word(
   word : Edge,
 ) -> Path {
   let { left, right, cost, surface, } = word.token
-  let is_modified = word.kind is Modified
+  let is_modified = word.correction is Modified
   let before = if is_modified { self.before_modified() } else { self }
   {
     cost: before.cost + dictionary.connection(self.right, left) + cost,

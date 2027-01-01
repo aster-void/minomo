@@ -29,11 +29,19 @@ pub fn text(ArrayView[Edge]) -> String
 // Errors
 
 // Types and methods
+#derive(Eq, Hash)
+pub(all) enum Correction {
+  Typed
+  Modified
+  Corrected
+}
+
 pub(all) struct Edge {
   end : Int32
   token : @dictionary.Token
   reading : String
   kind : Kind
+  correction : Correction
   ends : Array[Int32]
 }
 pub fn Edge::bonus(Self) -> Double
@@ -51,10 +59,8 @@ pub struct Japanese {
 pub(all) enum Kind {
   Japanese
   English
+  Symbol
   Pending
-  Modified
-  Corrected
-  CorrectedEnglish
   Letter
   Space
 }
