@@ -5,7 +5,7 @@ WORKDIR /build
 COPY packaging/minomo.spec .
 RUN dnf builddep -y --setopt=install_weak_deps=False minomo.spec
 # spectool はダウンロードに失敗しても 0 で終わる。失敗した層がキャッシュされないように、ファイルの有無を確かめる
-RUN spectool -g -s 1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19 minomo.spec && \
+RUN spectool -g -S minomo.spec && \
     rpmspec -q --srpm --queryformat '[%{SOURCE}\n]' minomo.spec | grep -v '^minomo-' | xargs ls -l
 COPY dist/minomo-*.tar.gz .
 # mock と同じく、宣言していないソースのダウンロードに依存しないことを確かめる
