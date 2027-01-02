@@ -8,6 +8,7 @@ Minomo は GPL-3.0-or-later です。rpm と APK には次のものを同梱し�
 - 記号の表。出典は Mozc の記号辞書 (BSD-3-Clause)・[Unicode CLDR](https://cldr.unicode.org/) と Unicode Character Database (Unicode-3.0)・日本語版 Wikipedia の記号の記事 (CC BY-SA 4.0)
 - 絵文字の表。出典は Unicode CLDR と Unicode の emoji-test.txt (Unicode-3.0)・Mozc の絵文字の表 (BSD-3-Clause)・[gemoji](https://github.com/github/gemoji)・[emoji-data](https://github.com/iamcal/emoji-data)・[emojibase](https://github.com/milesj/emojibase)・[emojilib](https://github.com/muan/emojilib)・[JoyPixels](https://github.com/joypixels/emoji-toolkit) の画像以外 (MIT)
 - ネットスラングの表。語と読みの一部は日本語版 Wiktionary と Wikipedia の記事 (CC BY-SA 4.0) による
+- 同音異義語の共起の表の一部は [japanese-usage-dictionary](https://github.com/hiroyuki-komatsu/japanese-usage-dictionary) (BSD-2-Clause) の用例から抽出した
 - [Meltype](https://github.com/meltype/Meltype) の辞書 (GPL-3.0-or-later・CC BY-SA 4.0 ほか。ファイルごとの出典とライセンスは、rpm の `LICENSE.meltype-dictionary` にある)
 - [EDICT2](https://www.edrdg.org/wiki/index.php/JMdict-EDICT_Dictionary_Project) を Mozc の辞書の形にした [mozcdic-ut-edict2](https://github.com/utuhiro78/mozcdic-ut-edict2) (Electronic Dictionary Research and Development Group、CC BY-SA 4.0)
 - 英単語の表 [SCOWL](http://wordlist.aspell.net/) (SCOWL ライセンス。rpm の `LICENSE.scowl` にある)
