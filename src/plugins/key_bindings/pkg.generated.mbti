@@ -21,8 +21,8 @@ pub let previous_candidate : @plugins.KeyRule
 
 // Types and methods
 type KeyBindings
-pub fn KeyBindings::new(Array[(@key.Press, &@plugins.Plugin)]) -> Self
-pub impl @plugins.Plugin for KeyBindings
+pub fn KeyBindings::new(Array[(@key.Press, &@plugins.KeyMiddleware)]) -> Self
+pub impl @plugins.KeyMiddleware for KeyBindings
 
 // Type aliases
 

@@ -14,7 +14,7 @@ pub let html : @plugins.SymbolRule
 // Types and methods
 type Commands
 pub fn Commands::new(emoji~ : () -> Array[Emoji]) -> Self
-pub impl @plugins.Plugin for Commands
+pub impl @plugins.ConvertMiddleware for Commands
 
 pub(all) struct Emoji {
   text : String

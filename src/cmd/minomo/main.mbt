@@ -18,10 +18,10 @@ fn main {
       model=@unix.required_env("MINOMO_MODEL"),
       names=format.names,
     )
-    let plugins = @enabled.plugins(format)
+    let keys = @enabled.key_middlewares()
     if record is Some(path) {
-      // 打ったままのキーを記録するので、キーを置き換えるプラグインより外側に置く
-      plugins.insert(
+      // 打ったままのキーを記録するので、キーを置き換えるミドルウェアより外側に置く
+      keys.insert(
         0,
         @record.Record::new(
           append=line => @unix.append_file(path, line),
@@ -29,9 +29,9 @@ fn main {
         ),
       )
     }
-    let engine = @plugins.plug(engine, plugins)
+    let engine = @plugins.plug(engine, @enabled.convert_middlewares(format))
     @connection.run(@dbus.DBus::connect(bus, address~), open=() => {
-      @session.Session::new(engine, plugins, notice?)
+      @session.Session::new(engine, keys, notice?)
     })
   } catch {
     error => abort("minomo: \{Repr(error)}")

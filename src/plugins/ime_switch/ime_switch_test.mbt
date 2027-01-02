@@ -11,7 +11,7 @@ let event : @plugins.KeyEvent = {
 ///|
 /// 動作を実行し、`core` に届く命令と、アプリに渡さないかどうかを返す。
 fn run(
-  action : &@plugins.Plugin,
+  action : &@plugins.KeyMiddleware,
   after~ : @core.State = Empty,
 ) -> (@core.Command, Bool) raise @engine.EngineError {
   let mut received = event.command

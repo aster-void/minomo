@@ -1,17 +1,17 @@
 ///|
 fn preprocess(typed : String) -> String raise {
-  let plugins : Array[&@plugins.Plugin] = [
+  let converters : Array[&@plugins.ConvertMiddleware] = [
     @symbols.ligature,
     @symbols.Punctuation::{ },
     @symbols.sound_mark,
   ]
-  @plugins.preprocess(plugins, typed)
+  @plugins.preprocess(converters, typed)
 }
 
 ///|
-/// 変換結果が `text` になるエンジンを `plugins` で包んだときの、変換結果
+/// 変換結果が `text` になるエンジンを `converters` で包んだときの、変換結果
 fn postprocess(
-  plugins : Array[&@plugins.Plugin],
+  converters : Array[&@plugins.ConvertMiddleware],
   left : String,
   text : String,
   typed~ : String = "",
@@ -19,9 +19,9 @@ fn postprocess(
   let mut convert : @plugins.Convert = request => {
     @plugins.Response::new(request.symbols, @engine.Candidates::plain(text, []))
   }
-  for plugin in plugins.rev() {
+  for converter in converters.rev() {
     let next = convert
-    convert = request => plugin.on_convert(request, next~)
+    convert = request => converter.on_convert(request, next~)
   }
   convert({ left, symbols: @plugins.typed_symbols(typed), purpose: Live, }).candidates.first.text
 }
@@ -162,7 +162,7 @@ test "濁点と半濁点" {
 ///|
 test "記号を打鍵のままにした候補" {
   let candidates = (typed : String, purpose : @plugins.Purpose) => {
-    let plugins : Array[&@plugins.Plugin] = [
+    let converters : Array[&@plugins.ConvertMiddleware] = [
       @symbols.raw_symbols,
       @symbols.ligature,
       @symbols.Punctuation::{ },
@@ -176,9 +176,9 @@ test "記号を打鍵のままにした候補" {
         @engine.Candidates::plain(text, ["別の候補"]),
       )
     }
-    for plugin in plugins.rev() {
+    for converter in converters.rev() {
       let next = convert
-      convert = request => plugin.on_convert(request, next~)
+      convert = request => converter.on_convert(request, next~)
     }
     let request : @plugins.Request = {
       left: "",
@@ -211,7 +211,7 @@ test "行頭の拡張子の . は変えない" {
     let (left, typed, expected) = case
     let mut received = ""
     ignore(
-      (@symbols.Punctuation::{ } : &@plugins.Plugin).on_convert(
+      (@symbols.Punctuation::{ } : &@plugins.ConvertMiddleware).on_convert(
         { left, symbols: @plugins.typed_symbols(typed), purpose: Live, },
         next=request => {
           received = request.symbols.map(s => s.text).join("")

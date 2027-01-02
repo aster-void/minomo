@@ -1,12 +1,8 @@
 ///|
-/// 有効にするプラグイン。使わないプラグインは、この配列から外してビルドする。
-/// `before_ligatures` は、記法 (`\alpha`) を記号にした後の打鍵を受け取る位置に加えるプラグイン
-pub fn plugins(
-  format : @config.Format,
-  before_ligatures~ : Array[&@plugins.Plugin] = [],
-) -> Array[&@plugins.Plugin] {
+/// 有効にするキーのミドルウェア。使わないミドルウェアは、この配列から外してビルドする。
+pub fn key_middlewares() -> Array[&@plugins.KeyMiddleware] {
   let ime_switch = @ime_switch.ImeSwitch::new()
-  let plugins : Array[&@plugins.Plugin] = [
+  [
     @key_bindings.KeyBindings::new([
       (@key.Henkan.press(), ime_switch.turn_on()),
       (@key.Muhenkan.press(), ime_switch.turn_off()),
@@ -30,31 +26,42 @@ pub fn plugins(
       (@key.KanaSemivoiced.press(), @kana_modifier.semivoice),
     ]),
     ime_switch,
-    // 記号の候補の後ろに加えるので、`symbol_names` より外側に置く
-    @emoji.emoji,
-    @symbol_names.symbol_names,
-    // 書式の設定によらず表記どおりに出すので、書式のプラグインより外側に置く
-    @memes.memes,
-    @letter_styles.letter_styles,
-    @symbols.raw_symbols,
     @inside_word.inside_word,
     @slash_command.slash_command,
   ]
-  // 変換結果は、配列の後ろのプラグインから加工する
+}
+
+///|
+/// 有効にする変換のミドルウェア。使わないミドルウェアは、この配列から外してビルドする。
+/// `before_ligatures` は、記法 (`\alpha`) を記号にした後の打鍵を受け取る位置に加えるミドルウェア。
+pub fn convert_middlewares(
+  format : @config.Format,
+  before_ligatures~ : Array[&@plugins.ConvertMiddleware] = [],
+) -> Array[&@plugins.ConvertMiddleware] {
+  let converters : Array[&@plugins.ConvertMiddleware] = [
+    // 記号の候補の後ろに加えるので、`symbol_names` より外側に置く
+    @emoji.emoji,
+    @symbol_names.symbol_names,
+    // 書式の設定によらず表記どおりに出すので、書式のミドルウェアより外側に置く
+    @memes.memes,
+    @letter_styles.letter_styles,
+    @symbols.raw_symbols,
+  ]
+  // 変換結果は、配列の後ろのミドルウェアから加工する
   if format.space_units {
-    plugins.push(@spacing.space_units)
+    converters.push(@spacing.space_units)
   }
   if format.space_parentheses {
-    plugins.push(@spacing.space_parentheses)
+    converters.push(@spacing.space_parentheses)
   }
   if format.space_japanese_english {
-    plugins.push(@spacing.space_scripts)
+    converters.push(@spacing.space_scripts)
   }
-  plugins.append([
+  converters.append([
     @symbols.spelling(old="…", new=format.ellipsis),
-    // 変換結果を空白で区切るので、空白を足す書式のプラグインより内側に置く
+    // 変換結果を空白で区切るので、空白を足す書式のミドルウェアより内側に置く
     @symbols.EnglishSymbols::{ },
-    // 打鍵は、配列の先頭のプラグインから加工する。ligature は、綴りの一部 (`zh`) も置き換えるので、記法を先に適用する
+    // 打鍵は、配列の先頭のミドルウェアから加工する。ligature は、綴りの一部 (`zh`) も置き換えるので、記法を先に適用する
     @notation.Commands::new(emoji=() => {
       @emoji.entries().map(entry => {
         let { text, names, keywords, .. } = entry
@@ -63,12 +70,12 @@ pub fn plugins(
     }),
     @notation.html,
   ])
-  plugins.append(before_ligatures)
-  plugins.append([
+  converters.append(before_ligatures)
+  converters.append([
     // Punctuation は `/=` の `/` なども置き換えるので、ligature を先に適用する
     @symbols.ligature,
     @symbols.Punctuation::{ },
     @symbols.sound_mark,
   ])
-  plugins
+  converters
 }

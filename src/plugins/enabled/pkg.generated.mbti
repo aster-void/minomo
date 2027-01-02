@@ -7,7 +7,9 @@ import {
 }
 
 // Values
-pub fn plugins(@config.Format, before_ligatures? : Array[&@plugins.Plugin]) -> Array[&@plugins.Plugin]
+pub fn convert_middlewares(@config.Format, before_ligatures? : Array[&@plugins.ConvertMiddleware]) -> Array[&@plugins.ConvertMiddleware]
+
+pub fn key_middlewares() -> Array[&@plugins.KeyMiddleware]
 
 // Errors
 

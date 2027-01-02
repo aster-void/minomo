@@ -9,9 +9,9 @@ import {
 }
 
 // Values
-pub fn plug(&@engine.Engine, Array[&Plugin]) -> &@engine.Engine
+pub fn plug(&@engine.Engine, Array[&ConvertMiddleware]) -> &@engine.Engine
 
-pub fn preprocess(Array[&Plugin], String) -> String raise @engine.EngineError
+pub fn preprocess(Array[&ConvertMiddleware], String) -> String raise @engine.EngineError
 
 pub fn typed_symbols(String) -> Array[Symbol]
 
@@ -19,7 +19,7 @@ pub fn typed_symbols(String) -> Array[Symbol]
 
 // Types and methods
 pub(all) struct CandidateRule((Request, Response) -> @engine.Candidates)
-pub impl Plugin for CandidateRule
+pub impl ConvertMiddleware for CandidateRule
 
 pub(all) struct KeyEvent {
   press : @key.Press
@@ -31,7 +31,7 @@ pub(all) struct KeyEvent {
 }
 
 pub(all) struct KeyRule((KeyEvent) -> @core.Command? raise @engine.EngineError)
-pub impl Plugin for KeyRule
+pub impl KeyMiddleware for KeyRule
 
 #derive(Eq, @debug.Debug)
 pub(all) enum Purpose {
@@ -67,16 +67,19 @@ pub fn Symbol::first_char(Self) -> Char
 pub fn Symbol::merge(ArrayView[Self], String) -> Self
 
 pub(all) struct SymbolRule((String, Array[Symbol]) -> Array[Symbol])
-pub impl Plugin for SymbolRule
+pub impl ConvertMiddleware for SymbolRule
 
 pub(all) struct TextRule((String, String) -> String)
-pub impl Plugin for TextRule
+pub impl ConvertMiddleware for TextRule
 
 // Type aliases
 pub type Convert = (Request) -> Response raise @engine.EngineError
 
 // Traits
-pub(open) trait Plugin {
-  fn on_key(Self, KeyEvent, next~ : (KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError = _
-  fn on_convert(Self, Request, next~ : (Request) -> Response raise @engine.EngineError) -> Response raise @engine.EngineError = _
+pub(open) trait ConvertMiddleware {
+  fn on_convert(Self, Request, next~ : (Request) -> Response raise @engine.EngineError) -> Response raise @engine.EngineError
+}
+
+pub(open) trait KeyMiddleware {
+  fn on_key(Self, KeyEvent, next~ : (KeyEvent) -> @core.Step raise @engine.EngineError) -> @core.Step raise @engine.EngineError
 }

@@ -9,10 +9,10 @@ extern "C" fn fatal(reason : String) -> Unit = "minomo_jni_fatal"
 
 ///|
 /// 英字のキーで打った文字を英字のまま入力する。日本語は、かなのキーで打つ。
-fn plugins() -> Array[&@plugins.Plugin] {
+fn converters() -> Array[&@plugins.ConvertMiddleware] {
   [
     @literal_letters.typed_first,
-    ..@enabled.plugins(@config.Config::default().format, before_ligatures=[
+    ..@enabled.convert_middlewares(@config.Config::default().format, before_ligatures=[
       @literal_letters.LiteralLetters::new(),
     ]),
   ]
@@ -29,10 +29,10 @@ pub fn run() -> Unit {
       model="",
       names=@config.Config::default().format.names,
     )
-    let plugins = plugins()
-    let engine = @plugins.plug(engine, plugins)
+    let keys = @enabled.key_middlewares()
+    let engine = @plugins.plug(engine, converters())
     @connection.run(@jni.Jni::{ }, open=() => {
-      @session.Session::new(engine, plugins)
+      @session.Session::new(engine, keys)
     })
   } catch {
     error => fatal("minomo: \{Repr(error)}")

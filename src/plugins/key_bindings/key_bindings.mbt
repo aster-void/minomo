@@ -1,13 +1,13 @@
 ///|
 /// 押されたキーに割り当てた動作を実行する。動作は、そのキーのときだけ `on_key` を呼ぶプラグイン
 struct KeyBindings {
-  bindings : Array[(@key.Press, &@plugins.Plugin)]
+  bindings : Array[(@key.Press, &@plugins.KeyMiddleware)]
 }
 
 ///|
 /// キーの重複があれば abort する。
 pub fn KeyBindings::new(
-  bindings : Array[(@key.Press, &@plugins.Plugin)],
+  bindings : Array[(@key.Press, &@plugins.KeyMiddleware)],
 ) -> KeyBindings {
   let bindings = bindings.map(b => (normalize(b.0), b.1))
   for i, binding in bindings {
@@ -34,7 +34,11 @@ fn normalize(press : @key.Press) -> @key.Press {
 }
 
 ///|
-pub impl @plugins.Plugin for KeyBindings with fn on_key(self, event, next~) {
+pub impl @plugins.KeyMiddleware for KeyBindings with fn on_key(
+  self,
+  event,
+  next~,
+) {
   let press = normalize(event.press)
   match self.bindings.iter().find_first(b => b.0 == press) {
     Some((_, action)) => action.on_key(event, next~)

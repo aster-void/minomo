@@ -17,7 +17,7 @@ fn convert(
       ),
     )
   }
-  let { candidates, .. } = @plugins.Plugin::on_convert(
+  let { candidates, .. } = @plugins.ConvertMiddleware::on_convert(
     @memes.memes,
     { left, symbols: @plugins.typed_symbols(typed), purpose, },
     next=engine,

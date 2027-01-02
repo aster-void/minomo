@@ -20,11 +20,11 @@ pub fn spelling(old~ : String, new~ : String) -> @plugins.TextRule
 // Types and methods
 pub(all) struct EnglishSymbols {
 }
-pub impl @plugins.Plugin for EnglishSymbols
+pub impl @plugins.ConvertMiddleware for EnglishSymbols
 
 pub(all) struct Punctuation {
 }
-pub impl @plugins.Plugin for Punctuation
+pub impl @plugins.ConvertMiddleware for Punctuation
 
 // Type aliases
 

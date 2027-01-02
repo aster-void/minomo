@@ -89,7 +89,11 @@ fn Table::new(latex : Map[String, String], emojis : Array[Emoji]) -> Table {
 }
 
 ///|
-pub impl @plugins.Plugin for Commands with fn on_convert(self, request, next~) {
+pub impl @plugins.ConvertMiddleware for Commands with fn on_convert(
+  self,
+  request,
+  next~,
+) {
   let { symbols, purpose, .. } = request
   guard symbols.any(s => s.text == "\\") else { return next(request) }
   let table = self.table.force()

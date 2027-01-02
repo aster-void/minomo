@@ -3,7 +3,7 @@ fn candidates(
   typed : String,
   purpose~ : @plugins.Purpose = Candidates,
 ) -> Array[String] raise {
-  let { candidates, .. } = @plugins.Plugin::on_convert(
+  let { candidates, .. } = @plugins.ConvertMiddleware::on_convert(
     @letter_styles.letter_styles,
     { left: "", symbols: @plugins.typed_symbols(typed), purpose, },
     next=request => {

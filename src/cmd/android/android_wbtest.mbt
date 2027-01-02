@@ -20,8 +20,10 @@ impl @engine.Engine for Echo with fn convert(_, input) {
 
 ///|
 fn open_session() -> @session.Session {
-  let plugins = plugins()
-  @session.Session::new(@plugins.plug(Echo::{ }, plugins), plugins)
+  @session.Session::new(
+    @plugins.plug(Echo::{ }, converters()),
+    @enabled.key_middlewares(),
+  )
 }
 
 ///|

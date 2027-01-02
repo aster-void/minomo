@@ -1,7 +1,6 @@
 ///|
-/// キー処理と変換を包む層。既定の実装は何もしないので、必要なメソッドだけを実装する。
-/// 配列の先頭のプラグインが最も外側になる。`next` は内側の層を呼ぶ。
-pub(open) trait Plugin {
+/// キー処理を包む層。キーのミドルウェアの配列の先頭が最も外側になる。`next` は内側の層を呼ぶ。
+pub(open) trait KeyMiddleware {
   /// `core.handle` を包む。修飾キー単独のキーとパスワード欄のキーは届かない。
   /// `next` は、状態を進めずに `Step` を返すだけなので、2 回呼ぶと前の `Step` の確定が失われる。
   /// 失敗したら、状態を変えずにエラーを表示する。
@@ -9,20 +8,15 @@ pub(open) trait Plugin {
     Self,
     KeyEvent,
     next~ : (KeyEvent) -> @core.Step raise @engine.EngineError,
-  ) -> @core.Step raise @engine.EngineError = _
+  ) -> @core.Step raise @engine.EngineError
+}
+
+///|
+/// エンジンの変換を包む層。変換のミドルウェアの配列の先頭が最も外側になる。`next` は内側の層を呼ぶ。
+pub(open) trait ConvertMiddleware {
   /// エンジンの変換を包む。`next` に渡す記号の列と、`next` が返した候補を加工する。
   /// `next` を呼ばずに返せば、打鍵を変換しない。打鍵のままの候補は `core` が後で加えるので、加工されない。
-  fn on_convert(Self, Request, next~ : Convert) -> Response raise @engine.EngineError = _
-}
-
-///|
-impl Plugin with fn on_key(_, event, next~) {
-  next(event)
-}
-
-///|
-impl Plugin with fn on_convert(_, request, next~) {
-  next(request)
+  fn on_convert(Self, Request, next~ : Convert) -> Response raise @engine.EngineError
 }
 
 ///|

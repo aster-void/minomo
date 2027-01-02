@@ -4,7 +4,7 @@ fn candidates(
   typed : String,
   purpose~ : @plugins.Purpose = Candidates,
 ) -> Array[String] raise {
-  let { candidates, .. } = @plugins.Plugin::on_convert(
+  let { candidates, .. } = @plugins.ConvertMiddleware::on_convert(
     @emoji.emoji,
     { left: "", symbols: @plugins.typed_symbols(typed), purpose, },
     next=request => {
@@ -70,7 +70,7 @@ test "人を指差している手" {
 
 ///|
 test "読みと完全に一致した絵文字は、ほかの候補より前に出す" {
-  let { candidates, .. } = @plugins.Plugin::on_convert(
+  let { candidates, .. } = @plugins.ConvertMiddleware::on_convert(
     @emoji.emoji,
     {
       left: "",

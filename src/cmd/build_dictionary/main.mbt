@@ -48,7 +48,9 @@ fn main {
     let is_mixed = (word : String) => {
       !word.contains(" ") && !@dictionary.is_like_romaji(word)
     }
-    let plugins = @enabled.plugins(@config.Config::default().format)
+let converters = @enabled.convert_middlewares(
+      @config.Config::default().format,
+    )
     @unix.write_file(
       out,
       @dictionary.build(
@@ -79,7 +81,7 @@ fn main {
             text("\{lists}/collocations.txt"),
           ),
         },
-        symbols => try! @plugins.preprocess(plugins, symbols),
+        symbols => try! @plugins.preprocess(converters, symbols),
       ),
     )
   } catch {

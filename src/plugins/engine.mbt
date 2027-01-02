@@ -2,23 +2,23 @@
 /// `on_convert` を適用したエンジン
 priv struct Plugged {
   engine : &@engine.Engine
-  plugins : Array[&Plugin]
+  converters : Array[&ConvertMiddleware]
 }
 
 ///|
-/// `engine` の変換を `plugins` で包む。
+/// `engine` の変換を `converters` で包む。
 pub fn plug(
   engine : &@engine.Engine,
-  plugins : Array[&Plugin],
+  converters : Array[&ConvertMiddleware],
 ) -> &@engine.Engine {
-  Plugged::{ engine, plugins, }
+  Plugged::{ engine, converters, }
 }
 
 ///|
 /// 先頭の要素を最も外側にして、`innermost` を包む。
-fn wrap(plugins : Array[&Plugin], innermost : Convert) -> Convert {
-  plugins.rev_fold(init=innermost, (next, plugin) => {
-    request => plugin.on_convert(request, next~)
+fn wrap(converters : Array[&ConvertMiddleware], innermost : Convert) -> Convert {
+  converters.rev_fold(init=innermost, (next, converter) => {
+    request => converter.on_convert(request, next~)
   })
 }
 
@@ -30,10 +30,10 @@ fn text(symbols : Array[Symbol]) -> String {
 ///|
 /// 打鍵から作った、エンジンに渡す記号列
 pub fn preprocess(
-  plugins : Array[&Plugin],
+  converters : Array[&ConvertMiddleware],
   typed : String,
 ) -> String raise @engine.EngineError {
-  let convert = wrap(plugins, request => {
+  let convert = wrap(converters, request => {
     Response::new(request.symbols, @engine.Candidates::plain("", []))
   })
   let request = { left: "", symbols: typed_symbols(typed), purpose: Live, }
@@ -60,7 +60,7 @@ fn Plugged::run(
   input : @engine.Input,
   purpose : Purpose,
 ) -> Response raise @engine.EngineError {
-  let convert = wrap(self.plugins, request => {
+  let convert = wrap(self.converters, request => {
     let { left, symbols, purpose, } = request
     let input : @engine.Input = { left, symbols: text(symbols), }
     match purpose {

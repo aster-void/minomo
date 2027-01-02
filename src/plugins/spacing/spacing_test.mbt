@@ -1,7 +1,7 @@
 ///|
-/// 変換結果が `text` になるエンジンを `plugins` で包んだときの、変換結果
+/// 変換結果が `text` になるエンジンを `converters` で包んだときの、変換結果
 fn postprocess(
-  plugins : Array[&@plugins.Plugin],
+  converters : Array[&@plugins.ConvertMiddleware],
   left : String,
   text : String,
   typed~ : String = "",
@@ -9,9 +9,9 @@ fn postprocess(
   let mut convert : @plugins.Convert = request => {
     @plugins.Response::new(request.symbols, @engine.Candidates::plain(text, []))
   }
-  for plugin in plugins.rev() {
+  for converter in converters.rev() {
     let next = convert
-    convert = request => plugin.on_convert(request, next~)
+    convert = request => converter.on_convert(request, next~)
   }
   convert({ left, symbols: @plugins.typed_symbols(typed), purpose: Live, }).candidates.first.text
 }

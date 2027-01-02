@@ -246,7 +246,7 @@ test "候補を選び始める前から、候補を出す" {
 priv struct PassChars {}
 
 ///|
-impl @plugins.Plugin for PassChars with fn on_key(_, event, next~) {
+impl @plugins.KeyMiddleware for PassChars with fn on_key(_, event, next~) {
   let pass = event.raw is None && event.command is Insert(c) && c != 'x'
   next(if pass { { ..event, command: Exit, } } else { event })
 }

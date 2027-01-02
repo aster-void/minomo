@@ -1,10 +1,10 @@
 ///|
-/// `plugin` が、打鍵 `typed` から作ってエンジンに渡す記号列
+/// 変換のミドルウェアが、打鍵 `typed` から作ってエンジンに渡す記号列
 fn preprocess(
-  plugins : Array[&@plugins.Plugin],
+  converters : Array[&@plugins.ConvertMiddleware],
   typed : String,
 ) -> String raise {
-  @plugins.preprocess(plugins, typed)
+  @plugins.preprocess(converters, typed)
 }
 
 ///|
@@ -89,7 +89,7 @@ fn convert(
   typed : String,
 ) -> (Array[String], Array[String]) raise {
   let calls = []
-  let { candidates, suggestions, symbols, .. } = @plugins.Plugin::on_convert(
+  let { candidates, suggestions, symbols, .. } = @plugins.ConvertMiddleware::on_convert(
     commands(),
     { left: "", symbols: @plugins.typed_symbols(typed), purpose, },
     next=request => {
@@ -184,7 +184,7 @@ test "絵文字の英語名" {
 ///|
 test "区切りは、綴りの途中なら 1 文字ずつ、終わっていれば 1 つにする" {
   let ends = typed => {
-    let { ends, .. } = @plugins.Plugin::on_convert(
+    let { ends, .. } = @plugins.ConvertMiddleware::on_convert(
       commands(),
       { left: "", symbols: @plugins.typed_symbols(typed), purpose: Live, },
       next=request => {
@@ -210,7 +210,7 @@ test "予測は件数で切らない" {
       keywords: [],
     })
   })
-  let { suggestions, .. } = @plugins.Plugin::on_convert(
+  let { suggestions, .. } = @plugins.ConvertMiddleware::on_convert(
     commands,
     { left: "", symbols: @plugins.typed_symbols("\\many"), purpose: Live, },
     next=request => {

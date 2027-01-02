@@ -14,7 +14,7 @@ pub let typed_first : @plugins.CandidateRule
 // Types and methods
 type LiteralLetters
 pub fn LiteralLetters::new() -> Self
-pub impl @plugins.Plugin for LiteralLetters
+pub impl @plugins.ConvertMiddleware for LiteralLetters
 
 // Type aliases
 

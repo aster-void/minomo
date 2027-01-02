@@ -43,7 +43,7 @@ fn record(
       DeleteBack => Backspace
       _ => Unknown
     }
-    let step = @plugins.Plugin::on_key(
+    let step = @plugins.KeyMiddleware::on_key(
       record,
       {
         press: { key, modifiers: @key.no_modifiers, },

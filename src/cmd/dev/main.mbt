@@ -58,8 +58,8 @@ async fn main {
     }
     (left, raw) => client.type_line(left, raw)
   } else if matches.flags.get_or_default("candidates", false) {
-    let (engine, plugins) = engine(format(config))
-    (left, raw) => choices(engine, plugins, left, raw)
+    let (engine, keys) = engine(format(config))
+    (left, raw) => choices(engine, keys, left, raw)
   } else if matches.flags.get_or_default("scores", false) {
     let engine = kurione(format(config))
     (left, raw) => scores(engine, left, raw)
@@ -125,11 +125,11 @@ fn scores(
 /// 打鍵してから表示できる文字列すべて。
 fn choices(
   engine : &@engine.Engine,
-  plugins : Array[&@plugins.Plugin],
+  keys : Array[&@plugins.KeyMiddleware],
   left : String,
   raw : String,
 ) -> Output {
-  let session = @session.Session::new(engine, plugins)
+  let session = @session.Session::new(engine, keys)
   let texts = []
   let errors = []
   let show = (effects : Array[@session.Effect]) => {
@@ -213,8 +213,8 @@ fn kurione(format : @config.Format) -> @engine_kurione.Kurione raise {
 ///|
 fn engine(
   format : @config.Format,
-) -> (&@engine.Engine, Array[&@plugins.Plugin]) raise {
+) -> (&@engine.Engine, Array[&@plugins.KeyMiddleware]) raise {
   let engine : &@engine.Engine = kurione(format)
-  let plugins = @enabled.plugins(format)
-  (@plugins.plug(engine, plugins), plugins)
+  let keys = @enabled.key_middlewares()
+  (@plugins.plug(engine, @enabled.convert_middlewares(format)), keys)
 }

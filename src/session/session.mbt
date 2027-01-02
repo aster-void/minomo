@@ -51,7 +51,7 @@ pub(all) enum Effect {
 /// OS がコールバックで呼ぶ環境からも使える。
 struct Session {
   engine : &@engine.Engine
-  plugins : Array[&@plugins.Plugin]
+  keys : Array[&@plugins.KeyMiddleware]
   /// 入力中に、ほかのエラーが無ければ表示する
   notice : String?
   mut state : @core.State
@@ -68,15 +68,15 @@ struct Session {
 }
 
 ///|
-/// `engine` は、`plugins` を適用済みのもの。
+/// `engine` は、変換のミドルウェアを適用済みのもの。
 pub fn Session::new(
   engine : &@engine.Engine,
-  plugins : Array[&@plugins.Plugin],
+  keys : Array[&@plugins.KeyMiddleware],
   notice? : String,
 ) -> Session {
   {
     engine,
-    plugins,
+    keys,
     notice,
     state: Empty,
     left: "",
@@ -171,8 +171,8 @@ fn Session::press(self : Session, press : @key.Press) -> Array[Effect] {
     @core.handle(self.state, self.engine, self.left, event.command)
   }
   // 先頭の要素を最も外側にする
-  let handler = self.plugins.rev_fold(init=core, (next, plugin) => {
-    event => plugin.on_key(event, next~)
+  let handler = self.keys.rev_fold(init=core, (next, middleware) => {
+    event => middleware.on_key(event, next~)
   })
   let step = handler({
     press,

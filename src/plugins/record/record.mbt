@@ -41,7 +41,7 @@ pub fn Record::new(append~ : (String) -> Bool, now~ : () -> UInt64) -> Record {
 }
 
 ///|
-pub impl @plugins.Plugin for Record with fn on_key(self, event, next~) {
+pub impl @plugins.KeyMiddleware for Record with fn on_key(self, event, next~) {
   let now = (self.now)()
   let input = match self.input {
     Some(input) if event.raw is Some(_) => input

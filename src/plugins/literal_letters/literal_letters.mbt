@@ -73,7 +73,7 @@ fn as_typed(symbols : ArrayView[@plugins.Symbol]) -> @plugins.Response {
 
 ///|
 /// 候補は、英字の区間を打鍵のままにした変換、英字もローマ字とみなした変換の 1 位、かなの区間 1 つだけを替えた変換、残りの順に並べる。
-pub impl @plugins.Plugin for LiteralLetters with fn on_convert(
+pub impl @plugins.ConvertMiddleware for LiteralLetters with fn on_convert(
   self,
   request,
   next~,

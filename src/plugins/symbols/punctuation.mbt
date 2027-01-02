@@ -6,7 +6,11 @@
 pub(all) struct Punctuation {}
 
 ///|
-pub impl @plugins.Plugin for Punctuation with fn on_convert(_, request, next~) {
+pub impl @plugins.ConvertMiddleware for Punctuation with fn on_convert(
+  _,
+  request,
+  next~,
+) {
   let chars = request.symbols.map(s => s.first_char())
   let is_path = @path.literals(chars, left=request.left)
   let is_digit = i => chars.get(i) is Some('0'..<='9')

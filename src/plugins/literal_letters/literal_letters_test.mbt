@@ -1,12 +1,12 @@
 ///|
 /// エンジンに渡した左文脈と記号列・候補・区切り。変換結果は、記号列を `<>` で囲んだもの
 fn convert(
-  plugin : &@plugins.Plugin,
+  converter : &@plugins.ConvertMiddleware,
   typed : String,
   purpose~ : @plugins.Purpose = Live,
 ) -> (Array[(String, String)], Array[String], Array[Int32]) raise {
   let calls = []
-  let { candidates: { first, rest, }, ends, .. } = plugin.on_convert(
+  let { candidates: { first, rest, }, ends, .. } = converter.on_convert(
     { left: "左", symbols: @plugins.typed_symbols(typed), purpose, },
     next=request => {
       let text = request.symbols.map(s => s.text).join("")
@@ -23,7 +23,7 @@ fn convert(
 }
 
 ///|
-fn literal() -> &@plugins.Plugin {
+fn literal() -> &@plugins.ConvertMiddleware {
   @literal_letters.LiteralLetters::new()
 }
 
@@ -87,7 +87,7 @@ test "区間の境目" {
 ///|
 test "打鍵の全体が英字の区間なら、打鍵のままの候補を先頭に戻し、重複した候補を除く" {
   let first = (typed : String) => {
-    let { candidates: { first, rest, }, .. } = @plugins.Plugin::on_convert(
+    let { candidates: { first, rest, }, .. } = @plugins.ConvertMiddleware::on_convert(
       @literal_letters.typed_first,
       { left: "", symbols: @plugins.typed_symbols(typed), purpose: Live, },
       next=request => {

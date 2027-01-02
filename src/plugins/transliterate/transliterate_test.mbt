@@ -6,7 +6,7 @@ fn run(
 ) -> @core.Command raise @engine.EngineError {
   let mut received : @core.Command = Exit
   ignore(
-    @plugins.Plugin::on_key(
+    @plugins.KeyMiddleware::on_key(
       action,
       {
         press: { key: Unknown, modifiers: @key.no_modifiers, },

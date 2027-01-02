@@ -3,7 +3,7 @@
 pub(all) struct EnglishSymbols {}
 
 ///|
-pub impl @plugins.Plugin for EnglishSymbols with fn on_convert(
+pub impl @plugins.ConvertMiddleware for EnglishSymbols with fn on_convert(
   _,
   request,
   next~,

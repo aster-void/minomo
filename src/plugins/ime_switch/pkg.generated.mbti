@@ -13,12 +13,12 @@ import {
 
 // Types and methods
 type ImeSwitch
-pub fn ImeSwitch::leave(Self) -> &@plugins.Plugin
+pub fn ImeSwitch::leave(Self) -> &@plugins.KeyMiddleware
 pub fn ImeSwitch::new() -> Self
-pub fn ImeSwitch::toggle(Self) -> &@plugins.Plugin
-pub fn ImeSwitch::turn_off(Self) -> &@plugins.Plugin
-pub fn ImeSwitch::turn_on(Self) -> &@plugins.Plugin
-pub impl @plugins.Plugin for ImeSwitch
+pub fn ImeSwitch::toggle(Self) -> &@plugins.KeyMiddleware
+pub fn ImeSwitch::turn_off(Self) -> &@plugins.KeyMiddleware
+pub fn ImeSwitch::turn_on(Self) -> &@plugins.KeyMiddleware
+pub impl @plugins.KeyMiddleware for ImeSwitch
 
 // Type aliases
 

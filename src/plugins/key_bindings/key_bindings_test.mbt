@@ -7,9 +7,9 @@ fn press(
 ) -> @core.Command raise @engine.EngineError {
   let mut received : @core.Command = Exit
   ignore(
-    @plugins.Plugin::on_key(
+    @plugins.KeyMiddleware::on_key(
       @key_bindings.KeyBindings::new(
-        bindings.map(b => (b.0, b.1 as &@plugins.Plugin)),
+        bindings.map(b => (b.0, b.1 as &@plugins.KeyMiddleware)),
       ),
       {
         press: { key, modifiers, },
